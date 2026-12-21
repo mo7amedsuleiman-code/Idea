@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, FileText, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, FileText, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { audienceSegments } from '../../data/brand'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, type ShelfResult } from '../../data/content'
 import { useBrandData } from '../brand/store'
+import { modelSupportsMarket } from './shelves'
 
 type Edit = { title: string; body: string; cta: string }
+
+const engineLabel = (engine?: string) =>
+  engine === 'model' ? 'المحرك' : engine === 'stub' ? 'رد مسجّل' : 'قواعد التطبيق'
+
+const shelfTone = (status: ShelfResult['status']): 'warning' | 'info' | 'success' =>
+  status === 'rejected' ? 'warning' : status === 'changed' ? 'info' : 'success'
 
 export function Studio() {
   const store = useBrandData()
@@ -28,13 +35,15 @@ export function Studio() {
   const [edit, setEdit] = useState<Edit | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [revealed, setRevealed] = useState(99)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
   const type = CONTENT_TYPES.find(t => t.id === form.typeId)
+  const shelves = piece?.shelves ?? []
+  const modelReady = modelSupportsMarket(form.marketId)
 
-  // The piece lives in the URL, so a reload, the back button and a shared link
-  // all reopen the same piece instead of an empty form.
   useEffect(() => {
     setActiveId(pieceId ?? null)
   }, [pieceId])
@@ -44,14 +53,26 @@ export function Studio() {
     setEdit({ title: piece.title, body: piece.body, cta: piece.cta })
   }, [piece?.id, piece?.updatedAt])
 
-  // The body grows with the text so the whole piece is visible while editing.
-  // Measured again after the frame and after fonts settle, because Arabic text
-  // reflows taller once the webfont is in and a single early measure clips it.
+  // The passage is shown one shelf at a time: the piece enters, stops at each
+  // shelf, and comes out as a post. The results are real; only the reveal is paced.
+  useEffect(() => {
+    if (!piece?.shelves?.length) { setRevealed(99); return }
+    setRevealed(0)
+    const total = piece.shelves.length
+    let n = 0
+    const timer = window.setInterval(() => {
+      n += 1
+      setRevealed(n)
+      if (n >= total) window.clearInterval(timer)
+    }, 220)
+    return () => window.clearInterval(timer)
+  }, [piece?.id, piece?.version])
+
   const grow = () => {
     const el = bodyRef.current
     if (!el) return
     el.style.height = 'auto'
-    const chrome = el.offsetHeight - el.clientHeight // borders: scrollHeight excludes them
+    const chrome = el.offsetHeight - el.clientHeight
     el.style.height = `${el.scrollHeight + chrome}px`
   }
 
@@ -64,21 +85,31 @@ export function Studio() {
 
   const set = (patch: Partial<typeof form>) => setForm(current => ({ ...current, ...patch }))
 
-  const generate = () => {
+  const generate = async () => {
     if (!form.brief.trim()) { setError('اكتب أولًا ما المطلوب من القطعة.'); return }
     setError('')
-    const result = store.createPiece(form)
-    setWarnings(result.warnings)
-    if (result.piece) {
-      setActiveId(result.piece.id)
-      navigate(`/content-studio/${result.piece.id}`, { replace: true })
+    setBusy(true)
+    try {
+      const result = await store.createPiece(form)
+      setWarnings(result.warnings)
+      if (result.piece) {
+        setActiveId(result.piece.id)
+        navigate(`/content-studio/${result.piece.id}`, { replace: true })
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
-  const regenerate = () => {
+  const regenerate = async () => {
     if (!piece) return
-    const result = store.regeneratePiece(piece.id)
-    setWarnings(result.warnings)
+    setBusy(true)
+    try {
+      const result = await store.regeneratePiece(piece.id)
+      setWarnings(result.warnings)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
@@ -87,8 +118,8 @@ export function Studio() {
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><Sparkles size={14} /> إنشاء محتوى</div>
-        <h1>من بيانات العلامة إلى نص جاهز للمراجعة</h1>
-        <p>اختر النوع والهدف والسوق ونمط الكتابة، وسيُبنى النص من حقول هوية علامتك — لا من قوالب عامة.</p>
+        <h1>القطعة تدخل المخزن، وتخرج منشورًا</h1>
+        <p>المحرك يكتب، والمخزن يقيده: هوية العلامة ومعجم السوق ونبرتها وقواعدها تمر على النص قبل أن يخرج.</p>
       </div>
     </div>
 
@@ -130,25 +161,31 @@ export function Studio() {
             </select>
           </label>
           <label className="field full-field"><span>وصف المطلوب</span>
-            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="ما الذي يجب أن تقوله القطعة؟ اكتب الفكرة أو المناسبة." />
-            <small className="field-note">النص يُبنى من ملف العلامة ونمط الكتابة ومعجم السوق فقط. ما تكتبه هنا يُحفظ مع القطعة للمراجع، لكنه لا يغيّر النص في هذه النسخة بعد.</small>
+            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء هذه القطعة؟ اكتب الفكرة أو المناسبة." />
+            <small className="field-note">
+              {modelReady
+                ? 'هذا الوصف يذهب إلى المحرك مع مواد العلامة، والنص يخرج منشورًا: خطّاف، متن، ونداء.'
+                : 'المحرك يكتب للسوق السعودي حاليًا. لهذا السوق يُبنى النص من قواعد التطبيق، ويُعلَن ذلك على القطعة.'}
+            </small>
           </label>
         </div>
         <div className="form-actions">
-          <span className="muted-note">{type?.hint}</span>
-          <button className="button button-primary" onClick={generate}><Sparkles size={16} /> توليد المسودة</button>
+          <span className="muted-note">{type?.shape}</span>
+          <button className="button button-primary" disabled={busy} onClick={generate}>
+            <Sparkles size={16} /> {busy ? 'القطعة داخل المخزن…' : 'توليد المنشور'}
+          </button>
         </div>
         {error && <div className="inline-warn">{error}</div>}
         <p className="muted-note studio-note">
-          المصدر: حقول الهوية وإصدارها النشط ({store.activeVersion?.label})، ونمط الكتابة المختار، ومعجم السوق.
+          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق — تُرسل كمواد للمحرك، ويبقى المخزن هو من يعتمد.
         </p>
       </section>
 
       <section className="panel piece-panel">
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>{pieceId ? 'القطعة غير موجودة' : 'لا مسودة بعد'}</strong>
-          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المسودة». سيظهر النص هنا مع مصادره.'}</span>
+          <strong>{pieceId ? 'القطعة غير موجودة' : 'لا منشور بعد'}</strong>
+          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». سترى القطعة تمر على أرفف المخزن، ثم تخرج جاهزة.'}</span>
         </div> : <>
           <div className="piece-head">
             <div>
@@ -159,8 +196,45 @@ export function Studio() {
             <span className="piece-version">إصدار {piece.version}</span>
           </div>
 
-          {edit && <>
-            <label className="field"><span>العنوان</span>
+          <div className={`engine-chip engine-${piece.engine ?? 'assembler'}`}>
+            <b>{engineLabel(piece.engine)}</b>
+            <span>{piece.engineNote}</span>
+            {typeof piece.reviewScore === 'number' && <i>درجة المراجعة {piece.reviewScore}</i>}
+          </div>
+
+          {busy && <div className="journey-busy"><span className="journey-dot" /> تمرّ القطعة على الأرفف…</div>}
+
+          {shelves.length > 0 && <ol className="shelves">
+            {shelves.slice(0, revealed).map(shelf => <li key={shelf.id} className={`shelf shelf-${shelf.status}`}>
+              <span className="shelf-mark"><CircleDot size={13} /></span>
+              <div className="shelf-body">
+                <div className="shelf-top">
+                  <strong>{shelf.name}</strong>
+                  <Badge tone={shelfTone(shelf.status)}>
+                    {shelf.status === 'rejected' ? 'رفض' : shelf.status === 'changed' ? 'غيّر' : 'مرّ'}
+                  </Badge>
+                </div>
+                <span className="shelf-detail">{shelf.detail}</span>
+                {shelf.changed.length > 0 && <ul className="shelf-list changed">
+                  {shelf.changed.map(item => <li key={item}>{item}</li>)}
+                </ul>}
+                {shelf.rejected.length > 0 && <ul className="shelf-list rejected">
+                  {shelf.rejected.map(item => <li key={item}>{item}</li>)}
+                </ul>}
+              </div>
+            </li>)}
+          </ol>}
+
+          <div className="post-card">
+            <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
+            <p className="post-hook">{piece.title}</p>
+            <p className="post-body">{piece.body}</p>
+            {piece.cta && <span className="post-cta">{piece.cta}</span>}
+          </div>
+
+          {edit && <details className="edit-box">
+            <summary>تعديل قبل الاعتماد</summary>
+            <label className="field"><span>الخطّاف</span>
               <input type="text" value={edit.title} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, title: e.target.value })} />
             </label>
             <label className="field"><span>النص</span>
@@ -169,7 +243,7 @@ export function Studio() {
             <label className="field"><span>النداء</span>
               <input type="text" value={edit.cta} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, cta: e.target.value })} />
             </label>
-          </>}
+          </details>}
 
           {(warnings.length > 0 || piece.warnings.length > 0) && <ul className="warn-list">
             {(warnings.length ? warnings : piece.warnings).map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
@@ -177,7 +251,7 @@ export function Studio() {
 
           <div className="piece-actions">
             {piece.status !== 'approved' && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {piece.status !== 'approved' && <button className="button button-outline" onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
+            {piece.status !== 'approved' && <button className="button button-outline" disabled={busy} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
             {piece.status === 'draft' && <button className="button button-outline" disabled={dirty} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
             {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {piece.status === 'approved' && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}

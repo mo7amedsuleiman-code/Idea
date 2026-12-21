@@ -28,8 +28,8 @@ import {
   type Market,
   type WritingProfile,
 } from '../../data/brand'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece } from '../../data/content'
-import { assemble } from '../content/assemble'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType } from '../../data/content'
+import { runJourney } from '../content/shelves'
 import { loadStore, saveStore } from '../content/persist'
 
 type FieldValues = Record<string, string>
@@ -90,8 +90,8 @@ interface BrandStore {
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
   notify: (message: string) => void
-  createPiece: (input: NewPieceInput) => { piece: ContentPiece | null; warnings: string[] }
-  regeneratePiece: (id: string) => { piece: ContentPiece | null; warnings: string[] }
+  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[] }>
+  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[] }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   approvePiece: (id: string) => void
@@ -260,7 +260,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return { type, objective, channel, profile, market, audience }
   }
 
-  const build = (input: NewPieceInput, base?: ContentPiece) => {
+  const build = async (input: NewPieceInput, base?: ContentPiece) => {
     const { type, objective, channel, profile, market, audience } = resolve(input)
     const missing: string[] = []
     if (!type) missing.push('نوع المحتوى')
@@ -273,7 +273,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       return { piece: null, warnings: [`اختر أولًا: ${missing.join('، ')}.`] }
     }
 
-    const result = assemble({
+    const result = await runJourney({
       brandName: brand.name,
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
@@ -281,11 +281,13 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       profile,
       market,
       audience,
-      type,
+      type: type as ContentType,
       objective,
       brief: input.brief,
+      channelLabel: channel.label,
+      objectiveLabel: objective.label,
     })
-    if (!result.ready) {
+    if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }
     }
 
@@ -314,20 +316,24 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       cta: result.cta,
       trace: result.trace,
       warnings: result.warnings,
+      engine: result.engine,
+      engineNote: result.engineNote,
+      reviewScore: result.score,
+      shelves: result.shelves,
       status: 'draft',
       version: (base?.version ?? 0) + 1,
       createdAt: base?.createdAt ?? now,
       updatedAt: now,
       history: [
-        { at: now, action: base ? 'أُعيد توليد النص من بيانات العلامة' : 'أُنشئ النص من بيانات العلامة', by: 'المُجمِّع' },
+        { at: now, action: base ? 'أُعيد توليد النص عبر المخزن' : 'أُنشئ النص عبر المخزن', by: result.engine === 'model' ? 'المحرك' : result.engine === 'stub' ? 'محرك تجريبي' : 'قواعد التطبيق' },
         ...(base?.history ?? []),
       ],
     }
     return { piece, warnings: result.warnings }
   }
 
-  const createPiece = (input: NewPieceInput) => {
-    const built = build(input)
+  const createPiece = async (input: NewPieceInput) => {
+    const built = await build(input)
     if (!built.piece) return { piece: null, warnings: built.warnings }
     const piece = built.piece
     setPieces(current => [piece, ...current])
@@ -335,10 +341,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return { piece, warnings: built.warnings }
   }
 
-  const regeneratePiece = (id: string) => {
+  const regeneratePiece = async (id: string) => {
     const existing = pieces.find(p => p.id === id)
     if (!existing) return { piece: null, warnings: ['القطعة غير موجودة.'] }
-    const built = build({
+    const built = await build({
       typeId: existing.typeId,
       objectiveId: existing.objectiveId,
       channelId: existing.channelId,

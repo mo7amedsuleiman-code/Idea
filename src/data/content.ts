@@ -9,11 +9,23 @@ export interface Choice {
   label: string
 }
 
-export const CONTENT_TYPES: (Choice & { hint: string })[] = [
-  { id: 'social', label: 'منشور على وسائل التواصل', hint: 'مقدمة، دليل، ونداء قصير' },
-  { id: 'article', label: 'مقال', hint: 'مقدمة وثلاثة أقسام وخلاصة' },
-  { id: 'email', label: 'بريد إلكتروني', hint: 'موضوع، نص، وتوقيع' },
-  { id: 'ad', label: 'إعلان قصير', hint: 'جملة واحدة ودليل' },
+// Every type here is a post shape, not a document shape: a hook, a short body
+// and one call to action. `workerType` is the profile name the SIYAQ worker
+// expects, so the shape is decided in one place and sent as-is.
+export interface ContentType extends Choice {
+  hint: string
+  workerType: 'social' | 'ads' | 'support' | 'institutional' | 'ux'
+  shape: string
+  maxChars: number
+  ctaExpected: boolean
+}
+
+export const CONTENT_TYPES: ContentType[] = [
+  { id: 'social', label: 'منشور سوشيال', hint: 'خطّاف، ثلاثة أسطر، ونداء', workerType: 'social', shape: 'خطّاف · متن قصير · نداء', maxChars: 620, ctaExpected: true },
+  { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة ونداء', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true },
+  { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true },
+  { id: 'corporate', label: 'بيان مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false },
+  { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false },
 ]
 
 export const OBJECTIVES: Choice[] = [
@@ -35,6 +47,18 @@ export const CHANNELS: Choice[] = [
 export interface TraceItem {
   source: string
   detail: string
+}
+
+// One shelf of the warehouse: what it changed in the text and what it refused.
+export type ShelfStatus = 'passed' | 'changed' | 'rejected'
+
+export interface ShelfResult {
+  id: string
+  name: string
+  status: ShelfStatus
+  detail: string
+  changed: string[]
+  rejected: string[]
 }
 
 export interface PieceHistory {
@@ -71,6 +95,11 @@ export interface ContentPiece {
   cta: string
   trace: TraceItem[]
   warnings: string[]
+  // how it was written, and what each shelf did to it
+  engine?: 'model' | 'assembler' | 'stub'
+  engineNote?: string
+  reviewScore?: number
+  shelves?: ShelfResult[]
   // lifecycle
   status: PieceStatus
   version: number

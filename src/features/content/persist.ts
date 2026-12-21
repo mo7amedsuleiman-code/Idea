@@ -27,7 +27,7 @@ import {
 import type { ContentPiece } from '../../data/content'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 3
+export const STORE_VERSION = 4
 
 export interface StoredShape {
   fields: DnaField[]
@@ -67,6 +67,19 @@ const migrations: Record<number, (data: Record<string, unknown>) => Record<strin
   },
   // 2 -> 3: the style gained `order` and `depth`. Same rule: fill the new
   // fields, keep every axis the user already set.
+  // 3 -> 4: a piece records which engine wrote it and what each shelf did.
+  // Old pieces were all assembler output, and they say so.
+  3: (data) => {
+    const pieces = Array.isArray(data.pieces)
+      ? (data.pieces as Record<string, unknown>[]).map(piece => ({
+          ...piece,
+          engine: piece.engine ?? 'assembler',
+          engineNote: piece.engineNote ?? 'كُتبت قبل تشغيل المحرك، بقواعد التطبيق.',
+          shelves: piece.shelves ?? [],
+        }))
+      : data.pieces
+    return { ...data, pieces }
+  },
   2: (data) => {
     const profiles = Array.isArray(data.profiles)
       ? (data.profiles as WritingProfile[]).map(profile => ({

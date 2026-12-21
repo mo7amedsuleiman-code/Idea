@@ -1,0 +1,278 @@
+// The warehouse. The piece enters with the brand's material, passes one shelf at
+// a time, and leaves as a post. Every shelf reports what it changed and what it
+// refused, because the passage is the product — not only the result.
+//
+// The model writes. The shelves constrain it: identity and audience become the
+// brief, the market lexicon becomes the glossary it must use, the writing
+// profile becomes the register, and the rules become the review. The assembler
+// stays as the fallback and as the shape the post is checked against.
+
+import { facts, type DnaField, type Market, type ProfileStyle } from '../../data/brand'
+import type { ContentType, ShelfResult, TraceItem } from '../../data/content'
+import { assemble, type AssembleInput } from './assemble'
+import { hasInsideWord, replaceWholeWord } from './lexicon'
+import { callModel, type ModelEntry } from './model'
+import { CTA_WORDS, reviewText } from './review'
+
+export interface JourneyInput extends AssembleInput {
+  type: ContentType
+  channelLabel: string
+  objectiveLabel: string
+}
+
+export interface Journey {
+  title: string
+  body: string
+  cta: string
+  engine: 'model' | 'assembler' | 'stub'
+  engineNote: string
+  shelves: ShelfResult[]
+  warnings: string[]
+  trace: TraceItem[]
+  score: number
+  ms: number
+  requestText: string
+}
+
+const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)?.value ?? '').trim()
+
+const styleLine = (style: ProfileStyle) => {
+  const opener = style.opener === 'question' ? 'يفتح بسؤال' : style.opener === 'scene' ? 'يفتح بمشهد' : 'يفتح بالتموضع'
+  const length = style.sentence === 'short' ? 'فكرة لكل سطر' : style.sentence === 'long' ? 'ثلاث جمل' : 'فكرتان'
+  const formality = style.formality === 'literary' ? 'فصحى مصقولة' : 'فصحى مباشرة'
+  const address = style.address === 'plural' ? 'يخاطب الجمع' : 'يخاطب المفرد'
+  const closer = style.closer === 'question' ? 'يختم بسؤال' : style.closer === 'invitation' ? 'يختم بدعوة' : 'يختم بتقرير'
+  return `${opener} · ${length} · ${formality} · ${address} · ${closer}`
+}
+
+// The worker's prompt layer is written for the Saudi register (green/white) and
+// its hard rules forbid Egyptian and Levantine words. Until it has a register for
+// the other markets, the model path runs for the Saudi market only and the app
+// says so instead of shipping Saudi text under an Egyptian label.
+export const modelSupportsMarket = (marketId: string) => marketId === 'sa'
+
+export const registerFor = (marketId: string, workerType: ContentType['workerType']): 'green' | 'white' =>
+  marketId === 'sa' && (workerType === 'social' || workerType === 'ads' || workerType === 'support') ? 'green' : 'white'
+
+const registerLabel = (register: 'green' | 'white') =>
+  register === 'green' ? 'سعودية محلية' : 'سعودية مؤسسية'
+
+const lexiconEntries = (market: Market): ModelEntry[] =>
+  market.glossary
+    .filter(term => term.term && term.local)
+    .map(term => ({
+      original: term.term,
+      green: term.local,
+      white: term.local,
+      sector: 'عام',
+      fit: 'عالية',
+      action: 'map',
+      note: term.note,
+      contentTypes: ['*'],
+      domains: ['*'],
+    }))
+
+// The brief the model receives: the warehouse's own material, not a finished
+// document. The model writes from this; nothing here is a sentence to copy.
+const warehouseBrief = (input: JourneyInput) => {
+  const positioning = value(input.fields, 'f-pos')
+  const promise = value(input.fields, 'f-promise')
+  const diff = value(input.fields, 'f-diff')
+  const verified = facts.filter(f => f.verified && f.kind === 'fact').slice(0, 3)
+  return [
+    input.brief ? `المطلوب: ${input.brief}` : 'المطلوب: قطعة تعريفية بالعلامة.',
+    `العلامة: ${input.brandName} — ${positioning || input.tagline}`,
+    promise ? `الوعد: ${promise}` : '',
+    diff ? `ما يميّزها: ${diff}` : '',
+    `الجمهور: ${input.audience.name} — ${input.audience.summary}`,
+    input.audience.needs.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
+    input.audience.objections.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
+    verified.length ? `حقائق موثّقة: ${verified.map(f => `${f.title}: ${f.detail}`).join(' · ')}` : '',
+    `الشكل: ${input.type.shape} — بدون عناوين أقسام وبدون خلاصة.`,
+    `القناة: ${input.channelLabel} · الهدف: ${input.objectiveLabel}`,
+  ].filter(Boolean).join('\n')
+}
+
+const isHashtags = (line: string) => /^#/.test(line)
+
+const splitPost = (text: string) => {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
+  const first = lines[0] ?? ''
+  // A hook is one line. If the writer opened with a long sentence, the first
+  // sentence becomes the hook and the rest stays in the body.
+  const cut = first.length > 120 ? first.indexOf('. ') : -1
+  const hook = cut > 20 ? first.slice(0, cut + 1) : first
+  const hookRest = cut > 20 ? first.slice(cut + 2).trim() : ''
+  // Hashtags belong to the body, not to the call to action: a post often ends
+  // on tags, and reading the tags as the CTA loses the sentence that asks for
+  // something.
+  const tags = lines.slice(1).filter(isHashtags)
+  const rest = lines.slice(1).filter(l => !isHashtags(l))
+  const last = rest[rest.length - 1] ?? ''
+  const cta = CTA_WORDS.some(w => last.includes(w)) ? last : ''
+  const middle = cta ? rest.slice(0, -1) : rest
+  const body = [hookRest, ...middle, ...tags].filter(Boolean).join('\n\n')
+  return { hook, body, cta, lines }
+}
+
+const missingFieldNotes = (warnings: string[]) => warnings.filter(w => /لا يوجد|فارغ/.test(w))
+
+export async function runJourney(input: JourneyInput): Promise<Journey> {
+  const { market, profile, type } = input
+  const started = Date.now()
+
+  // 1. The fallback is built first: if anything below fails, this is what ships.
+  const draft = assemble(input)
+
+  const entries = lexiconEntries(market)
+  const register = registerFor(market.id, type.workerType)
+  const requestText = warehouseBrief(input)
+  const supports = modelSupportsMarket(market.id)
+
+  // 2. The model writes.
+  let engine: Journey['engine'] = 'assembler'
+  let engineNote = ''
+  let text = draft.body
+  let modelWarnings: string[] = []
+  let modelIssues: { severity: string; match: string; why: string; suggestion: string }[] = []
+  let passes = 1
+  let modelScore: number | null = null
+
+  if (supports) {
+    const request = {
+      text: requestText,
+      tone: register,
+      contentType: type.workerType,
+      domain: 'media',
+      tenant: input.brandName,
+      entries,
+      limit: 24,
+    }
+    // Kept locally so the exact body can be inspected or replayed while the
+    // worker is being tested. It holds the brand's own material, nothing else.
+    try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(request)) } catch { /* private mode */ }
+    const call = await callModel(request)
+    if (call.ok && call.reply) {
+      text = call.reply.text
+      engine = call.reply.meta?.provider === 'recorded' ? 'stub' : 'model'
+      engineNote = engine === 'stub'
+        ? 'رد مسجّل من المحرك (Gemini، ٢.٦ ثانية) يُعاد تشغيله لمعاينة المسار الكامل بلا استهلاك للحصة.'
+        : 'كتبه المحرك من مواد المخزن، ثم قيّده المخزن.'
+      modelWarnings = call.reply.warnings
+      modelIssues = call.reply.issues
+      passes = call.reply.review.passes
+      modelScore = call.reply.review.score
+    } else {
+      engineNote = `تعذّر المحرك: ${call.error ?? 'خطأ غير معروف'}. النص من قواعد التطبيق، ويصلح للمراجعة كمسودة.`
+    }
+  } else {
+    engineNote = `المحرك يكتب للسوق السعودي حاليًا. هذا النص بُني بقواعد التطبيق لسوق ${market.name}.`
+  }
+
+  // 3. The shelves constrain the output. The market lexicon is applied to what
+  //    the model produced, and every swap is reported on the shelf.
+  const swapped: string[] = []
+  const held: string[] = []
+  const approved = market.glossary.filter(t => /المعتمدة|الكلمة المعتمدة/.test(t.note) && t.term !== t.local)
+  approved.forEach(term => {
+    const swap = replaceWholeWord(text, term.term, term.local)
+    if (swap.count > 0) {
+      text = swap.text
+      swapped.push(`${term.term} → ${term.local}`)
+    } else if (hasInsideWord(text, term.term)) {
+      // «إبريقك» carries the possessive, so the swap would produce «دلةك».
+      held.push(`«${term.term}» وردت ملتصقة بضمير أو حرف، والتبديل الآلي يفسد الصيغة. تحتاج قرارًا.`)
+    }
+  })
+  market.avoid.filter(w => w && text.includes(w)).forEach(word => {
+    const swap = replaceWholeWord(text, word, '')
+    text = swap.text.replace(/ {2,}/g, ' ').trim()
+    swapped.push(`حُذفت «${word}» (ممنوعة في ${market.name})`)
+  })
+
+  const post = splitPost(text)
+  const local = reviewText(text, {
+    banned: profile.banned,
+    avoid: market.avoid,
+    maxChars: type.maxChars,
+    ctaExpected: type.ctaExpected,
+    registerLabel: registerLabel(register),
+  })
+
+  const highRules = local.findings.filter(f => f.severity === 'high')
+  const softFindings = local.findings.filter(f => f.severity !== 'high')
+  const score = modelScore != null ? Math.round((modelScore + local.score) / 2) : local.score
+
+  const shelves: ShelfResult[] = [
+    {
+      id: 'identity',
+      name: 'الهوية',
+      status: 'passed',
+      detail: `إصدار ${input.dnaVersionLabel} · ${[value(input.fields, 'f-pos'), value(input.fields, 'f-promise'), value(input.fields, 'f-diff')].filter(Boolean).length} حقول معتمدة`,
+      changed: [value(input.fields, 'f-pos') ? `التموضع: ${value(input.fields, 'f-pos')}` : '', input.audience.summary ? `الجمهور: ${input.audience.name}` : ''].filter(Boolean),
+      rejected: missingFieldNotes(draft.warnings),
+    },
+    {
+      id: 'lexicon',
+      name: 'المعجم',
+      status: swapped.length ? 'changed' : held.length ? 'rejected' : 'passed',
+      detail: `${market.name} · ${entries.length} مصطلحًا أُرسلت للمحرك`,
+      changed: swapped,
+      rejected: [
+        ...held,
+        ...highRules.filter(f => f.why.includes('معجم') || f.why.includes('السوق')).map(f => `${f.match}: ${f.why}`),
+      ],
+    },
+    {
+      id: 'tone',
+      name: 'النبرة',
+      status: 'passed',
+      detail: `${registerLabel(register)} · ${styleLine(profile.style)}`,
+      changed: [`نمط ${profile.name}`],
+      rejected: profile.status === 'approved' ? [] : [`النمط «${profile.name}» غير معتمد بعد.`],
+    },
+    {
+      id: 'rules',
+      name: 'القواعد',
+      status: highRules.length ? 'rejected' : 'passed',
+      detail: `${profile.rules.length} قاعدة · ${profile.banned.length} كلمة محظورة`,
+      changed: [],
+      rejected: highRules.map(f => `«${f.match}» — ${f.why}`),
+    },
+    {
+      id: 'review',
+      name: 'المراجعة',
+      status: softFindings.length || modelIssues.length ? 'changed' : 'passed',
+      detail: `درجة ${score} · ${passes === 2 ? 'مروران: المحرك أعاد الصياغة بعد الملاحظات' : 'مرور واحد'}${engine === 'assembler' ? ' · مراجعة محلية فقط' : ''}`,
+      changed: passes === 2 ? ['أعاد المحرك صياغة النص بعد ملاحظات الكاشف.'] : [],
+      rejected: [
+        ...modelIssues.slice(0, 6).map(i => `${i.match} — ${i.why}`),
+        ...softFindings.map(f => `${f.match} — ${f.why}`),
+      ],
+    },
+  ]
+
+  // When the model wrote the post, the assembler's own limitations (no approved
+  // phrase pairs, no proof rows) are not warnings about this text, so they stay
+  // out of the list. Only gaps in the brand file itself survive, because those
+  // are true whatever wrote the piece.
+  const warnings = [
+    ...(engine === 'assembler' ? [engineNote] : []),
+    ...(engine === 'assembler' ? draft.warnings : missingFieldNotes(draft.warnings)),
+    ...modelWarnings.filter(() => engine !== 'stub'),
+  ].filter(Boolean)
+
+  return {
+    title: post.hook || draft.title,
+    body: post.body || draft.body,
+    cta: post.cta || draft.cta,
+    engine,
+    engineNote,
+    shelves,
+    warnings,
+    trace: draft.trace,
+    score,
+    ms: Date.now() - started,
+    requestText,
+  }
+}

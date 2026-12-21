@@ -11,6 +11,7 @@
 
 import { facts, type AudienceSegment, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import type { Choice, TraceItem } from '../../data/content'
+import { replaceWholeWord } from './lexicon'
 
 export interface AssembleInput {
   brandName: string
@@ -230,8 +231,9 @@ export function assemble(input: AssembleInput): AssembleResult {
     let out = text
     pairs.forEach(pair => {
       if (!pair.from || !pair.to) return
-      if (out.includes(pair.from)) {
-        out = out.split(pair.from).join(pair.to)
+      const swap = replaceWholeWord(out, pair.from, pair.to)
+      if (swap.count > 0) {
+        out = swap.text
         if (!swapped.includes(`${pair.from} → ${pair.to}`)) swapped.push(`${pair.from} → ${pair.to}`)
       }
     })
@@ -243,7 +245,7 @@ export function assemble(input: AssembleInput): AssembleResult {
   // Market-avoided vocabulary (for example Gulf words in an Egypt piece).
   const avoided = market.avoid.filter(word => word && body.includes(word))
   avoided.forEach(word => {
-    body = body.split(word).join('').replace(/ {2,}/g, ' ').trim()
+    body = replaceWholeWord(body, word, '').text.replace(/ {2,}/g, ' ').trim()
     warnings.push(`الكلمة «${word}» ممنوعة في محتوى ${market.name} وأُزيلت.`)
   })
   if (avoided.length) trace.push({ source: `قيود ${market.name}`, detail: `أُزيلت: ${avoided.join('، ')}` })
@@ -253,7 +255,7 @@ export function assemble(input: AssembleInput): AssembleResult {
   // Banned words from the chosen profile. Checked mechanically, reported, removed.
   const hits = profile.banned.filter(word => word && body.includes(word))
   hits.forEach(word => {
-    body = body.split(word).join('').replace(/ {2,}/g, ' ').trim()
+    body = replaceWholeWord(body, word, '').text.replace(/ {2,}/g, ' ').trim()
     warnings.push(`الكلمة «${word}» محظورة في هذا النمط وأُزيلت من النص.`)
   })
   if (hits.length) trace.push({ source: 'قائمة المحظورات', detail: `أُزيلت: ${hits.join('، ')}` })
@@ -266,8 +268,9 @@ export function assemble(input: AssembleInput): AssembleResult {
   market.glossary.forEach(term => {
     if (!term.term || !term.local || term.term === term.local) return
     const approvedWord = /المعتمدة|الكلمة المعتمدة/.test(term.note)
-    if (approvedWord && body.includes(term.term)) {
-      body = body.split(term.term).join(term.local)
+    const swap = replaceWholeWord(body, term.term, term.local)
+    if (approvedWord && swap.count > 0) {
+      body = swap.text
       substituted.push(`${term.term} → ${term.local}`)
     } else if (body.includes(term.term)) {
       review.push(`${term.term} → ${term.local}`)
