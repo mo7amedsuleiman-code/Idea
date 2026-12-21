@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Globe2, Layers, Menu, Sparkles, X } from 'lucide-reac
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
+import { config, formatPrice, packages } from './pricing'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
@@ -233,6 +234,27 @@ export function Home() {
               <p>أي قاعدة، وأي نمط، وأي سوق أنتجه — قبل أن تصل إلى قارئ.</p>
             </div>
           </div>
+        </section>
+
+        <section className="pub-section" id="pricing">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
+            <h2>الباقة عدد منشورات، والسعر يتبع العدد</h2>
+            <p>كل باقة أدناه عدد لا غير. السعر يُحسب من عدد المنشورات، فتغيير العدد أو السعر يتم في مكان واحد.</p>
+          </div>
+
+          <div className="pub-pricing">
+            {packages['done-for-you'].map(p => <div className="pub-price-card" key={p.label}>
+              <div className="pub-price-head"><strong>{p.label}</strong><span>{p.posts} منشورًا شهريًا</span></div>
+              <div className="pub-price-amount"><b>{formatPrice(p.price)}</b><small>شهريًا</small></div>
+              <ul className="pub-price-list">
+                <li><Check size={12} strokeWidth={3} /> نكتب نحن، وأنت تراجع وتعتمد</li>
+                <li><Check size={12} strokeWidth={3} /> معجم السوق ونبرة العلامة في كل نص</li>
+                <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
+              </ul>
+            </div>)}
+          </div>
+          <p className="pub-market-note">الأسعار شهرية، ويُضاف رسم تأسيس لمرة واحدة {formatPrice(config.tracks['done-for-you'].setupPrice)}. لا التزام ولا حساب مطلوب للبدء.</p>
         </section>
 
         <section className="pub-closing">
