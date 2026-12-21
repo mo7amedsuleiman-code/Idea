@@ -162,6 +162,20 @@
 .pub-aside-foot{font-size:10px;color:#8796ad;position:relative;z-index:1}
 
 /* ==========================================================================
+   Splash
+   ========================================================================== */
+.pub-splash{min-height:100vh;min-height:100svh;background:linear-gradient(155deg,#1d2f4c,#17243a 58%);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding:40px 24px}
+.pub-splash:after{content:'';position:absolute;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(75,110,220,.26),rgba(75,110,220,0) 68%);top:-260px;inset-inline-end:-220px;pointer-events:none}
+.pub-splash-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:34px;max-width:1100px}
+.pub-splash-brand{display:inline-flex;align-items:center;gap:12px}
+.pub-splash-logo{width:52px;height:52px;border-radius:15px;background:var(--primary);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(49,87,213,.35)}
+.pub-splash-wordmark{font-size:20px;font-weight:700;letter-spacing:-.2px;color:#fff}
+.pub-splash-line{font-size:clamp(34px,6.2vw,72px);line-height:1.34;font-weight:700;letter-spacing:-1.2px;margin:0;text-wrap:balance;color:#fff}
+.pub-splash-line span{color:#8fabff}
+.pub-splash-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 32px;border-radius:11px;background:#fff;color:var(--navy);font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(8,15,30,.35);transition:.18s}
+.pub-splash-cta:hover{transform:translateY(-1px);background:#eef2ff}
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 @media (max-width:980px){
@@ -181,6 +195,11 @@
 }
 @media (max-width:620px){
   .pub-wrap{padding:0 18px}
+  .pub-splash{gap:0;padding:32px 20px}
+  .pub-splash-inner{gap:28px}
+  .pub-splash-logo{width:46px;height:46px;border-radius:13px}
+  .pub-splash-wordmark{font-size:18px}
+  .pub-splash-cta{height:50px;padding:0 26px;font-size:13px}
   .pub-nav-inner{height:64px;gap:12px}
   .pub-brand-copy small{display:none}
   .pub-nav-actions .pub-btn-outline{display:none}
