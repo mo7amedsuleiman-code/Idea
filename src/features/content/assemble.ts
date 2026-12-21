@@ -96,14 +96,17 @@ export function assemble(input: AssembleInput): AssembleResult {
   trace.push({ source: `نمط الكتابة · ${profile.name}`, detail: `${profile.rules.length} قاعدة نبرة · ${profile.banned.length} كلمة محظورة · لهجة ${profile.dialect}` })
   trace.push({ source: `السوق · ${market.name}`, detail: `تغطية المعجم ${market.coverage}% · ${market.glossary.length} مصطلحات` })
   trace.push({ source: `الجمهور · ${audience.name}`, detail: audience.summary })
+  const notes = [
+    audience.needs.length ? `يحتاج: ${audience.needs.join('، ')}` : '',
+    audience.objections.length ? `يعترض على: ${audience.objections.join('، ')}` : '',
+  ].filter(Boolean)
+  if (notes.length) trace.push({ source: 'ملاحظات للمراجع · الجمهور', detail: notes.join(' · ') })
   trace.push({ source: 'إصدار الهوية', detail: dnaVersionLabel })
 
   if (profile.status !== 'approved') warnings.push(`نمط الكتابة «${profile.name}» غير معتمد بعد، والنص مبني عليه مؤقتًا.`)
   if (market.status !== 'complete') warnings.push(`معجم ${market.name} غير مكتمل (تغطية ${market.coverage}%)، والمصطلحات المحلية فيه جزئية.`)
 
   const audienceLine = [audience.name, audience.age].filter(Boolean).join(' · ')
-  const needLine = audience.needs.length ? `يحتاج: ${audience.needs.join('، ')}` : ''
-  const objectionLine = audience.objections.length ? `الاعتراض المتوقع: ${audience.objections[0]}` : ''
   const proofLine = proof ? sentence(`${proof.title}: ${proof.detail}`) : ''
   const wantsQuestion = /سؤال/.test(sayRule) || profile.rules.some(r => r.kind === 'do' && /سؤال/.test(r.text))
   const question = wantsQuestion ? closingQuestion(audience) : ''
@@ -125,7 +128,7 @@ export function assemble(input: AssembleInput): AssembleResult {
     title = firstSentence(promise || positioning || input.tagline)
     body = [
       sentence(positioning || identity),
-      `لمن نكتب\n${audienceLine}${needLine ? ` — ${needLine}` : ''}${objectionLine ? `\n${objectionLine}` : ''}`,
+      `لمن نكتب\n${audienceLine}. ${audience.summary}`,
       `ما يميّزنا\n${sentence(diff) || '—'}`,
       `ما نعرفه ونستطيع إثباته\n${proof ? `${proof.title}: ${proof.detail}` : '—'}`,
       `الخلاصة\n${sentence(promise) || sentence(vision) || '—'}`,

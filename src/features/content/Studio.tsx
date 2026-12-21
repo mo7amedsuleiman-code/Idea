@@ -120,6 +120,7 @@ export function Studio() {
           </label>
           <label className="field full-field"><span>وصف المطلوب</span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="ما الذي يجب أن تقوله القطعة؟ اكتب الفكرة أو المناسبة." />
+            <small className="field-note">النص يُبنى من ملف العلامة ونمط الكتابة ومعجم السوق فقط. ما تكتبه هنا يُحفظ مع القطعة للمراجع، لكنه لا يغيّر النص في هذه النسخة بعد.</small>
           </label>
         </div>
         <div className="form-actions">
@@ -128,8 +129,7 @@ export function Studio() {
         </div>
         {error && <div className="inline-warn">{error}</div>}
         <p className="muted-note studio-note">
-          النص يُبنى من حقول الهوية وإصدارها النشط ({store.activeVersion?.label}) ونمط الكتابة ومعجم السوق.
-          الطلب نفسه يُحفظ مع القطعة للمراجع، ولا يفهمه المُجمِّع.
+          المصدر: حقول الهوية وإصدارها النشط ({store.activeVersion?.label})، ونمط الكتابة المختار، ومعجم السوق.
         </p>
       </section>
 
@@ -179,7 +179,7 @@ export function Studio() {
           </div>
 
           <details className="trace-box">
-            <summary>مصادر النص ({piece.trace.length})</summary>
+            <summary>مصادر النص وملاحظات المراجع ({piece.trace.length})</summary>
             <ul className="trace">
               {piece.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
             </ul>

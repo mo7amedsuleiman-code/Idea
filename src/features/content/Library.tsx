@@ -122,7 +122,7 @@ export function Library() {
             <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
           </div>
           <details className="trace-box">
-            <summary>الطلب ومصادر النص ({selected.trace.length})</summary>
+            <summary>الطلب ومصادر النص وملاحظات المراجع ({selected.trace.length})</summary>
             <p className="muted-note">الطلب: {selected.brief}</p>
             <ul className="trace">
               {selected.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
