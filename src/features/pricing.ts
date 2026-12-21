@@ -71,12 +71,16 @@ export const config: PricingConfig = {
 const packageSeeds: Record<TrackId, PackageSeed[]> = {
   'done-for-you': [
     { label: 'الباقة المبدئية', posts: 8 },
+    { label: 'الباقة الصغيرة', posts: 12 },
     { label: 'الباقة الأساسية', posts: 20 },
+    { label: 'الباقة الموسّعة', posts: 28 },
     { label: 'باقة النمو', posts: 40 },
   ],
   'self-serve': [
     { label: 'الباقة المبدئية', posts: 8 },
+    { label: 'الباقة الصغيرة', posts: 12 },
     { label: 'الباقة الأساسية', posts: 20 },
+    { label: 'الباقة الموسّعة', posts: 28 },
     { label: 'باقة النمو', posts: 40 },
   ],
 }

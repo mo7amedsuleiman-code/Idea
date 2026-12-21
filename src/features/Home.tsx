@@ -265,10 +265,14 @@ export function Home() {
           >
             <div className="pub-market-head">
               <strong>{m.name}</strong>
-              <span>{m.code}</span>
+              {m.code && <span>{m.code}</span>}
               <span className="pub-sample-tag">أمثلة مبدئية للمراجعة</span>
             </div>
-            <div className="pub-market-group">
+            {m.empty && <div className="pub-market-group">
+              <span>الحالة</span>
+              <p className="pub-market-empty">لم يُملأ بعد: يُضاف معجمه ونبرته وما يُمنع فيه.</p>
+            </div>}
+            {!m.empty && <div className="pub-market-group">
               <span>المعجم</span>
               <dl className="pub-market-rows">
                 {m.lexicon.map(x => <div key={x.term}>
@@ -277,15 +281,15 @@ export function Home() {
                     : <><dt>{x.term}</dt><dd><b>{x.local}</b><span>{x.note}</span></dd></>}
                 </div>)}
               </dl>
-            </div>
-            <div className="pub-market-group">
+            </div>}
+            {!m.empty && <div className="pub-market-group">
               <span>النبرة</span>
               <ul className="pub-market-list">{m.tone.map(x => <li key={x}>{x}</li>)}</ul>
-            </div>
-            <div className="pub-market-group">
+            </div>}
+            {!m.empty && <div className="pub-market-group">
               <span>ممنوع</span>
               <ul className="pub-market-list">{m.banned.map(x => <li key={x}>«{x}»</li>)}</ul>
-            </div>
+            </div>}
           </div>)}
           <p className="pub-market-note">كل ما في الجدول أمثلة مبدئية للمراجعة، تُستبدل بسطور السوق المعتمدة.</p>
         </section>

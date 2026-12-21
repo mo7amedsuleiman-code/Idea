@@ -19,8 +19,11 @@ export type LexiconEntry =
 export type MarketSample = {
   id: string
   name: string
+  /** Locale code, or '' when the market has none yet. */
   code: string
   sample: true
+  /** True while the market is a placeholder with no content at all. */
+  empty?: boolean
   lexicon: LexiconEntry[]
   tone: string[]
   banned: string[]
@@ -81,7 +84,7 @@ export const MARKET_SAMPLES: MarketSample[] = [
   },
   {
     id: 'en',
-    name: 'English',
+    name: 'دولي',
     code: 'en',
     sample: true,
     // Not a dialect of Arabic, so these are preferred terms, not substitutions.
@@ -92,5 +95,15 @@ export const MARKET_SAMPLES: MarketSample[] = [
     ],
     tone: ['plain and direct', 'second person', 'short sentences'],
     banned: ['leverage', 'synergy'],
+  },
+  {
+    id: 'other',
+    name: 'سوق عربي آخر',
+    code: '',
+    sample: true,
+    empty: true,
+    lexicon: [],
+    tone: [],
+    banned: [],
   },
 ]
