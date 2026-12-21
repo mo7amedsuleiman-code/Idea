@@ -8,6 +8,8 @@ import { arabicDigits } from '../data/brand'
 import { formatWhen } from '../data/content'
 import { useBrandData } from './brand/store'
 
+const count = (n: number) => (n === 0 ? '—' : arabicDigits(n))
+
 const fieldCount = (n: number) => (n === 1 ? 'حقل واحد' : n === 2 ? 'حقلان' : `${arabicDigits(n)} حقول`)
 
 const dayKey = (iso: string) => {
@@ -61,10 +63,10 @@ export function Dashboard() {
     </div>
 
     <div className="stats-grid">
-      <StatCard label="إجمالي المحتوى" value={arabicDigits(pieces.length)} change={approved ? `${arabicDigits(approved)} معتمد` : 'لا شيء معتمد بعد'} icon={FileText} />
-      <StatCard label="مسودات" value={arabicDigits(drafts)} change={drafts ? 'تحتاج إكمالًا' : 'لا مسودات'} icon={PenLine} tone="violet" />
-      <StatCard label="بانتظار المراجعة" value={arabicDigits(review)} change={review ? 'تحتاج قرارك' : 'لا شيء بانتظارك'} icon={Clock3} tone="amber" />
-      <StatCard label="معتمد" value={arabicDigits(approved)} change={approved ? 'جاهز للنشر' : 'لم يُعتمد شيء بعد'} icon={ShieldCheck} tone="green" />
+      <StatCard label="إجمالي المحتوى" value={count(pieces.length)} change={approved ? `${arabicDigits(approved)} معتمد` : 'لا شيء معتمد بعد'} icon={FileText} />
+      <StatCard label="مسودات" value={count(drafts)} change={drafts ? 'تحتاج إكمالًا' : 'لا مسودات'} icon={PenLine} tone="violet" />
+      <StatCard label="بانتظار المراجعة" value={count(review)} change={review ? 'تحتاج قرارك' : 'لا شيء بانتظارك'} icon={Clock3} tone="amber" />
+      <StatCard label="معتمد" value={count(approved)} change={approved ? 'جاهز للنشر' : 'لم يُعتمد شيء بعد'} icon={ShieldCheck} tone="green" />
     </div>
 
     <div className="dashboard-grid">
