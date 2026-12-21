@@ -57,6 +57,30 @@ export interface ProfileExample {
   note: string
 }
 
+// How a writing profile shapes a sentence. These are the axes the assembler
+// actually reads: each one changes the text, none of them is decoration.
+export type StyleOpener = 'statement' | 'question' | 'scene'
+export type StyleLength = 'short' | 'medium' | 'long'
+export type StyleFormality = 'literary' | 'plain'
+export type StyleAddress = 'singular' | 'plural'
+export type StyleCloser = 'question' | 'invitation' | 'statement'
+
+export interface ProfileStyle {
+  opener: StyleOpener
+  sentence: StyleLength
+  formality: StyleFormality
+  address: StyleAddress
+  closer: StyleCloser
+}
+
+export const DEFAULT_STYLE: ProfileStyle = {
+  opener: 'statement',
+  sentence: 'medium',
+  formality: 'plain',
+  address: 'singular',
+  closer: 'statement',
+}
+
 export interface WritingProfile {
   id: string
   name: string
@@ -68,6 +92,7 @@ export interface WritingProfile {
   examples: ProfileExample[]
   rules: ToneRule[]
   banned: string[]
+  style: ProfileStyle
 }
 
 export interface GlossaryTerm {
@@ -75,6 +100,11 @@ export interface GlossaryTerm {
   term: string
   local: string
   note: string
+}
+
+export interface MarketPhrase {
+  from: string
+  to: string
 }
 
 export interface Market {
@@ -86,6 +116,11 @@ export interface Market {
   coverage: number
   status: 'complete' | 'partial' | 'missing'
   glossary: GlossaryTerm[]
+  // Whole-phrase replacements approved for this market. Whole phrases, so the
+  // swap stays grammatical; a single-word synonym swap is never applied.
+  phrases: MarketPhrase[]
+  // Vocabulary this market's content must not use.
+  avoid: string[]
 }
 
 export interface DnaChange {
@@ -224,7 +259,7 @@ export const facts: FactRow[] = [
   { id: 'fa9', kind: 'constraint', title: 'الادعاءات الصحية', detail: 'لا ادعاء بفوائد صحية أو طبية لأي محصول.', verified: true },
 ]
 
-export const writingProfiles: WritingProfile[] = [
+const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
   {
     id: 'p-msa',
     name: 'صوت أثر — فصحى مبسطة',
@@ -270,7 +305,20 @@ export const writingProfiles: WritingProfile[] = [
   },
 ]
 
-export const markets: Market[] = [
+// The executable part of each approach. Different values must produce visibly
+// different bodies for the same brand, type and objective.
+const profileStyles: Record<string, ProfileStyle> = {
+  'p-msa': { opener: 'statement', sentence: 'medium', formality: 'literary', address: 'plural', closer: 'question' },
+  'p-gulf': { opener: 'question', sentence: 'short', formality: 'plain', address: 'singular', closer: 'invitation' },
+  'p-eg': { opener: 'scene', sentence: 'short', formality: 'plain', address: 'plural', closer: 'question' },
+}
+
+export const writingProfiles: WritingProfile[] = writingProfileSeeds.map(profile => ({
+  ...profile,
+  style: profileStyles[profile.id] ?? DEFAULT_STYLE,
+}))
+
+const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
   {
     id: 'sa',
     name: 'السعودية',
@@ -323,6 +371,30 @@ export const markets: Market[] = [
     glossary: [{ id: 'g9', term: 'توصيل', local: 'توصيل', note: 'بانتظار مراجعة الشريك المحلي.' }],
   },
 ]
+
+// Approved phrase pairs and forbidden vocabulary per market. Egypt is the only
+// market with authored pairs so far; the rest carry none, which the piece
+// reports instead of pretending the text was localised.
+const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
+  sa: { phrases: [], avoid: [] },
+  ae: { phrases: [], avoid: [] },
+  eg: {
+    phrases: [
+      { from: 'قهوة مختصة عربية تُحمّص على دفعات صغيرة، وتُباع بقصة محصولها لا بخصمها', to: 'بن مختص عربي يُحمّص على دفعات صغيرة، ويُباع بقصة محصوله لا بخصمه' },
+      { from: 'قهوة مختصة عربية تُحمّص على دفعات صغيرة', to: 'بن مختص عربي يُحمّص على دفعات صغيرة' },
+      { from: 'قهوة مختصة عربية', to: 'بن مختص عربي' },
+      { from: 'القهوة المختصة', to: 'البن المختص' },
+    ],
+    avoid: ['دلة', 'هيل', 'جلسة'],
+  },
+  jo: { phrases: [], avoid: [] },
+}
+
+export const markets: Market[] = marketSeeds.map(market => ({
+  ...market,
+  phrases: marketExtras[market.id]?.phrases ?? [],
+  avoid: marketExtras[market.id]?.avoid ?? [],
+}))
 
 export const dnaVersions: DnaVersion[] = [
   {

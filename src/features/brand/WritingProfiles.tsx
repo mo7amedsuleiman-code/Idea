@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, type WritingProfile } from '../../data/brand'
+import { arabicDigits, type WritingProfile, DEFAULT_STYLE, type ProfileStyle } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
 
@@ -91,6 +91,45 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
+          <div className="bi-subhead"><h3>طريقة الكتابة</h3><span>هذه هي الخيارات التي تبني النص فعليًا</span></div>
+          <div className="form-grid bi-editor-grid">
+            <label className="field"><span>الافتتاح</span>
+              <select value={draft.style.opener} onChange={e => setDraft({ ...draft, style: { ...draft.style, opener: e.target.value as ProfileStyle['opener'] } })}>
+                <option value="statement">بالتموضع</option>
+                <option value="question">بسؤال</option>
+                <option value="scene">بمشهد من حياة القارئ</option>
+              </select>
+            </label>
+            <label className="field"><span>طول الفقرة</span>
+              <select value={draft.style.sentence} onChange={e => setDraft({ ...draft, style: { ...draft.style, sentence: e.target.value as ProfileStyle['sentence'] } })}>
+                <option value="short">فكرة واحدة لكل فقرة</option>
+                <option value="medium">فكرتان في الفقرة</option>
+                <option value="long">ثلاث جمل في الفقرة</option>
+              </select>
+            </label>
+            <label className="field"><span>درجة الفصحى</span>
+              <select value={draft.style.formality} onChange={e => setDraft({ ...draft, style: { ...draft.style, formality: e.target.value as ProfileStyle['formality'] } })}>
+                <option value="literary">فصحى مصقولة</option>
+                <option value="plain">فصحى مباشرة</option>
+              </select>
+            </label>
+            <label className="field"><span>المخاطبة</span>
+              <select value={draft.style.address} onChange={e => setDraft({ ...draft, style: { ...draft.style, address: e.target.value as ProfileStyle['address'] } })}>
+                <option value="singular">المفرد</option>
+                <option value="plural">الجمع</option>
+              </select>
+            </label>
+            <label className="field"><span>الختام</span>
+              <select value={draft.style.closer} onChange={e => setDraft({ ...draft, style: { ...draft.style, closer: e.target.value as ProfileStyle['closer'] } })}>
+                <option value="question">بسؤال</option>
+                <option value="invitation">بدعوة للطلب</option>
+                <option value="statement">بعبارة تقريرية</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="bi-block">
           <div className="bi-subhead"><h3>أمثلة من صوت العلامة</h3><button className="text-button" onClick={() => setDraft({ ...draft, examples: [...draft.examples, { id: `e-${Date.now()}`, text: '', note: '' }] })}><Plus size={14} /> مثال</button></div>
           {draft.examples.map(ex => <div className="bi-example" key={ex.id}>
             <textarea rows={2} value={ex.text} placeholder="نص مثال معتمد…" onChange={e => setDraft({ ...draft, examples: draft.examples.map(x => x.id === ex.id ? { ...x, text: e.target.value } : x) })} />
@@ -139,7 +178,7 @@ export function WritingProfiles() {
       <button className="button button-outline" onClick={() => setCreating(false)}>إلغاء</button>
       <button className="button button-primary" disabled={!newName.trim()} onClick={() => {
         const id = `p-${Date.now()}`
-        store.saveProfile({ id, name: newName, marketId: 'all', dialect: 'العربية الفصحى', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [] })
+        store.saveProfile({ id, name: newName, marketId: 'all', dialect: 'العربية الفصحى', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
         setSelectedId(id); setCreating(false); setNewName('')
       }}>إنشاء</button>
     </>}>

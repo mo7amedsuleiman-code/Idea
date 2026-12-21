@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, FileText, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
@@ -11,6 +11,8 @@ type Edit = { title: string; body: string; cta: string }
 
 export function Studio() {
   const store = useBrandData()
+  const navigate = useNavigate()
+  const { pieceId } = useParams<{ pieceId: string }>()
   const approvedProfile = store.profiles.find(p => p.status === 'approved') ?? store.profiles[0]
 
   const [form, setForm] = useState({
@@ -22,7 +24,7 @@ export function Studio() {
     audienceId: audienceSegments[0]?.id ?? '',
     brief: '',
   })
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
   const [edit, setEdit] = useState<Edit | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -30,6 +32,12 @@ export function Studio() {
 
   const piece = activeId ? store.pieceById(activeId) : undefined
   const type = CONTENT_TYPES.find(t => t.id === form.typeId)
+
+  // The piece lives in the URL, so a reload, the back button and a shared link
+  // all reopen the same piece instead of an empty form.
+  useEffect(() => {
+    setActiveId(pieceId ?? null)
+  }, [pieceId])
 
   useEffect(() => {
     if (!piece) { setEdit(null); return }
@@ -61,7 +69,10 @@ export function Studio() {
     setError('')
     const result = store.createPiece(form)
     setWarnings(result.warnings)
-    if (result.piece) setActiveId(result.piece.id)
+    if (result.piece) {
+      setActiveId(result.piece.id)
+      navigate(`/content-studio/${result.piece.id}`, { replace: true })
+    }
   }
 
   const regenerate = () => {
@@ -136,8 +147,8 @@ export function Studio() {
       <section className="panel piece-panel">
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>لا مسودة بعد</strong>
-          <span>املأ الطلب ثم اضغط «توليد المسودة». سيظهر النص هنا مع مصادره.</span>
+          <strong>{pieceId ? 'القطعة غير موجودة' : 'لا مسودة بعد'}</strong>
+          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المسودة». سيظهر النص هنا مع مصادره.'}</span>
         </div> : <>
           <div className="piece-head">
             <div>

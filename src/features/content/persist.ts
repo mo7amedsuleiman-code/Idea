@@ -6,6 +6,7 @@
 // writes again, so an older or newer payload is never silently destroyed.
 
 import {
+  DEFAULT_STYLE,
   auditLog as seedAudit,
   discoveryDocs as seedDocs,
   discoveryQuestions as seedQuestions,
@@ -26,7 +27,7 @@ import {
 import type { ContentPiece } from '../../data/content'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 1
+export const STORE_VERSION = 2
 
 export interface StoredShape {
   fields: DnaField[]
@@ -41,9 +42,30 @@ export interface StoredShape {
   pieces: ContentPiece[]
 }
 
-// Each entry migrates version N to N+1. Nothing to do yet; the seam exists so a
-// shape change ships as one small function instead of a data reset.
-const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {}
+// Each entry migrates version N to N+1, so a shape change ships as one small
+// function instead of a data reset.
+//
+// 1 -> 2: writing profiles gained an executable `style`, markets gained
+// `phrases` and `avoid`. Anything the user edited is kept; only the new fields
+// are filled, from the seed where it has them.
+const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  1: (data) => {
+    const profiles = Array.isArray(data.profiles)
+      ? (data.profiles as WritingProfile[]).map(profile => ({
+          ...profile,
+          style: profile.style ?? seedProfiles.find(seed => seed.id === profile.id)?.style ?? DEFAULT_STYLE,
+        }))
+      : data.profiles
+    const markets = Array.isArray(data.markets)
+      ? (data.markets as Market[]).map(market => ({
+          ...market,
+          phrases: market.phrases ?? seedMarkets.find(seed => seed.id === market.id)?.phrases ?? [],
+          avoid: market.avoid ?? seedMarkets.find(seed => seed.id === market.id)?.avoid ?? [],
+        }))
+      : data.markets
+    return { ...data, profiles, markets }
+  },
+}
 
 const byId = <T extends { id: string }>(seed: T[], stored: T[] | undefined): T[] => {
   if (!Array.isArray(stored) || !stored.length) return seed

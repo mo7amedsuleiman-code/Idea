@@ -1,15 +1,15 @@
 // The assembler: deterministic text from stored brand data.
 //
 // It composes only from values the user has already entered — the brand DNA
-// fields, one verified fact, the chosen writing profile's rules and banned
-// words, and the market glossary. It never invents a claim, a number or a
-// benefit. When the data is too thin to say something honest it says so in
-// `warnings` and leaves the gap visible instead of padding the text.
+// fields, one verified fact, the chosen writing profile's executable style and
+// banned words, and the market's approved phrase pairs. It never invents a
+// claim, a number or a benefit. When the data is too thin to say something
+// honest it says so in `warnings` and leaves the gap visible.
 //
 // The single seam for a model later is `assemble()`: replace this function's
 // body with a call that returns the same shape and nothing else in the app moves.
 
-import { facts, type AudienceSegment, type DnaField, type Market, type WritingProfile } from '../../data/brand'
+import { facts, type AudienceSegment, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import type { Choice, TraceItem } from '../../data/content'
 
 export interface AssembleInput {
@@ -42,30 +42,62 @@ const firstSentence = (text: string) => {
   return (cut === -1 ? text : text.slice(0, cut)).replace(/\.$/, '').trim()
 }
 
+// The first clause of a sentence: short enough to carry a headline.
+const firstClause = (text: string) => {
+  const cut = text.split(/[،.]/)[0] ?? text
+  return cut.replace(/[.،]$/, '').trim()
+}
+
 const sentence = (text: string) => {
   const t = text.trim()
   if (!t) return ''
   return /[.!؟]$/.test(t) ? t : `${t}.`
 }
 
-const ctaFor = (objectiveId: string, brandName: string, typeId: string): string => {
-  if (objectiveId === 'sales') return `اطلب من متجر ${brandName}`
-  if (objectiveId === 'engagement') return typeId === 'email' ? 'رُدّ علينا بهذه الرسالة' : 'شاركنا رأيك في التعليقات'
-  if (objectiveId === 'educate') return 'اقرأ التفاصيل كاملة'
-  return `اعرف المزيد عن ${brandName}`
+const plural = (style: ProfileStyle) => style.address === 'plural'
+
+const ctaFor = (objectiveId: string, brandName: string, typeId: string, style: ProfileStyle): string => {
+  const p = plural(style)
+  if (objectiveId === 'sales') return p ? `اطلبوا من متجر ${brandName}` : `اطلب من متجر ${brandName}`
+  if (objectiveId === 'engagement') {
+    if (typeId === 'email') return p ? 'رُدّوا علينا بهذه الرسالة' : 'رُدّ علينا بهذه الرسالة'
+    return p ? 'شاركوا رأيكم في التعليقات' : 'شاركنا رأيك في التعليقات'
+  }
+  if (objectiveId === 'educate') return p ? 'اقرأوا التفاصيل كاملة' : 'اقرأ التفاصيل كاملة'
+  return p ? `اعرفوا المزيد عن ${brandName}` : `اعرف المزيد عن ${brandName}`
 }
 
-// A question built only from stored audience needs, used when the profile asks
-// for a closing question. Nothing invented: it names two real needs.
-const closingQuestion = (audience: AudienceSegment): string => {
+// A question built only from stored audience needs. Nothing invented: it names
+// two real needs, in the profile's address.
+const needsQuestion = (audience: AudienceSegment, style: ProfileStyle): string => {
   const needs = audience.needs.filter(Boolean)
-  if (needs.length >= 2) return `أيّهما يهمّك أكثر: ${needs[0]} أم ${needs[1]}؟`
-  if (needs.length === 1) return `ما رأيك في ${needs[0]}؟`
+  const p = plural(style)
+  if (needs.length >= 2) return `أيّهما يهمّ${p ? 'كم' : 'ك'} أكثر: ${needs[0]} أم ${needs[1]}؟`
+  if (needs.length === 1) return `ما رأي${p ? 'كم' : 'ك'} في ${needs[0]}؟`
   return ''
+}
+
+// Sentence-length control is paragraph grouping: one idea per block, two, or three.
+const group = (items: string[], size: number): string[] => {
+  const clean = items.filter(Boolean)
+  if (!clean.length) return []
+  const blocks: string[] = []
+  for (let i = 0; i < clean.length; i += size) blocks.push(clean.slice(i, i + size).join(' '))
+  return blocks
+}
+
+const styleSummary = (style: ProfileStyle) => {
+  const opener = style.opener === 'question' ? 'يفتح بسؤال' : style.opener === 'scene' ? 'يفتح بمشهد من حياة القارئ' : 'يفتح بالتموضع'
+  const length = style.sentence === 'short' ? 'فكرة واحدة لكل فقرة' : style.sentence === 'long' ? 'ثلاث جمل في الفقرة' : 'فكرتان في الفقرة'
+  const formality = style.formality === 'literary' ? 'فصحى مصقولة' : 'فصحى مباشرة'
+  const address = style.address === 'plural' ? 'يخاطب الجمع' : 'يخاطب المفرد'
+  const closer = style.closer === 'question' ? 'يختم بسؤال' : style.closer === 'invitation' ? 'يختم بدعوة' : 'يختم بعبارة تقريرية'
+  return `${opener} · ${length} · ${formality} · ${address} · ${closer}`
 }
 
 export function assemble(input: AssembleInput): AssembleResult {
   const { fields, profile, market, audience, type, objective, brandName, dnaVersionLabel } = input
+  const style = profile.style
   const warnings: string[] = []
   const trace: TraceItem[] = []
 
@@ -93,8 +125,8 @@ export function assemble(input: AssembleInput): AssembleResult {
   if (proof) trace.push({ source: `حقيقة موثّقة · ${proof.title}`, detail: proof.detail })
   else warnings.push('لا توجد حقائق موثّقة في ملف العلامة، والنص بلا دليل يمكن التحقق منه.')
 
-  trace.push({ source: `نمط الكتابة · ${profile.name}`, detail: `${profile.rules.length} قاعدة نبرة · ${profile.banned.length} كلمة محظورة · لهجة ${profile.dialect}` })
-  trace.push({ source: `السوق · ${market.name}`, detail: `تغطية المعجم ${market.coverage}% · ${market.glossary.length} مصطلحات` })
+  trace.push({ source: `نمط الكتابة · ${profile.name}`, detail: styleSummary(style) })
+  trace.push({ source: `السوق · ${market.name}`, detail: `تغطية المعجم ${market.coverage}% · ${market.glossary.length} مصطلحات · ${market.phrases.length} عبارات معتمدة` })
   trace.push({ source: `الجمهور · ${audience.name}`, detail: audience.summary })
   const notes = [
     audience.needs.length ? `يحتاج: ${audience.needs.join('، ')}` : '',
@@ -104,50 +136,96 @@ export function assemble(input: AssembleInput): AssembleResult {
   trace.push({ source: 'إصدار الهوية', detail: dnaVersionLabel })
 
   if (profile.status !== 'approved') warnings.push(`نمط الكتابة «${profile.name}» غير معتمد بعد، والنص مبني عليه مؤقتًا.`)
+  if (profile.marketId !== 'all' && profile.marketId !== market.id) {
+    warnings.push(`النمط «${profile.name}» مكتوب لسوق آخر، وأنت تولّد محتوى ${market.name}. راجع المفردات قبل الاعتماد.`)
+  }
   if (market.status !== 'complete') warnings.push(`معجم ${market.name} غير مكتمل (تغطية ${market.coverage}%)، والمصطلحات المحلية فيه جزئية.`)
 
   const audienceLine = [audience.name, audience.age].filter(Boolean).join(' · ')
   const proofLine = proof ? sentence(`${proof.title}: ${proof.detail}`) : ''
-  const wantsQuestion = /سؤال/.test(sayRule) || profile.rules.some(r => r.kind === 'do' && /سؤال/.test(r.text))
-  const question = wantsQuestion ? closingQuestion(audience) : ''
+  const question = needsQuestion(audience, style)
+  const cta = ctaFor(objective.id, brandName, type.id, style)
+  const wantsQuestionRule = /سؤال/.test(sayRule) || profile.rules.some(r => r.kind === 'do' && /سؤال/.test(r.text))
+
+  // How the piece opens, in the profile's own voice.
+  let opener = ''
+  if (style.opener === 'question' && question) opener = question
+  else if (style.opener === 'scene' && audience.summary) opener = sentence(audience.summary)
+
+  // Formality decides whether the lead is framed as the brand speaking.
+  const lead = sentence(positioning || identity)
+  const framedLead = style.formality === 'literary' && lead ? `في ${brandName}، ${lead}` : lead
+
+  // How it closes.
+  const closerIsQuestion = style.closer === 'question' && question && style.opener !== 'question' ? question : ''
+  const closerIsInvitation = style.closer === 'invitation' || (style.closer === 'question' && !closerIsQuestion)
+  const closer = closerIsInvitation ? `${cta}.` : closerIsQuestion
+  const trailingQuestion = closerIsQuestion || (wantsQuestionRule && style.opener !== 'question' ? question : '')
+
+  const size = style.sentence === 'short' ? 1 : style.sentence === 'long' ? 3 : 2
+  const substance = [framedLead, sentence(diff), proofLine]
 
   let title = ''
   let body = ''
-  const cta = ctaFor(objective.id, brandName, type.id)
 
   if (type.id === 'social') {
-    title = firstSentence(promise || positioning || identity || input.tagline)
-    body = [
-      sentence(positioning || identity),
-      sentence(promise),
-      sentence(diff),
-      proofLine,
-      question,
-    ].filter(Boolean).join('\n\n')
+    title = ''
+    body = group([opener, ...substance, trailingQuestion || closer], size).join('\n\n')
   } else if (type.id === 'article') {
-    title = firstSentence(promise || positioning || input.tagline)
+    title = ''
     body = [
-      sentence(positioning || identity),
+      group([opener, framedLead], size).join('\n\n'),
       `لمن نكتب\n${audienceLine}. ${audience.summary}`,
-      `ما يميّزنا\n${sentence(diff) || '—'}`,
+      `ما يميّزنا\n${group([sentence(diff) || '—'], size).join('\n\n')}`,
       `ما نعرفه ونستطيع إثباته\n${proof ? `${proof.title}: ${proof.detail}` : '—'}`,
       `الخلاصة\n${sentence(promise) || sentence(vision) || '—'}`,
+      trailingQuestion || closer,
     ].filter(Boolean).join('\n\n')
   } else if (type.id === 'email') {
-    title = firstSentence(promise || positioning || input.tagline)
+    title = ''
     body = [
-      `أهلًا،`,
-      sentence(positioning || identity),
-      sentence(diff),
-      proofLine,
-      question,
-      `${cta}.`,
+      'أهلًا،',
+      group([opener, ...substance], size).join('\n\n'),
+      trailingQuestion || closer,
       `— ${brandName}`,
     ].filter(Boolean).join('\n\n')
   } else {
-    title = input.tagline || firstSentence(positioning)
-    body = [sentence(promise), sentence(diff), proofLine].filter(Boolean).join('\n')
+    title = ''
+    body = [...group([...substance, trailingQuestion || closer], size)].join('\n\n')
   }
+
+  // The headline comes from what the piece is about — the differentiator first,
+  // then the positioning — never from the line the piece happens to end on.
+  const core = firstClause(diff || positioning || promise || identity)
+  title = core ? `${core} — ${brandName}` : (input.tagline || brandName)
+
+  // Market lexicon: approved phrase pairs only. Whole phrases, so the swap is
+  // grammatical by construction; a single-word synonym swap is not applied.
+  const swapped: string[] = []
+  const pairs = [...market.phrases].sort((a, b) => b.from.length - a.from.length)
+  const localise = (text: string) => {
+    let out = text
+    pairs.forEach(pair => {
+      if (!pair.from || !pair.to) return
+      if (out.includes(pair.from)) {
+        out = out.split(pair.from).join(pair.to)
+        if (!swapped.includes(`${pair.from} → ${pair.to}`)) swapped.push(`${pair.from} → ${pair.to}`)
+      }
+    })
+    return out
+  }
+  body = localise(body)
+  title = localise(title)
+
+  // Market-avoided vocabulary (for example Gulf words in an Egypt piece).
+  const avoided = market.avoid.filter(word => word && body.includes(word))
+  avoided.forEach(word => {
+    body = body.split(word).join('').replace(/ {2,}/g, ' ').trim()
+    warnings.push(`الكلمة «${word}» ممنوعة في محتوى ${market.name} وأُزيلت.`)
+  })
+  if (avoided.length) trace.push({ source: `قيود ${market.name}`, detail: `أُزيلت: ${avoided.join('، ')}` })
+  if (swapped.length) trace.push({ source: `عبارات معتمدة · ${market.name}`, detail: swapped.join(' · ') })
+  else if (!market.phrases.length) warnings.push(`لا توجد عبارات معتمدة لهذا السوق بعد، فالنص خرج بمفردات الهوية كما هي.`)
 
   // Banned words from the chosen profile. Checked mechanically, reported, removed.
   const hits = profile.banned.filter(word => word && body.includes(word))

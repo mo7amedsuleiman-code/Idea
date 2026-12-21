@@ -5,8 +5,8 @@ import { Header } from '../components/layout/Header'
 import { Dashboard } from '../features/Dashboard'
 import { GenericPage } from '../features/GenericPage'
 import { Welcome } from '../features/Welcome'
-import { Auth } from '../features/Auth'
 import { Splash } from '../features/Splash'
+import { Auth } from '../features/Auth'
 import { BrandDataProvider } from '../features/brand/store'
 import { BrandIntelligence } from '../features/brand/BrandIntelligence'
 import { DiscoveryStudio } from '../features/brand/DiscoveryStudio'
@@ -24,5 +24,5 @@ export default function App(){
   const title=titles[location.pathname]||'مساحة العمل'
   const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/auth'
   if(isPublicRoute) return <Routes><Route path="/" element={<Splash/>}/><Route path="/welcome" element={<Welcome/>}/><Route path="/auth" element={<Auth/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
-  return <BrandDataProvider><div className="app-root"><Sidebar collapsed={collapsed} onCollapse={()=>setCollapsed(v=>!v)} mobileOpen={mobileOpen} onMobileClose={()=>setMobileOpen(false)}/><div className={`main-shell ${collapsed?'sidebar-collapsed':''}`}><Header onMenu={()=>setMobileOpen(true)}/><main className="page-container"><div className="page-breadcrumb"><span>مساحة العمل</span><span className="crumb-separator">/</span><strong>{title}</strong></div><Routes><Route path="/dashboard" element={<Dashboard/>}/><Route path="/content-studio" element={<Studio/>}/><Route path="/content-library" element={<Library/>}/><Route path="/brand-intelligence" element={<BrandIntelligence/>}/><Route path="/discovery" element={<DiscoveryStudio/>}/><Route path="/writing-profiles" element={<WritingProfiles/>}/><Route path="/markets" element={<Markets/>}/><Route path="/dna-versions" element={<DnaVersions/>}/><Route path="*" element={<GenericPage title={title} path={location.pathname}/>}/></Routes></main><footer className="app-footer"><span>منصة إدارة العلامة وصناعة المحتوى</span><span>نسخة تجريبية للواجهة · V0.1</span></footer></div></div></BrandDataProvider>
+  return <BrandDataProvider><div className="app-root"><Sidebar collapsed={collapsed} onCollapse={()=>setCollapsed(v=>!v)} mobileOpen={mobileOpen} onMobileClose={()=>setMobileOpen(false)}/><div className={`main-shell ${collapsed?'sidebar-collapsed':''}`}><Header onMenu={()=>setMobileOpen(true)}/><main className="page-container"><div className="page-breadcrumb"><span>مساحة العمل</span><span className="crumb-separator">/</span><strong>{title}</strong></div><Routes><Route path="/dashboard" element={<Dashboard/>}/><Route path="/content-studio" element={<Studio/>}/><Route path="/content-studio/:pieceId" element={<Studio/>}/><Route path="/content-library" element={<Library/>}/><Route path="/brand-intelligence" element={<BrandIntelligence/>}/><Route path="/discovery" element={<DiscoveryStudio/>}/><Route path="/writing-profiles" element={<WritingProfiles/>}/><Route path="/markets" element={<Markets/>}/><Route path="/dna-versions" element={<DnaVersions/>}/><Route path="*" element={<GenericPage title={title} path={location.pathname}/>}/></Routes></main><footer className="app-footer"><span>منصة إدارة العلامة وصناعة المحتوى</span><span>نسخة تجريبية للواجهة · V0.1</span></footer></div></div></BrandDataProvider>
 }
