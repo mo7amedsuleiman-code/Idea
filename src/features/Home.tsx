@@ -1,0 +1,253 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, Check, Globe2, Layers, Menu, Sparkles, X } from 'lucide-react'
+import { BrandMark } from '../components/BrandMark'
+import { SPLASH_BADGE, SPLASH_DEF, SPLASH_HERO } from './splash-copy'
+import { markets, toneRules, writingProfiles } from '../data/brand'
+import '../styles/public.css'
+
+const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
+const L1 = [SPLASH_HERO.before, SPLASH_HERO.highlight] as const
+const L2 = SPLASH_HERO.after
+const SPEED = 34
+
+// Four steps, the last one being approval: it is the step that separates this
+// from a text generator, so it gets its own line instead of hiding in step three.
+const STEPS = [
+  { t: 'نتعرف على علامتك', d: 'نبني ملف العلامة: من أنت، ولمن تكتب، وما لا يُقال باسمك.' },
+  { t: 'نبني معجمها ونبرتها', d: 'مفردات السوق المعتمدة، وما يُمنع في كل سوق تكتب له.' },
+  { t: 'نكتب بطريقة السوق', d: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص.' },
+  { t: 'نراجع ونعتمد', d: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل.' },
+]
+
+// One market in depth, read from the app's own data. The rest of the markets
+// are named in one muted line: no dialect grid, no breadth we do not have.
+const home = markets[0]
+const otherMarkets = markets.slice(1).map(m => m.name).join('، ')
+const banned = writingProfiles[0].banned.slice(0, 3).join('» · «')
+const toneRule = toneRules.find(r => r.kind === 'dont' && r.text.includes('عزيزي العميل')) ?? toneRules[3]
+const tone = writingProfiles[0].name.split('—').pop()!.trim()
+
+// The root page. One page, one job: say what this is, then open the app.
+export function Home() {
+  const [menu, setMenu] = useState(false)
+  const [n, setN] = useState<[number, number, number]>([0, 0, 0])
+  const [lit, setLit] = useState(false)
+  const [ready, setReady] = useState(false)
+  const timers = useRef<number[]>([])
+  const done = useRef(false)
+
+  useEffect(() => {
+    document.title = 'سياق — منصة ذكاء العلامة وصناعة المحتوى'
+    return () => { document.title = DEFAULT_TITLE }
+  }, [])
+
+  useEffect(() => {
+    const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+    const finish = () => {
+      if (done.current) return
+      done.current = true
+      clear()
+      setN([L1[0].length, L1[1].length, L2.length])
+      setLit(true)
+      setReady(true)
+    }
+    const at = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)) }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish() }
+    else {
+      // Guard: the font-ready promise and the 1200ms fallback both call start().
+      // Without this the fallback fires after typing has begun and restarts the
+      // sequence from zero, which emptied line two mid-playback.
+      let started = false
+      const start = () => {
+        if (started || done.current) return
+        started = true
+        setReady(true)
+        let t = 320
+        const type = (i: number, text: string, then: () => void) => {
+          for (let k = 1; k <= text.length; k++) {
+            at(t + k * SPEED, () => setN(prev => { const c = [...prev] as [number, number, number]; c[i] = k; return c }))
+          }
+          t += text.length * SPEED
+          at(t, then)
+        }
+        type(0, L1[0], () => type(1, L1[1], () => {
+          at(40, () => setLit(true))
+          type(2, L2, () => { at(300, () => { done.current = true }) })
+        }))
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(start)
+        at(1200, start)
+      } else start()
+    }
+
+    const onTap = () => finish()
+    window.addEventListener('pointerdown', onTap, { passive: true })
+    return () => { clear(); window.removeEventListener('pointerdown', onTap) }
+  }, [])
+
+  // The caret only exists once its own line has characters.
+  const caret = (i: number) => {
+    if (i === 0) return n[0] > 0 && n[0] < L1[0].length ? ' is-caret' : ''
+    if (i === 1) return n[0] === L1[0].length && n[1] > 0 && n[1] < L1[1].length ? ' is-caret' : ''
+    return n[1] === L1[1].length && n[2] > 0 && n[2] < L2.length ? ' is-caret' : ''
+  }
+
+  const closeMenu = () => setMenu(false)
+
+  return <div className={`pub-page pub-home ${ready ? 'is-ready' : ''}`}>
+    <header className="pub-nav">
+      <div className="pub-wrap pub-nav-inner">
+        <Link className="pub-brand" to="/" aria-label="سياق">
+          <span className="pub-logo"><BrandMark size={24} stroke={2.4} arm={8} /></span>
+          <span className="pub-brand-copy"><strong>سياق</strong></span>
+        </Link>
+        <nav className="pub-nav-links">
+          <a href="#how">كيف يعمل</a>
+          <a href="#markets">الأسواق</a>
+        </nav>
+        <div className="pub-nav-actions">
+          <Link className="pub-btn pub-btn-primary" to="/dashboard">ابدأ الآن</Link>
+          <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
+            {menu ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+        {menu && <div className="pub-nav-sheet">
+          <a href="#how" onClick={closeMenu}>كيف يعمل</a>
+          <a href="#markets" onClick={closeMenu}>الأسواق</a>
+          <Link to="/dashboard" onClick={closeMenu}>ابدأ الآن</Link>
+        </div>}
+      </div>
+    </header>
+
+    <main>
+      <section className="pub-home-hero">
+        <span className="pub-hero-lockup" role="img" aria-label="سياق">
+          <BrandMark className="pub-hero-frame" width="100%" height="100%" stroke=".055em" arm=".34em" />
+          <span className="pub-hero-word">سياق</span>
+        </span>
+
+        <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
+
+        <h1 className="pub-home-line" aria-label={`${L1[0]}${L1[1]} ${L2}`}>
+          <span className="pub-ln" aria-hidden="true">
+            <span className="pub-ghost">{L1[0]}{L1[1]}</span>
+            <span className="pub-typed">
+              <span className={caret(0)}>{L1[0].slice(0, n[0])}</span>
+              <span className={`pub-ph ${lit ? 'is-lit' : ''}`}>
+                <span className="pub-hl" />
+                <span className={`pub-ph-t${caret(1)}`}>{L1[1].slice(0, n[1])}</span>
+              </span>
+            </span>
+          </span>
+          <span className="pub-ln" aria-hidden="true">
+            <span className="pub-ghost">{L2}</span>
+            <span className="pub-typed"><span className={caret(2)}>{L2.slice(0, n[2])}</span></span>
+          </span>
+        </h1>
+
+        <p className="pub-home-def">{SPLASH_DEF}</p>
+
+        <div className="pub-hero-actions">
+          <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">ابدأ الآن</Link>
+          <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
+        </div>
+      </section>
+
+      <div className="pub-trust-strip">
+        <ul className="pub-wrap">
+          <li><Check size={12} strokeWidth={3} /> بدون تسجيل</li>
+          <li><Check size={12} strokeWidth={3} /> يعمل على جهازك</li>
+          <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتماده</li>
+        </ul>
+      </div>
+
+      <div className="pub-wrap">
+        <section className="pub-section pub-home-how" id="how">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Sparkles size={13} /> كيف يعمل</span>
+            <h2>أربع خطوات تبدأ من علامتك</h2>
+            <p>لا من صندوق كتابة فارغ: كل نص يخرج من ملف علامتك، ونبرتها، ومعجم سوقها.</p>
+          </div>
+          <ol className="pub-how-steps">
+            {STEPS.map((s, i) => <li key={s.t}>
+              <b>{['١', '٢', '٣', '٤'][i]}</b>
+              <div><strong>{s.t}</strong><span>{s.d}</span></div>
+            </li>)}
+          </ol>
+        </section>
+
+        <section className="pub-section" id="markets">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
+            <h2>سوق واحد، بمعجمه</h2>
+            <p>لا شبكة لهجات. سوق واحد كامل: ما يُقال فيه، وما لا يُقال.</p>
+          </div>
+
+          <div className="pub-market">
+            <div className="pub-market-head">
+              <strong>{home.name}</strong>
+              <span>{home.dialect}</span>
+            </div>
+            <dl className="pub-market-terms">
+              {home.glossary.map(g => <div key={g.id}>
+                <dt>{g.term}</dt>
+                <dd><b>{g.local}</b><span>{g.note}</span></dd>
+              </div>)}
+            </dl>
+            <div className="pub-market-foot">
+              <span>ممنوع في كل نص</span>
+              <p>«{banned}»</p>
+            </div>
+          </div>
+          <p className="pub-market-note">{otherMarkets} محفوظة في ملف العلامة، تُفتح عند الكتابة لها.</p>
+        </section>
+
+        <section className="pub-section" id="identity">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
+            <h2>تُبنى مرة، وتُطبَّق على كل نص</h2>
+            <p>هنا الفرق: لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد العلامة نفسها.</p>
+          </div>
+
+          <div className="pub-identity">
+            <div className="pub-identity-cells">
+              <div><b>المعجم</b><span>{home.glossary[0].local} لا {home.glossary[0].term}</span></div>
+              <div><b>النبرة</b><span>{tone}</span></div>
+              <div><b>القواعد</b><span>لا مبالغة ولا أرقام بلا مصدر</span></div>
+            </div>
+            <div className="pub-identity-bar">
+              <span>قاعدة واحدة تُغيّر كل نص جديد</span>
+              <p>{toneRule.text} تُطبَّق على كل نص، ويظهر مصدر التغيير.</p>
+            </div>
+            <div className="pub-identity-bar">
+              <span>كل نص يحمل أصله</span>
+              <p>أي قاعدة، وأي نمط، وأي سوق أنتجه — قبل أن تصل إلى قارئ.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="pub-closing">
+          <h2>ابدأ بعلامة تجارية واحدة</h2>
+          <p>افتح مساحة العمل، أضف علامتك، واكتب أول نص. لا حساب ولا تسجيل — كل شيء يُحفظ على جهازك.</p>
+          <div className="pub-hero-actions">
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل <ArrowLeft size={16} /></Link>
+            <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer className="pub-footer">
+      <div className="pub-wrap pub-footer-inner">
+        <span className="pub-footer-brand">
+          <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
+          سياق — منصة كتابة العلامة وصناعة المحتوى
+        </span>
+        <span>© ٢٠٢٦ سياق. جميع الحقوق محفوظة.</span>
+      </div>
+    </footer>
+  </div>
+}

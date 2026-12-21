@@ -11,10 +11,10 @@ type BrandMarkProps = {
   size?: number | string
   width?: number | string
   height?: number | string
-  /** Stroke weight in px. */
-  stroke?: number
-  /** Length of each corner arm in px. The middle opening is the side minus 2 x arm. */
-  arm?: number
+  /** Stroke weight, px or any CSS length (em scales with the element's font-size). */
+  stroke?: number | string
+  /** Length of each corner arm, px or any CSS length. Opening = side minus 2 x arm. */
+  arm?: number | string
   title?: string
   className?: string
 }
@@ -33,8 +33,8 @@ export function BrandMark({
   const style = {
     width: px(width ?? size),
     height: px(height ?? size),
-    ['--bm-stroke' as string]: `${stroke}px`,
-    ['--bm-arm' as string]: `${arm}px`,
+    ['--bm-stroke' as string]: px(stroke),
+    ['--bm-arm' as string]: px(arm),
   } as React.CSSProperties
 
   return <span

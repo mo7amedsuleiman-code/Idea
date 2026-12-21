@@ -1,4 +1,5 @@
-:root{font-family:'IBM Plex Sans Arabic','Inter',sans-serif;color:#111111;background:#FAF6EF;font-synthesis:none;text-rendering:optimizeLegibility;
+:root{
+  --font-brand:'Almarai','IBM Plex Sans Arabic',system-ui,sans-serif;font-family:'IBM Plex Sans Arabic','Inter',sans-serif;color:#111111;background:#FAF6EF;font-synthesis:none;text-rendering:optimizeLegibility;
 /* brand */
 --primary:#C8102E;--primary-hover:#A50D26;--primary-on-dark:#F2545B;
 --navy:#171310;--navy-2:#241C19;
