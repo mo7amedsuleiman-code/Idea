@@ -110,7 +110,7 @@ export function Splash() {
       <p className="pub-splash-def">{SPLASH_DEF}</p>
 
       <div className="pub-splash-actions">
-        <Link className="pub-splash-cta" to="/welcome">ابدأ الآن<ArrowLeft size={18} /></Link>
+        <Link className="pub-splash-cta" to="/dashboard">ابدأ الآن<ArrowLeft size={18} /></Link>
         <Link className="pub-splash-cta2" to="/welcome">كيف يعمل</Link>
       </div>
 

@@ -34,8 +34,7 @@ export function Welcome() {
           <a href="#why">ما الذي يميّزها</a>
         </nav>
         <div className="pub-nav-actions">
-          <Link className="pub-btn pub-btn-outline" to="/auth">تسجيل الدخول</Link>
-          <Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">ابدأ الآن</Link>
+          <Link className="pub-btn pub-btn-primary" to="/dashboard">افتح مساحة العمل</Link>
         </div>
       </div>
     </header>
@@ -49,8 +48,8 @@ export function Welcome() {
             <p className="pub-lead">تخيّل أن يكون لديك مساعد ذكي يعرف علامتك التجارية جيدًا؛ يفهم هويتها، وجمهورها، وطريقة تواصلها، وأهدافها، ويستطيع تحويل هذه المعرفة إلى محتوى احترافي ومتسق في كل مرة.</p>
             <p className="pub-sub">نحن لسنا أداة كتابة بالذكاء الاصطناعي، بل بيئة متكاملة تنتج محتوى يعكس هويتك الحقيقية، بدل نصوص عامة تصلح لأي علامة تجارية.</p>
             <div className="pub-hero-actions">
-              <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">أنشئ مساحة عمل</Link>
-              <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/auth">تسجيل الدخول</Link>
+              <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">ابدأ الآن</Link>
+              <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف تعمل</a>
             </div>
             <ul className="pub-audience" id="who">
               {audience.map(item => <li key={item}>{item}</li>)}
@@ -123,10 +122,10 @@ export function Welcome() {
 
         <section className="pub-closing">
           <h2>ابدأ بعلامة تجارية واحدة</h2>
-          <p>أنشئ مساحة عملك، أضف علامتك الأولى، وابنِ ملفها المعرفي خطوة بخطوة. الباقي يأتي مع كل محتوى تنتجه.</p>
+          <p>افتح مساحة العمل مباشرة، وأضف علامتك الأولى، وابنِ ملفها المعرفي خطوة بخطوة. لا حساب ولا تسجيل — كل شيء يُحفظ على جهازك.</p>
           <div className="pub-hero-actions">
-            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">أنشئ مساحة عمل</Link>
-            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/auth">لديّ حساب — تسجيل الدخول</Link>
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل</Link>
+            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/brand-intelligence">ابدأ بملف العلامة</Link>
           </div>
         </section>
       </div>
