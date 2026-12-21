@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Menu, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
-import { SPLASH_BADGE, SPLASH_DEF, SPLASH_HERO } from './splash-copy'
+import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
+
+// The nav mark introduces itself once per page load: returning to the home page
+// inside the same session finds it already settled.
+let brandIntroPlayed = false
 const L1 = [SPLASH_HERO.before, SPLASH_HERO.highlight] as const
 const L2 = SPLASH_HERO.after
 const SPEED = 34
@@ -23,14 +27,22 @@ const STEPS = [
 // One market in depth, read from the app's own data. The rest of the markets
 // are named in one muted line: no dialect grid, no breadth we do not have.
 const home = markets[0]
-const otherMarkets = markets.slice(1).map(m => m.name).join('، ')
-const banned = writingProfiles[0].banned.slice(0, 3).join('» · «')
+// The four markets the page speaks for. Name and code only: the lexicon and the
+// tone are what differ per market, and the sample lines for each are the
+// author's to write, so none are invented here.
+const PUB_MARKETS = [
+  { name: 'مصري', code: 'ar-EG' },
+  { name: 'سعودي', code: 'ar-SA' },
+  { name: 'إماراتي', code: 'ar-AE' },
+  { name: 'كويتي', code: 'ar-KW' },
+]
 const toneRule = toneRules.find(r => r.kind === 'dont' && r.text.includes('عزيزي العميل')) ?? toneRules[3]
 const tone = writingProfiles[0].name.split('—').pop()!.trim()
 
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [menu, setMenu] = useState(false)
+  const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
   const [lit, setLit] = useState(false)
   const [ready, setReady] = useState(false)
@@ -100,9 +112,10 @@ export function Home() {
   return <div className={`pub-page pub-home ${ready ? 'is-ready' : ''}`}>
     <header className="pub-nav">
       <div className="pub-wrap pub-nav-inner">
-        <Link className="pub-brand" to="/" aria-label="سياق">
-          <span className="pub-logo"><BrandMark size={24} stroke={2.4} arm={8} /></span>
+        <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label="سياق">
+          <span className="pub-brand-slot" aria-hidden="true" />
           <span className="pub-brand-copy"><strong>سياق</strong></span>
+          <span className="pub-brand-frame"><BrandMark width="100%" height="100%" stroke={2.4} arm={8} /></span>
         </Link>
         <nav className="pub-nav-links">
           <a href="#how">كيف يعمل</a>
@@ -148,7 +161,7 @@ export function Home() {
           </span>
         </h1>
 
-        <p className="pub-home-def">{SPLASH_DEF}</p>
+        <p className="pub-home-def">{SPLASH_DEF_LEAD}<span className="pub-def-em">{SPLASH_DEF_EMPHASIS}</span>{SPLASH_DEF_TAIL}</p>
 
         <div className="pub-hero-actions">
           <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">ابدأ الآن</Link>
@@ -182,27 +195,20 @@ export function Home() {
         <section className="pub-section" id="markets">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
-            <h2>سوق واحد، بمعجمه</h2>
-            <p>لا شبكة لهجات. سوق واحد كامل: ما يُقال فيه، وما لا يُقال.</p>
+            <h2>أربع أسواق، كل واحدة بمعجمها</h2>
+            <p>لا لهجة عربية واحدة: كل سوق له معجمه ونبرته، وما يُمنع فيه.</p>
           </div>
 
-          <div className="pub-market">
-            <div className="pub-market-head">
-              <strong>{home.name}</strong>
-              <span>{home.dialect}</span>
-            </div>
-            <dl className="pub-market-terms">
-              {home.glossary.map(g => <div key={g.id}>
-                <dt>{g.term}</dt>
-                <dd><b>{g.local}</b><span>{g.note}</span></dd>
-              </div>)}
-            </dl>
-            <div className="pub-market-foot">
-              <span>ممنوع في كل نص</span>
-              <p>«{banned}»</p>
-            </div>
+          <div className="pub-markets">
+            {PUB_MARKETS.map(m => <div className="pub-market-cell" key={m.code}>
+              <div className="pub-market-head"><strong>{m.name}</strong><span>{m.code}</span></div>
+              <dl className="pub-market-rows">
+                <div><dt>المعجم</dt><dd><b>مفردات هذا السوق</b><span>المعتمدة في محتواه، وما يُمنع فيه.</span></dd></div>
+                <div><dt>النبرة</dt><dd><b>قواعد نبرة السوق</b><span>تُطبَّق قبل الكتابة وبعدها.</span></dd></div>
+              </dl>
+            </div>)}
           </div>
-          <p className="pub-market-note">{otherMarkets} محفوظة في ملف العلامة، تُفتح عند الكتابة لها.</p>
+          <p className="pub-market-note">لكل سوق معجمه ونبرته، ولا يُستخدم معجم سوق في محتوى سوق آخر. أمثلة المعجم الأربعة تُضاف بعد أن تكتبها.</p>
         </section>
 
         <section className="pub-section" id="identity">

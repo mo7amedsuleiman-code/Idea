@@ -15,5 +15,9 @@ export const SPLASH_HERO = {
   after: 'لا بصوت الآلة.',
 }
 
-// Paragraph under the hero.
-export const SPLASH_DEF = 'لا تبدأ من الصفر في كل مرة. ابنِ هوية علامتك مرة واحدة — معجمها ونبرتها وقواعدها — ثم يخرج منها كل محتوى، وأنت تراجع وتعتمد.'
+// Paragraph under the hero. Kept in three parts so one phrase can carry the
+// accent colour; the sentence itself is `LEAD + EMPHASIS + TAIL`, unchanged.
+export const SPLASH_DEF_LEAD = 'لا تبدأ من الصفر في كل مرة. ابنِ هوية علامتك مرة واحدة، ثم يخرج منها المحتوى '
+export const SPLASH_DEF_EMPHASIS = 'بضغطة زر واحدة'
+export const SPLASH_DEF_TAIL = '، وأنت تراجع وتعتمد.'
+export const SPLASH_DEF = SPLASH_DEF_LEAD + SPLASH_DEF_EMPHASIS + SPLASH_DEF_TAIL
