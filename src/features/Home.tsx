@@ -20,8 +20,8 @@ const SPEED = 34
 // Four steps, the last one being approval: it is the step that separates this
 // from a text generator, so it gets its own line instead of hiding in step three.
 const STEPS = [
-  { t: 'نتعرف على علامتك', d: 'نبني ملف العلامة: من أنت، ولمن تكتب، وما لا يُقال باسمك.' },
-  { t: 'نبني معجمها ونبرتها', d: 'مفردات السوق المعتمدة، وما يُمنع في كل سوق تكتب له.' },
+  { t: 'نبني ملف العلامة', d: 'من أنت، ولمن تكتب، وما لا يُقال باسمك.' },
+  { t: 'نبني المعجم والنبرة', d: 'مفردات السوق المعتمدة، وما يُمنع فيها.' },
   { t: 'نكتب بطريقة السوق', d: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص.' },
   { t: 'نراجع ونعتمد', d: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل.' },
 ]
@@ -53,7 +53,7 @@ export function Home() {
   const done = useRef(false)
 
   useEffect(() => {
-    document.title = 'سياق — منصة ذكاء العلامة وصناعة المحتوى'
+    document.title = 'سياق: منصة كتابة العلامة وصناعة المحتوى'
     return () => { document.title = DEFAULT_TITLE }
   }, [])
 
@@ -125,7 +125,7 @@ export function Home() {
           <a href="#markets">الأسواق</a>
         </nav>
         <div className="pub-nav-actions">
-          <Link className="pub-btn pub-btn-primary" to="/dashboard">ابدأ الآن</Link>
+          <Link className="pub-btn pub-btn-primary" to="/dashboard">افتح مساحة العمل</Link>
           <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
             {menu ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -133,7 +133,7 @@ export function Home() {
         {menu && <div className="pub-nav-sheet">
           <a href="#how" onClick={closeMenu}>كيف يعمل</a>
           <a href="#markets" onClick={closeMenu}>الأسواق</a>
-          <Link to="/dashboard" onClick={closeMenu}>ابدأ الآن</Link>
+          <Link to="/dashboard" onClick={closeMenu}>افتح مساحة العمل</Link>
         </div>}
       </div>
     </header>
@@ -167,16 +167,16 @@ export function Home() {
         <p className="pub-home-def">{SPLASH_DEF_LEAD}<span className="pub-def-em">{SPLASH_DEF_EMPHASIS}</span>{SPLASH_DEF_TAIL}</p>
 
         <div className="pub-hero-actions">
-          <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">ابدأ الآن</Link>
+          <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل</Link>
           <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
         </div>
       </section>
 
       <div className="pub-trust-strip">
         <ul className="pub-wrap">
-          <li><Check size={12} strokeWidth={3} /> بدون تسجيل</li>
+          <li><Check size={12} strokeWidth={3} /> علامتك ومعجمها في مساحة واحدة</li>
           <li><Check size={12} strokeWidth={3} /> مسوداتك في متصفحك</li>
-          <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتماده</li>
+          <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
         </ul>
       </div>
 
@@ -184,8 +184,8 @@ export function Home() {
         <section className="pub-section pub-home-how" id="how">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> كيف يعمل</span>
-            <h2>أربع خطوات تبدأ من علامتك</h2>
-            <p>لا من صندوق كتابة فارغ: كل نص يخرج من ملف علامتك، ونبرتها، ومعجم سوقها.</p>
+            <h2>من علامتك إلى نص معتمد، في أربع خطوات</h2>
+            <p>لا من صندوق فارغ: كل نص يخرج من ملف علامتك ومعجم سوقك.</p>
           </div>
           <ol className="pub-how-steps">
             {STEPS.map((s, i) => <li key={s.t}>
@@ -199,7 +199,7 @@ export function Home() {
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
             <h2>تُبنى مرة، وتُطبَّق على كل نص</h2>
-            <p>هنا الفرق: لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد العلامة نفسها.</p>
+            <p>لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد العلامة.</p>
           </div>
 
           <div className="pub-identity">
@@ -209,16 +209,16 @@ export function Home() {
               <div><b>القواعد</b><span>لا مبالغة ولا أرقام بلا مصدر</span></div>
             </div>
             <div className="pub-identity-bar">
-              <span>قاعدة واحدة تُغيّر كل نص جديد</span>
-              <p>{toneRule.text} تُطبَّق على كل نص، ويظهر مصدر التغيير.</p>
+              <span>قاعدة واحدة تُغيّر كل نص</span>
+              <p>{toneRule.text}، ويظهر مصدر كل تغيير.</p>
             </div>
             <div className="pub-identity-bar">
               <span>السوق جزء من الهوية</span>
-              <p>تحديد السوق الذي تخاطبه العلامة، بمعجمه ونبرته، يُبنى مع هويتها لا يُضاف بعد الكتابة.</p>
+              <p>السوق الذي تخاطب علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة.</p>
             </div>
             <div className="pub-identity-bar">
               <span>كل نص يحمل أصله</span>
-              <p>أي قاعدة، وأي نمط، وأي سوق أنتجه — قبل أن تصل إلى قارئ.</p>
+              <p>أي قاعدة، وأي نمط، وأي سوق أنتج النص، قبل أن يصل إلى قارئ.</p>
             </div>
           </div>
         </section>
@@ -226,8 +226,8 @@ export function Home() {
         <section className="pub-section" id="markets">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
-            <h2>جدول واحد لكل سوق</h2>
-            <p>اختر السوق، ويتبدّل الجدول: معجمه، ونبرته، وما يُمنع فيه.</p>
+            <h2>لكل سوق معجمه ونبرته</h2>
+            <p>اختر السوق الذي تستهدفها.</p>
           </div>
 
           <div className="pub-market-switch" role="tablist" aria-label="الأسواق">
@@ -266,7 +266,7 @@ export function Home() {
             <div className="pub-market-head">
               <strong>{m.name}</strong>
               {m.code && <span>{m.code}</span>}
-              <span className="pub-sample-tag">أمثلة مبدئية للمراجعة</span>
+              <span className="pub-sample-tag">أمثلة مبدئية</span>
             </div>
             {m.empty && <div className="pub-market-group">
               <span>الحالة</span>
@@ -287,18 +287,18 @@ export function Home() {
               <ul className="pub-market-list">{m.tone.map(x => <li key={x}>{x}</li>)}</ul>
             </div>}
             {!m.empty && <div className="pub-market-group">
-              <span>ممنوع</span>
+              <span>ما يُمنع</span>
               <ul className="pub-market-list">{m.banned.map(x => <li key={x}>«{x}»</li>)}</ul>
             </div>}
           </div>)}
-          <p className="pub-market-note">كل ما في الجدول أمثلة مبدئية للمراجعة، تُستبدل بسطور السوق المعتمدة.</p>
+          <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
         </section>
 
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
             <h2>الباقة عدد منشورات، والسعر يتبع العدد</h2>
-            <p>كل باقة أدناه عدد لا غير. السعر يُحسب من عدد المنشورات، فتغيير العدد أو السعر يتم في مكان واحد.</p>
+            <p>السعر يُحسب من عدد المنشورات لا من اسم الباقة. تغيير العدد أو السعر يتم في مكان واحد.</p>
           </div>
 
           <div className="pub-pricing">
@@ -312,12 +312,12 @@ export function Home() {
               </ul>
             </div>)}
           </div>
-          <p className="pub-market-note">الأسعار شهرية، ويُضاف رسم تأسيس لمرة واحدة {formatPrice(config.tracks['done-for-you'].setupPrice)}. لا التزام ولا حساب مطلوب للبدء.</p>
+          <p className="pub-market-note">الأسعار شهرية، ويُضاف رسم تأسيس لمرة واحدة {formatPrice(config.tracks['done-for-you'].setupPrice)}. لا التزام.</p>
         </section>
 
         <section className="pub-closing">
-          <h2>ابدأ بعلامة تجارية واحدة</h2>
-          <p>افتح مساحة العمل، أضف علامتك، واكتب أول نص. لا حساب ولا تسجيل — كل شيء يُحفظ في متصفحك.</p>
+          <h2>افتح مساحة عمل لعلامتك</h2>
+          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. مسوداتك في متصفحك حتى تعتمدها.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>
@@ -330,7 +330,7 @@ export function Home() {
       <div className="pub-wrap pub-footer-inner">
         <span className="pub-footer-brand">
           <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
-          سياق — منصة كتابة العلامة وصناعة المحتوى
+          سياق: منصة كتابة العلامة وصناعة المحتوى
         </span>
         <span>© ٢٠٢٦ سياق. جميع الحقوق محفوظة.</span>
       </div>

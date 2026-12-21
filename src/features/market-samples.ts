@@ -83,6 +83,16 @@ export const MARKET_SAMPLES: MarketSample[] = [
     banned: ['عزيزي العميل', 'حبيبي'],
   },
   {
+    id: 'other',
+    name: 'سوق عربي آخر',
+    code: '',
+    sample: true,
+    empty: true,
+    lexicon: [],
+    tone: [],
+    banned: [],
+  },
+  {
     id: 'en',
     name: 'دولي',
     code: 'en',
@@ -95,15 +105,5 @@ export const MARKET_SAMPLES: MarketSample[] = [
     ],
     tone: ['plain and direct', 'second person', 'short sentences'],
     banned: ['leverage', 'synergy'],
-  },
-  {
-    id: 'other',
-    name: 'سوق عربي آخر',
-    code: '',
-    sample: true,
-    empty: true,
-    lexicon: [],
-    tone: [],
-    banned: [],
   },
 ]

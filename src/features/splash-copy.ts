@@ -4,15 +4,15 @@
 // line grows the page downward instead of shifting anything above it.
 
 // Pill above the hero. One short line only — it is a pill, not a paragraph.
-export const SPLASH_BADGE = 'أداة كتابة عربية تعرف علامتك'
+export const SPLASH_BADGE = 'منصة كتابة تعرف علامتك وسوقك'
 
 // Hero. `before` + `highlight` are line one, `after` is line two.
 // The break between them is editorial: keep `before` and `highlight` short
 // enough to sit on one line at 390px. Only `highlight` gets the block.
 export const SPLASH_HERO = {
   before: 'اكتب ',
-  highlight: 'بصوت علامتك',
-  after: 'لا بصوت الآلة.',
+  highlight: 'بهوية علامتك',
+  after: 'لا بقالب جاهز.',
 }
 
 // Paragraph under the hero. Kept in three parts so one phrase can carry the
