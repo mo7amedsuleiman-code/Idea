@@ -272,8 +272,9 @@ export function Home() {
               <span>المعجم</span>
               <dl className="pub-market-rows">
                 {m.lexicon.map(x => <div key={x.term}>
-                  <dt>{x.term}</dt>
-                  <dd><b>{x.local}</b><span>{x.note}</span></dd>
+                  {x.kind === 'prefer'
+                    ? <><dt>{x.avoid}</dt><dd><b>{x.term}</b><span>{x.note}</span></dd></>
+                    : <><dt>{x.term}</dt><dd><b>{x.local}</b><span>{x.note}</span></dd></>}
                 </div>)}
               </dl>
             </div>

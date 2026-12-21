@@ -309,8 +309,8 @@
 .pub-market-rows dd span{font-size:10.5px;line-height:1.65;color:var(--muted)}
 .pub-market-list{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
 .pub-market-list li{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
-.pub-pricing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.pub-price-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pub-pricing{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.pub-price-card{flex:1 1 240px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .pub-price-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pub-price-head strong{font-size:13px;font-weight:700}
 .pub-price-head span{font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 8px;background:var(--surface-2)}
@@ -356,7 +356,6 @@
   .pub-trust-strip ul{gap:6px 14px;padding:11px 14px}
   .pub-trust-strip li{font-size:9.5px}
   .pub-markets{grid-template-columns:1fr}
-  .pub-pricing{grid-template-columns:1fr}
   .pub-how-steps{padding:2px 14px}
   .pub-how-steps strong{font-size:12.5px}
   .pub-how-steps span{font-size:11px}
