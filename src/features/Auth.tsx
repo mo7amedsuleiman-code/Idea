@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, Layers } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { BrandMark } from '../components/BrandMark'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
@@ -29,7 +30,7 @@ export function Auth() {
   return <div className="pub-page pub-auth">
     <section className="pub-form-side">
       <Link className="pub-mobile-brand" to="/welcome">
-        <span className="pub-logo"><Layers size={19} /></span>
+        <span className="pub-logo"><BrandMark size={26} stroke={2.6} arm={9} /></span>
         <span className="pub-brand-copy"><strong>سياق</strong><small>ذكاء العلامة وصناعة المحتوى</small></span>
       </Link>
 
@@ -91,7 +92,7 @@ export function Auth() {
 
     <section className="pub-aside">
       <Link className="pub-aside-brand" to="/welcome">
-        <span className="pub-logo"><Layers size={19} /></span>
+        <span className="pub-logo"><BrandMark size={26} stroke={2.6} arm={9} /></span>
         <span className="pub-brand-copy"><strong>سياق</strong><small>ذكاء العلامة وصناعة المحتوى</small></span>
       </Link>
 

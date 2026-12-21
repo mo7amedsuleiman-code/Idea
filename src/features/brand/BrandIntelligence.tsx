@@ -129,7 +129,7 @@ export function BrandIntelligence() {
               <h3>اكتمال الـDNA</h3>
               <p>{arabicDigits(store.fields.filter(f => f.status === 'approved').length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
             </div>
-            <div className="bi-donut" style={{ background: `conic-gradient(#3157d5 0 ${store.completion}%,#edf0f5 ${store.completion}% 100%)` }}>
+            <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
               <div><strong>{arabicDigits(store.completion)}٪</strong></div>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Building, Check, Compass, FileText, Layers, PenLine, Sparkles, Sun } from 'lucide-react'
+import { Building, Check, Compass, FileText, PenLine, Sparkles, Sun } from 'lucide-react'
+import { BrandMark } from '../components/BrandMark'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
@@ -24,7 +25,7 @@ export function Welcome() {
     <header className="pub-nav">
       <div className="pub-wrap pub-nav-inner">
         <Link className="pub-brand" to="/welcome">
-          <span className="pub-logo"><Layers size={19} /></span>
+          <span className="pub-logo"><BrandMark size={26} stroke={2.6} arm={9} /></span>
           <span className="pub-brand-copy"><strong>سياق</strong><small>ذكاء العلامة وصناعة المحتوى</small></span>
         </Link>
         <nav className="pub-nav-links">
@@ -134,7 +135,7 @@ export function Welcome() {
     <footer className="pub-footer">
       <div className="pub-wrap pub-footer-inner">
         <span className="pub-footer-brand">
-          <span className="pub-logo"><Layers size={15} /></span>
+          <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
           سياق — منصة ذكاء العلامة وصناعة المحتوى
         </span>
         <span>© ٢٠٢٦ سياق. جميع الحقوق محفوظة.</span>
