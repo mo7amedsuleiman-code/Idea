@@ -1,0 +1,15 @@
+import { useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Sidebar } from '../components/layout/Sidebar'
+import { Header } from '../components/layout/Header'
+import { Dashboard } from '../features/Dashboard'
+import { GenericPage } from '../features/GenericPage'
+
+export default function App(){
+  const [collapsed,setCollapsed]=useState(false)
+  const [mobileOpen,setMobileOpen]=useState(false)
+  const location=useLocation()
+  const titles:Record<string,string>={'/dashboard':'الرئيسية','/content-studio':'إنشاء محتوى','/content-library':'مكتبة المحتوى','/tasks':'المهام المطلوبة','/brand-intelligence':'ذكاء العلامة','/discovery':'استوديو اكتشاف العلامة','/writing-profiles':'أنماط الكتابة','/markets':'الأسواق واللهجات','/projects':'المشروعات','/campaigns':'الحملات','/calendar':'تقويم المحتوى','/team':'الفريق والصلاحيات','/approvals':'المراجعات والاعتمادات','/analytics':'التحليلات','/integrations':'الاتصالات الخارجية','/billing':'الاشتراك والاستهلاك','/settings':'الإعدادات'}
+  const title=titles[location.pathname]||'مساحة العمل'
+  return <div className="app-root"><Sidebar collapsed={collapsed} onCollapse={()=>setCollapsed(v=>!v)} mobileOpen={mobileOpen} onMobileClose={()=>setMobileOpen(false)}/><div className={`main-shell ${collapsed?'sidebar-collapsed':''}`}><Header onMenu={()=>setMobileOpen(true)}/><main className="page-container"><div className="page-breadcrumb"><span>مساحة العمل</span><span className="crumb-separator">/</span><strong>{title}</strong></div><Routes><Route path="/" element={<Navigate to="/dashboard" replace/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="*" element={<GenericPage title={title} path={location.pathname}/>}/></Routes></main><footer className="app-footer"><span>منصة إدارة العلامة وصناعة المحتوى</span><span>نسخة تجريبية للواجهة · V0.1</span></footer></div></div>
+}
