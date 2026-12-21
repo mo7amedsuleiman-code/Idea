@@ -1,21 +1,134 @@
-import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpLeft, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, FileText, MoreHorizontal, Plus, Sparkles, Target, Users } from 'lucide-react'
+import { ArrowDownLeft, CheckCircle2, Clock3, FileText, PenLine, Plus, ShieldCheck, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { StatCard } from '../components/ui/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
+import { arabicDigits } from '../data/brand'
+import { formatWhen } from '../data/content'
+import { useBrandData } from './brand/store'
 
-const chartData=[{name:'الأسبوع 1',value:18},{name:'الأسبوع 2',value:27},{name:'الأسبوع 3',value:22},{name:'الأسبوع 4',value:36},{name:'الأسبوع 5',value:31},{name:'الأسبوع 6',value:48},{name:'الأسبوع 7',value:43}]
-const activities=[{title:'تم اعتماد محتوى الحملة الجديدة',desc:'حملة إطلاق المنتج · العلامة الرئيسية',time:'منذ 20 دقيقة',tone:'success' as const},{title:'تم تحديث معلومات العلامة التجارية',desc:'تحديث قسم الجمهور المستهدف',time:'منذ ساعة',tone:'info' as const},{title:'مهمة جديدة في انتظار المراجعة',desc:'مقال توعوي · مشروع المحتوى الشهري',time:'منذ 3 ساعات',tone:'warning' as const}]
-export function Dashboard(){
- const [period,setPeriod]=useState('آخر 7 أيام')
- return <div className="dashboard-page">
-  <div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> مساحة عملك جاهزة</div><h1>صباح الخير، أهلًا بعودتك 👋</h1><p>إليك ملخص سريع لما يحدث في مساحة العمل اليوم.</p></div><button className="button button-primary"><Plus size={17}/> إنشاء محتوى جديد</button></div>
-  <div className="stats-grid"><StatCard label="إجمالي المحتوى" value="١٢٨" change="12% مقارنة بالشهر الماضي" icon={FileText}/><StatCard label="المشروعات النشطة" value="١٢" change="3 مشروعات جديدة" icon={Target} tone="violet"/><StatCard label="المهام المفتوحة" value="٠٨" change="4 مهام تحتاج إجراءك" icon={Clock3} tone="amber"/><StatCard label="أعضاء الفريق" value="١٤" change="2 انضموا هذا الشهر" icon={Users} tone="green"/></div>
-  <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-heading"><div><h3>نشاط إنتاج المحتوى</h3><p>معدل المحتوى الذي تم إنشاؤه خلال الفترة</p></div><select value={period} onChange={e=>setPeriod(e.target.value)}><option>آخر 7 أيام</option><option>آخر 30 يومًا</option><option>آخر 3 أشهر</option></select></div><div className="chart-summary"><strong>١٤٦</strong><span className="positive-change"><ArrowUpRight size={14}/> 18.4%</span><small>قطعة محتوى تم إنتاجها</small></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{top:10,right:4,left:-22,bottom:0}}><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18}/><stop offset="100%" stopColor="var(--primary)" stopOpacity={0.01}/></linearGradient></defs><CartesianGrid stroke="var(--border)" vertical={false}/><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill:'var(--subtle)',fontSize:11}}/><YAxis axisLine={false} tickLine={false} tick={{fill:'var(--subtle)',fontSize:11}}/><Tooltip contentStyle={{border:'1px solid var(--border)',borderRadius:10,fontFamily:'inherit',fontSize:12}}/><Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2.5} fill="url(#chartFill)"/></AreaChart></ResponsiveContainer></div></section>
-   <section className="panel brand-health"><div className="panel-heading"><div><h3>حالة ذكاء العلامة</h3><p>العلامة التجارية النشطة</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="health-score"><div className="donut"><div><strong>٨٦٪</strong><small>مكتمل</small></div></div><div className="health-copy"><Badge tone="success">جيد جدًا</Badge><p>ملف العلامة يحتوي على معظم المعلومات الأساسية.</p></div></div><div className="health-list"><div><span><i className="health-dot dot-green"/> الهوية والتموضع</span><strong>مكتمل</strong></div><div><span><i className="health-dot dot-green"/> الجمهور المستهدف</span><strong>مكتمل</strong></div><div><span><i className="health-dot dot-amber"/> نبرة التواصل</span><strong>يحتاج مراجعة</strong></div></div><button className="text-button">مراجعة ملف العلامة <ArrowDownLeft size={15}/></button></section>
+const fieldCount = (n: number) => (n === 1 ? 'حقل واحد' : n === 2 ? 'حقلان' : `${arabicDigits(n)} حقول`)
+
+const dayKey = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+export function Dashboard() {
+  const store = useBrandData()
+  const pieces = store.pieces
+
+  const approved = pieces.filter(p => p.status === 'approved').length
+  const drafts = pieces.filter(p => p.status === 'draft').length
+  const review = pieces.filter(p => p.status === 'review').length
+
+  // The chart counts real pieces per day for the last seven days. With nothing
+  // stored it shows an empty state instead of a made-up curve.
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date()
+    d.setDate(d.getDate() - (6 - i))
+    return d
+  })
+  const chartData = days.map(d => ({
+    name: new Intl.DateTimeFormat('ar-EG', { weekday: 'short' }).format(d),
+    value: pieces.filter(p => dayKey(p.createdAt) === dayKey(d.toISOString())).length,
+  }))
+
+  const dnaTabs = [
+    { id: 'identity', label: 'الهوية والتموضع', ids: ['identity', 'positioning'] },
+    { id: 'audience', label: 'الجمهور المستهدف', ids: ['audience'] },
+    { id: 'voice', label: 'نبرة التواصل', ids: ['voice'] },
+  ].map(tab => {
+    const rows = store.fields.filter(f => tab.ids.includes(f.tab))
+    const approvedRows = rows.filter(f => f.status === 'approved').length
+    return { ...tab, done: approvedRows, total: rows.length }
+  })
+
+  const healthTone = store.pendingFields.length ? 'warning' : 'success'
+  const healthLabel = store.pendingFields.length ? 'يحتاج اعتمادًا' : 'معتمد'
+
+  const tasks = pieces.filter(p => p.status === 'review')
+
+  return <div className="dashboard-page">
+    <div className="welcome-row">
+      <div>
+        <div className="eyebrow"><Sparkles size={14} /> مساحة عملك</div>
+        <h1>مرحبًا بعودتك</h1>
+        <p>{pieces.length ? `آخر تحديث للمحتوى ${formatWhen(pieces[0].updatedAt)}.` : 'لا يوجد محتوى بعد — ابدأ من الاستوديو.'}</p>
+      </div>
+      <Link className="button button-primary" to="/content-studio"><Plus size={17} /> إنشاء محتوى جديد</Link>
+    </div>
+
+    <div className="stats-grid">
+      <StatCard label="إجمالي المحتوى" value={arabicDigits(pieces.length)} change={approved ? `${arabicDigits(approved)} معتمد` : 'لا شيء معتمد بعد'} icon={FileText} />
+      <StatCard label="مسودات" value={arabicDigits(drafts)} change={drafts ? 'تحتاج إكمالًا' : 'لا مسودات'} icon={PenLine} tone="violet" />
+      <StatCard label="بانتظار المراجعة" value={arabicDigits(review)} change={review ? 'تحتاج قرارك' : 'لا شيء بانتظارك'} icon={Clock3} tone="amber" />
+      <StatCard label="معتمد" value={arabicDigits(approved)} change={approved ? 'جاهز للنشر' : 'لم يُعتمد شيء بعد'} icon={ShieldCheck} tone="green" />
+    </div>
+
+    <div className="dashboard-grid">
+      <section className="panel chart-panel">
+        <div className="panel-heading">
+          <div><h3>نشاط إنتاج المحتوى</h3><p>القطع التي أُنشئت في آخر سبعة أيام</p></div>
+        </div>
+        {pieces.length === 0
+          ? <div className="empty-piece compact"><FileText size={20} /><strong>لا بيانات بعد</strong><span>سيظهر هنا ما تولّد فعليًا من الاستوديو.</span></div>
+          : <>
+            <div className="chart-summary"><strong>{arabicDigits(pieces.length)}</strong><small>قطعة محتوى في المكتبة</small></div>
+            <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 10, right: 10, left: -22, bottom: 0 }}><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} /><stop offset="100%" stopColor="var(--primary)" stopOpacity={0.01} /></linearGradient></defs><CartesianGrid stroke="var(--border)" vertical={false} /><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} allowDecimals={false} domain={[0, (dataMax: number) => Math.max(1, dataMax)]} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><Tooltip contentStyle={{ border: '1px solid var(--border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 12 }} /><Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2.5} fill="url(#chartFill)" /></AreaChart></ResponsiveContainer></div>
+          </>}
+      </section>
+
+      <section className="panel brand-health">
+        <div className="panel-heading"><div><h3>حالة هوية العلامة</h3><p>{store.brandName} · {store.activeVersion?.label}</p></div></div>
+        <div className="health-score">
+          <div className="donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%, var(--border) ${store.completion}% 100%)` }}>
+            <div><strong>{arabicDigits(store.completion)}٪</strong><small>مكتمل</small></div>
+          </div>
+          <div className="health-copy">
+            <Badge tone={healthTone}>{healthLabel}</Badge>
+            <p>{store.pendingFields.length ? `${fieldCount(store.pendingFields.length)} معدّل بانتظار الاعتماد.` : 'لا تعديلات معلّقة على الهوية.'}</p>
+          </div>
+        </div>
+        <div className="health-list">
+          {dnaTabs.map(tab => <div key={tab.id}>
+            <span><i className={`health-dot ${tab.done === tab.total ? 'dot-green' : 'dot-amber'}`} /> {tab.label}</span>
+            <strong>{tab.done === tab.total ? 'مكتمل' : `${arabicDigits(tab.done)}/${arabicDigits(tab.total)}`}</strong>
+          </div>)}
+        </div>
+        <Link className="text-button" to="/brand-intelligence">مراجعة ملف العلامة <ArrowDownLeft size={15} /></Link>
+      </section>
+    </div>
+
+    <div className="lower-grid">
+      <section className="panel activity-panel">
+        <SectionTitle title="آخر الأنشطة" subtitle="من سجل الهوية والمحتوى" action={<Link className="text-button" to="/dna-versions">سجل الإصدارات <ArrowDownLeft size={15} /></Link>} />
+        {store.audit.length === 0
+          ? <p className="muted-note" style={{ paddingTop: 12 }}>لا نشاط مسجّل بعد.</p>
+          : <div className="activity-list">{store.audit.slice(0, 4).map(entry => <div className="activity-row" key={entry.id}>
+            <div className="activity-icon info"><CheckCircle2 size={17} /></div>
+            <div className="activity-copy"><strong>{entry.action}</strong><p>{entry.target}</p></div>
+            <time>{entry.at}</time>
+          </div>)}</div>}
+      </section>
+
+      <section className="panel tasks-panel">
+        <SectionTitle title="المهام المطلوبة" subtitle="أشياء تحتاج إلى انتباهك" action={<Badge tone={tasks.length ? 'warning' : 'success'}>{tasks.length ? `${arabicDigits(tasks.length)} للمراجعة` : 'لا شيء'}</Badge>} />
+        <div className="task-list">
+          {tasks.map(p => <Link className="task-row" key={p.id} to="/content-library">
+            <span className="task-priority high" />
+            <div><strong>{p.title}</strong><small>{p.typeLabel} · {p.profileName}</small></div>
+            <Badge tone="warning">مراجعة</Badge>
+          </Link>)}
+          {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">
+            <span className="task-priority medium" />
+            <div><strong>اعتماد تعديلات الهوية</strong><small>{fieldCount(store.pendingFields.length)} معدّل · {store.activeVersion?.label}</small></div>
+            <Badge tone="info">اعتماد</Badge>
+          </Link>}
+          {tasks.length === 0 && store.pendingFields.length === 0 && <p className="tasks-empty"><CheckCircle2 size={14} /> لا شيء بانتظارك الآن.</p>}
+        </div>
+      </section>
+    </div>
   </div>
-  <div className="lower-grid"><section className="panel activity-panel"><SectionTitle title="آخر الأنشطة" subtitle="أحدث التحديثات داخل مساحة العمل" action={<button className="text-button">عرض الكل <ArrowDownLeft size={15}/></button>}/><div className="activity-list">{activities.map((a,i)=><div className="activity-row" key={i}><div className={`activity-icon ${a.tone}`}><CheckCircle2 size={17}/></div><div className="activity-copy"><strong>{a.title}</strong><p>{a.desc}</p></div><time>{a.time}</time></div>)}</div></section>
-  <section className="panel tasks-panel"><SectionTitle title="المهام المطلوبة" subtitle="أشياء تحتاج إلى انتباهك" action={<Badge tone="warning">4 مهام</Badge>}/><div className="task-list"><div className="task-row"><span className="task-priority high"/><div><strong>مراجعة محتوى الحملة</strong><small>حملة إطلاق المنتج · اليوم</small></div><Badge tone="warning">مراجعة</Badge></div><div className="task-row"><span className="task-priority medium"/><div><strong>اعتماد تحديث Brand DNA</strong><small>العلامة الرئيسية · اليوم</small></div><Badge tone="info">اعتماد</Badge></div><div className="task-row"><span className="task-priority low"/><div><strong>تحديث خطة المحتوى</strong><small>مشروع المحتوى الشهري · غدًا</small></div><Badge>مهمة</Badge></div></div></section></div>
- </div>
 }

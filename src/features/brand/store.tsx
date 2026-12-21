@@ -1,9 +1,15 @@
-// Frontend-only data layer for the Brand DNA module.
-// One provider holds the seeded entities, so a backend can later replace this file
-// with API calls and the screens keep their shapes.
-import { createContext, useContext, useState, type ReactNode } from 'react'
+// The workspace store. One provider holds the brand entities and every content
+// piece, and persists both to localStorage through ./content/persist.
+//
+// The seeded brand is the first-run state only: once something is stored, the
+// stored values win and the seed only fills gaps (new fields, new markets).
+// A backend can later replace this file with API calls and the screens keep
+// their shapes.
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   auditLog as seedAudit,
+  audienceSegments,
   brand,
   discoveryDocs as seedDocs,
   discoveryQuestions as seedQuestions,
@@ -22,6 +28,9 @@ import {
   type Market,
   type WritingProfile,
 } from '../../data/brand'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece } from '../../data/content'
+import { assemble } from '../content/assemble'
+import { loadStore, saveStore } from '../content/persist'
 
 type FieldValues = Record<string, string>
 
@@ -42,6 +51,16 @@ const nowStamp = () =>
 const marketStatus = (coverage: number): Market['status'] =>
   coverage >= 85 ? 'complete' : coverage >= 60 ? 'partial' : 'missing'
 
+export interface NewPieceInput {
+  typeId: string
+  objectiveId: string
+  channelId: string
+  profileId: string
+  marketId: string
+  audienceId: string
+  brief: string
+}
+
 interface BrandStore {
   brandName: string
   fields: DnaField[]
@@ -52,6 +71,7 @@ interface BrandStore {
   questions: DiscoveryQuestion[]
   docs: DiscoveryDoc[]
   extracts: ExtractedField[]
+  pieces: ContentPiece[]
   notice: string
   completion: number
   activeVersion: DnaVersion
@@ -70,21 +90,36 @@ interface BrandStore {
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
   notify: (message: string) => void
+  createPiece: (input: NewPieceInput) => { piece: ContentPiece | null; warnings: string[] }
+  regeneratePiece: (id: string) => { piece: ContentPiece | null; warnings: string[] }
+  updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
+  submitPiece: (id: string) => void
+  approvePiece: (id: string) => void
+  returnPiece: (id: string, note: string) => void
+  pieceById: (id: string) => ContentPiece | undefined
 }
 
 const Ctx = createContext<BrandStore | null>(null)
 
 export function BrandDataProvider({ children }: { children: ReactNode }) {
-  const [fields, setFields] = useState<DnaField[]>(seedFields)
-  const [baseline, setBaseline] = useState<FieldValues>(valuesOf(seedFields))
-  const [versions, setVersions] = useState<DnaVersion[]>(seedVersions)
-  const [audit, setAudit] = useState<AuditEntry[]>(seedAudit)
-  const [profiles, setProfiles] = useState<WritingProfile[]>(seedProfiles)
-  const [markets, setMarkets] = useState<Market[]>(seedMarkets)
-  const [questions, setQuestions] = useState<DiscoveryQuestion[]>(seedQuestions)
-  const [docs, setDocs] = useState<DiscoveryDoc[]>(seedDocs)
-  const [extracts, setExtracts] = useState<ExtractedField[]>(seedExtracts)
+  const persisted = useMemo(loadStore, [])
+
+  const [fields, setFields] = useState<DnaField[]>(persisted?.fields ?? seedFields)
+  const [baseline, setBaseline] = useState<FieldValues>(persisted?.baseline ?? valuesOf(seedFields))
+  const [versions, setVersions] = useState<DnaVersion[]>(persisted?.versions ?? seedVersions)
+  const [audit, setAudit] = useState<AuditEntry[]>(persisted?.audit ?? seedAudit)
+  const [profiles, setProfiles] = useState<WritingProfile[]>(persisted?.profiles ?? seedProfiles)
+  const [markets, setMarkets] = useState<Market[]>(persisted?.markets ?? seedMarkets)
+  const [questions, setQuestions] = useState<DiscoveryQuestion[]>(persisted?.questions ?? seedQuestions)
+  const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)
+  const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
+  const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [notice, setNotice] = useState('')
+
+  // Everything worth keeping goes to storage on any change.
+  useEffect(() => {
+    saveStore({ fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+  }, [fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   const notify = (message: string) => {
     setNotice(message)
@@ -213,12 +248,175 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const activeVersion = versions.find(v => v.status === 'active') ?? versions[0]
   const pendingFields = fields.filter(f => f.value !== baseline[f.id])
 
+  // ---- content -------------------------------------------------------------
+
+  const resolve = (input: NewPieceInput) => {
+    const type = CONTENT_TYPES.find(t => t.id === input.typeId)
+    const objective = OBJECTIVES.find(o => o.id === input.objectiveId)
+    const channel = CHANNELS.find(c => c.id === input.channelId)
+    const profile = profiles.find(p => p.id === input.profileId)
+    const market = markets.find(m => m.id === input.marketId)
+    const audience = audienceSegments.find(a => a.id === input.audienceId)
+    return { type, objective, channel, profile, market, audience }
+  }
+
+  const build = (input: NewPieceInput, base?: ContentPiece) => {
+    const { type, objective, channel, profile, market, audience } = resolve(input)
+    const missing: string[] = []
+    if (!type) missing.push('نوع المحتوى')
+    if (!objective) missing.push('الهدف')
+    if (!channel) missing.push('القناة')
+    if (!profile) missing.push('نمط الكتابة')
+    if (!market) missing.push('السوق')
+    if (!audience) missing.push('الشريحة')
+    if (missing.length || !type || !objective || !channel || !profile || !market || !audience) {
+      return { piece: null, warnings: [`اختر أولًا: ${missing.join('، ')}.`] }
+    }
+
+    const result = assemble({
+      brandName: brand.name,
+      tagline: brand.tagline,
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      fields,
+      profile,
+      market,
+      audience,
+      type,
+      objective,
+      brief: input.brief,
+    })
+    if (!result.ready) {
+      return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }
+    }
+
+    const now = new Date().toISOString()
+    const piece: ContentPiece = {
+      id: base?.id ?? `c-${Date.now()}`,
+      brandId: brand.id,
+      brandName: brand.name,
+      typeId: type.id,
+      typeLabel: type.label,
+      objectiveId: objective.id,
+      objectiveLabel: objective.label,
+      channelId: channel.id,
+      channelLabel: channel.label,
+      profileId: profile.id,
+      profileName: profile.name,
+      marketId: market.id,
+      marketName: market.name,
+      audienceId: audience.id,
+      audienceName: audience.name,
+      dnaVersionId: activeVersion?.id ?? '—',
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      brief: input.brief,
+      title: result.title,
+      body: result.body,
+      cta: result.cta,
+      trace: result.trace,
+      warnings: result.warnings,
+      status: 'draft',
+      version: (base?.version ?? 0) + 1,
+      createdAt: base?.createdAt ?? now,
+      updatedAt: now,
+      history: [
+        { at: now, action: base ? 'أُعيد توليد النص من بيانات العلامة' : 'أُنشئ النص من بيانات العلامة', by: 'المُجمِّع' },
+        ...(base?.history ?? []),
+      ],
+    }
+    return { piece, warnings: result.warnings }
+  }
+
+  const createPiece = (input: NewPieceInput) => {
+    const built = build(input)
+    if (!built.piece) return { piece: null, warnings: built.warnings }
+    const piece = built.piece
+    setPieces(current => [piece, ...current])
+    notify(`أُنشئت مسودة «${piece.title}». راجع النص قبل اعتماده.`)
+    return { piece, warnings: built.warnings }
+  }
+
+  const regeneratePiece = (id: string) => {
+    const existing = pieces.find(p => p.id === id)
+    if (!existing) return { piece: null, warnings: ['القطعة غير موجودة.'] }
+    const built = build({
+      typeId: existing.typeId,
+      objectiveId: existing.objectiveId,
+      channelId: existing.channelId,
+      profileId: existing.profileId,
+      marketId: existing.marketId,
+      audienceId: existing.audienceId,
+      brief: existing.brief,
+    }, existing)
+    if (!built.piece) return { piece: null, warnings: built.warnings }
+    const piece = built.piece
+    setPieces(current => current.map(p => (p.id === id ? piece : p)))
+    return { piece, warnings: built.warnings }
+  }
+
+  const updatePiece = (id: string, patch: { title?: string; body?: string; cta?: string }) => {
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      if (p.status === 'approved') return p
+      return {
+        ...p,
+        ...patch,
+        updatedAt: now,
+        history: [{ at: now, action: 'عُدّل النص يدويًا', by: 'أنت' }, ...p.history],
+      }
+    }))
+  }
+
+  const submitPiece = (id: string) => {
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => (p.id === id && p.status === 'draft'
+      ? { ...p, status: 'review', updatedAt: now, history: [{ at: now, action: 'أُرسل للمراجعة', by: 'أنت' }, ...p.history] }
+      : p)))
+    notify('أُرسلت القطعة للمراجعة.')
+  }
+
+  const approvePiece = (id: string) => {
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => (p.id === id
+      ? {
+          ...p,
+          status: 'approved',
+          updatedAt: now,
+          approvedAt: now,
+          approvedBy: 'أنت',
+          history: [{ at: now, action: 'اعتُمد النص', by: 'أنت' }, ...p.history],
+        }
+      : p)))
+    const piece = pieces.find(p => p.id === id)
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نصًا', target: piece?.title ?? id, versionId: piece?.dnaVersionId },
+      ...current,
+    ])
+    notify('اعتُمد النص وأصبح في المكتبة.')
+  }
+
+  const returnPiece = (id: string, note: string) => {
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => (p.id === id && p.status === 'review'
+      ? {
+          ...p,
+          status: 'draft',
+          updatedAt: now,
+          history: [{ at: now, action: 'أُعيد إلى المسودة', by: 'أنت', note: note || undefined }, ...p.history],
+        }
+      : p)))
+    notify('أُعيدت القطعة إلى المسودة مع ملاحظتك.')
+  }
+
+  const pieceById = (id: string) => pieces.find(p => p.id === id)
+
   const value: BrandStore = {
     brandName: brand.name,
-    fields, versions, audit, profiles, markets, questions, docs, extracts, notice,
+    fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, approve, revertTo, saveProfile, approveProfile,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
+    createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
