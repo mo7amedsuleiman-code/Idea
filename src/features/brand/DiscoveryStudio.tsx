@@ -1,0 +1,168 @@
+import { useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
+import { arabicDigits } from '../../data/brand'
+import { useBrandData } from './store'
+import { EmptyState, ErrorState, ForbiddenState, LoadingInline, Modal, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
+
+const steps = [
+  { id: 1, label: 'الأسئلة', icon: MessageSquareText },
+  { id: 2, label: 'المستندات', icon: Upload },
+  { id: 3, label: 'الاستخراج', icon: ScanText },
+  { id: 4, label: 'الاعتماد', icon: ShieldCheck },
+]
+
+export function DiscoveryStudio() {
+  const store = useBrandData()
+  const { state, retry } = useScreenState()
+  const [step, setStep] = useState(1)
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const [confirming, setConfirming] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+
+  const answered = store.questions.filter(q => q.state === 'answered').length
+  const accepted = store.extracts.filter(x => x.accepted).length
+
+  const head = <ScreenHead
+    eyebrow="إدارة العلامة"
+    title="استوديو اكتشاف العلامة"
+    subtitle="أربع خطوات داخل شاشة واحدة: أسئلة، مستندات، استخراج، ثم اعتماد الـDNA."
+    actions={<>
+      <Badge tone="info">{arabicDigits(answered)} من {arabicDigits(store.questions.length)} سؤالًا مجاب</Badge>
+      <Link className="button button-outline" to="/brand-intelligence">ذكاء العلامة <ArrowDownLeft size={16} /></Link>
+    </>}
+  />
+
+  if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={4} /></div>
+  if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
+  if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
+  if (state === 'empty') return <div className="brand-page">{head}
+    <EmptyState title="مفيش جلسة اكتشاف مفتوحة" text="ابدأ جلسة جديدة: المنصة تسأل أسئلة متفرعة، تقرأ مستنداتك، وتستخرج حقول الـDNA وتوريك ثقة كل حقل قبل الاعتماد." action={<button className="button button-primary" onClick={retry}>ابدأ جلسة جديدة <Sparkles size={16} /></button>} icon={<MessageSquareText size={20} />} />
+  </div>
+
+  return <div className="brand-page">
+    {head}
+    <Toast message={store.notice} />
+    <ol className="bi-stepper">
+      {steps.map(s => {
+        const Icon = s.icon
+        const done = s.id < step
+        return <li key={s.id} className={`bi-step ${step === s.id ? 'active' : ''} ${done ? 'done' : ''}`}>
+          <button onClick={() => setStep(s.id)}>
+            <span className="bi-step-num">{done ? <Check size={15} /> : arabicDigits(s.id)}</span>
+            <span className="bi-step-copy"><small>الخطوة {arabicDigits(s.id)}</small><strong>{s.label}</strong></span>
+            <Icon size={17} className="bi-step-icon" />
+          </button>
+        </li>
+      })}
+    </ol>
+
+    <div className="bi-layout">
+      <div className="bi-main">
+        {step === 1 && <section className="panel">
+          <div className="bi-subhead"><h3>الاستبيان الذكي</h3><span>الأسئلة بتتفرّع حسب إجابتك · {arabicDigits(answered)}/{arabicDigits(store.questions.length)}</span></div>
+          <Progress value={(answered / store.questions.length) * 100} />
+          <div className="bi-questions">
+            {store.questions.map((q, index) => <div className={`bi-question ${q.state}`} key={q.id}>
+              <div className="bi-question-head">
+                <span className="bi-q-index">{arabicDigits(index + 1)}</span>
+                <div>
+                  <strong>{q.prompt}</strong>
+                  {q.hint && <small>{q.hint}</small>}
+                  {q.followUpOf && <em className="bi-followup">سؤال متفرّع</em>}
+                </div>
+                {q.state === 'answered' ? <Badge tone="success">مجاب</Badge> : <Badge tone="warning">مفتوح</Badge>}
+              </div>
+              {q.state === 'answered' ? <p className="bi-answer">{q.answer}</p> : <div className="bi-q-answer">
+                {q.options && <div className="bi-options">{q.options.map(o => <button key={o} className="bi-option" onClick={() => store.answerQuestion(q.id, o)}>{o}</button>)}</div>}
+                <textarea rows={2} value={draft[q.id] ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: e.target.value }))} placeholder="اكتب الإجابة بكلماتك…" />
+                <button className="button button-primary button-small" disabled={!(draft[q.id] ?? '').trim()} onClick={() => { store.answerQuestion(q.id, draft[q.id]); setDraft(d => ({ ...d, [q.id]: '' })) }}>حفظ الإجابة</button>
+              </div>}
+            </div>)}
+          </div>
+        </section>}
+
+        {step === 2 && <section className="panel">
+          <div className="bi-subhead"><h3>رفع مستندات ومحتوى سابق</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
+          <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) store.addDoc(file.name); e.target.value = '' }} />
+          <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
+            <FileUp size={26} />
+            <strong>اسحب مستندًا هنا أو اضغط للاختيار</strong>
+            <span>PDF أو DOCX أو CSV أو TXT · حتى ١٠ ميجابايت · يقرأها النظام ويستخرج الحقول</span>
+          </button>
+          <div className="bi-doc-list">
+            {store.docs.map(doc => <div className="bi-doc" key={doc.id}>
+              <span className="bi-doc-icon"><FileText size={17} /></span>
+              <div className="bi-doc-copy"><strong>{doc.name}</strong><small>{doc.type} · {doc.size}</small></div>
+              {doc.status === 'processing' ? <LoadingInline label="جارٍ التحليل" /> : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
+            </div>)}
+          </div>
+          <div className="bi-step-actions"><button className="button button-outline" onClick={() => setStep(1)}>السابق</button><button className="button button-primary" onClick={() => setStep(3)}>التالي: الاستخراج <ArrowLeft size={16} /></button></div>
+        </section>}
+
+        {step === 3 && <section className="panel">
+          <div className="bi-subhead"><h3>الاستخراج بالذكاء الاصطناعي</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
+          <p className="bi-note">كل حقل مستخرج معاه نسبة ثقة ومصدره. الحقل اللي ثقته أقل من ٧٥٪ لازم تراجعه بنفسك قبل الاعتماد.</p>
+          <div className="bi-extracts">
+            {store.extracts.map(field => <div className={`bi-extract ${field.accepted ? 'accepted' : ''}`} key={field.id}>
+              <div className="bi-extract-main">
+                <div className="bi-extract-head"><strong>{field.label}</strong><Badge tone={field.confidence >= 85 ? 'success' : field.confidence >= 75 ? 'info' : 'warning'}>{arabicDigits(field.confidence)}٪ ثقة</Badge></div>
+                <p>{field.value}</p>
+                <small><FileText size={12} /> {field.source}</small>
+              </div>
+              <button className={`bi-accept ${field.accepted ? 'on' : ''}`} onClick={() => store.toggleExtract(field.id)}>
+                {field.accepted ? <><CheckCircle2 size={15} /> مقبول</> : <><CircleDashed size={15} /> راجع</>}
+              </button>
+            </div>)}
+          </div>
+          <div className="bi-step-actions">
+            <button className="button button-outline" onClick={() => setStep(2)}>السابق</button>
+            <div className="bi-step-actions-end"><button className="button button-outline" onClick={store.acceptAllExtracts}>قبول الكل</button><button className="button button-primary" onClick={() => setStep(4)}>التالي: الاعتماد <ArrowLeft size={16} /></button></div>
+          </div>
+        </section>}
+
+        {step === 4 && <section className="panel">
+          <div className="bi-subhead"><h3>مراجعة واعتماد الـDNA</h3><Badge tone="success">{arabicDigits(accepted)} حقلًا جاهزًا</Badge></div>
+          <p className="bi-note">الاعتماد بينشئ إصدارًا جديدًا من الـDNA. الحقول المقبولة بس هي اللي هتدخل، والباقي يفضل مسودة في الاستوديو.</p>
+          <div className="bi-review-list">
+            {store.extracts.filter(x => x.accepted).map(x => <div className="bi-review-row" key={x.id}>
+              <CheckCircle2 size={15} />
+              <div><strong>{x.label}</strong><p>{x.value}</p></div>
+            </div>)}
+          </div>
+          {accepted === 0 && <div className="bi-inline-warning">مفيش حقول مقبولة. ارجع للاستخراج واقبل حقلًا واحدًا على الأقل.</div>}
+          <div className="bi-step-actions">
+            <button className="button button-outline" onClick={() => setStep(3)}>السابق</button>
+            <button className="button button-primary" disabled={accepted === 0} onClick={() => setConfirming(true)}><ShieldCheck size={16} /> اعتماد وإضافة إلى الـDNA</button>
+          </div>
+        </section>}
+      </div>
+
+      <aside className="bi-aside">
+        <section className="panel bi-side-card">
+          <h3>الجلسة</h3>
+          <div className="bi-session">
+            <div><span>الأسئلة</span><strong>{arabicDigits(answered)}/{arabicDigits(store.questions.length)}</strong></div>
+            <Progress value={(answered / store.questions.length) * 100} />
+            <div><span>المستندات</span><strong>{arabicDigits(store.docs.length)}</strong></div>
+            <div><span>الحقول المقبولة</span><strong>{arabicDigits(accepted)}</strong></div>
+          </div>
+          <div className="bi-completion-foot"><span>بدأت الجلسة ٢١ يوليو ٢٠٢٦</span><span>سارة العتيبي</span></div>
+        </section>
+        <section className="panel bi-side-card">
+          <h3>الخطوات</h3>
+          <ol className="bi-mini-steps">{steps.map(s => <li key={s.id} className={step === s.id ? 'active' : s.id < step ? 'done' : ''}><button onClick={() => setStep(s.id)}>{s.id < step ? <Check size={13} /> : arabicDigits(s.id)} {s.label}</button></li>)}</ol>
+        </section>
+      </aside>
+    </div>
+
+    {confirming && <Modal title="اعتماد الـDNA من الاستوديو" onClose={() => setConfirming(false)} footer={<>
+      <button className="button button-outline" onClick={() => setConfirming(false)}>إلغاء</button>
+      <button className="button button-primary" onClick={() => { store.approve('اعتماد من استوديو الاكتشاف'); setConfirming(false); navigate('/brand-intelligence') }}>اعتماد ونشر</button>
+    </>}>
+      <p>هيتعمل إصدار جديد من الـDNA بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion.label} هيفضل متاحًا في السجل.</p>
+    </Modal>}
+  </div>
+}

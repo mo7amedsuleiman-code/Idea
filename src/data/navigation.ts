@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { LayoutDashboard, PenTool, Library, Inbox, BrainCircuit, MessageSquareText, Languages, FolderKanban, CalendarDays, Users, ClipboardCheck, ChartNoAxesCombined, Plug, CreditCard, Settings } from 'lucide-react'
+import { LayoutDashboard, PenTool, Library, Inbox, BrainCircuit, MessageSquareText, Languages, FolderKanban, CalendarDays, Users, ClipboardCheck, ChartNoAxesCombined, Plug, CreditCard, Settings, History } from 'lucide-react'
 
 export type NavItem = { id: string; label: string; path: string; icon: LucideIcon; count?: number }
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] }
@@ -15,6 +15,7 @@ export const navGroups: NavGroup[] = [
     {id:'discovery',label:'استوديو اكتشاف العلامة',path:'/discovery',icon:MessageSquareText},
     {id:'profiles',label:'أنماط الكتابة',path:'/writing-profiles',icon:PenTool},
     {id:'markets',label:'الأسواق واللهجات',path:'/markets',icon:Languages},
+    {id:'versions',label:'إصدارات الـDNA',path:'/dna-versions',icon:History},
   ]},
   { id:'work', label:'إدارة العمل', icon:FolderKanban, items:[
     {id:'projects',label:'المشروعات',path:'/projects',icon:FolderKanban},
