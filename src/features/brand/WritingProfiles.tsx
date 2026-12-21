@@ -126,6 +126,19 @@ export function WritingProfiles() {
                 <option value="statement">بعبارة تقريرية</option>
               </select>
             </label>
+            <label className="field"><span>ترتيب الأقسام</span>
+              <select value={draft.style.order} onChange={e => setDraft({ ...draft, style: { ...draft.style, order: e.target.value as ProfileStyle['order'] } })}>
+                <option value="audience-first">الجمهور أولًا</option>
+                <option value="claim-first">الادعاء قبل الدليل</option>
+                <option value="proof-first">الدليل قبل الادعاء</option>
+              </select>
+            </label>
+            <label className="field"><span>عدد الأدلة</span>
+              <select value={draft.style.depth} onChange={e => setDraft({ ...draft, style: { ...draft.style, depth: e.target.value as ProfileStyle['depth'] } })}>
+                <option value="tight">دليل واحد</option>
+                <option value="full">دليلان</option>
+              </select>
+            </label>
           </div>
         </div>
 

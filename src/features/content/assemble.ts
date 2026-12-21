@@ -92,7 +92,9 @@ const styleSummary = (style: ProfileStyle) => {
   const formality = style.formality === 'literary' ? 'فصحى مصقولة' : 'فصحى مباشرة'
   const address = style.address === 'plural' ? 'يخاطب الجمع' : 'يخاطب المفرد'
   const closer = style.closer === 'question' ? 'يختم بسؤال' : style.closer === 'invitation' ? 'يختم بدعوة' : 'يختم بعبارة تقريرية'
-  return `${opener} · ${length} · ${formality} · ${address} · ${closer}`
+  const order = style.order === 'proof-first' ? 'الدليل قبل الادعاء' : style.order === 'claim-first' ? 'الادعاء قبل الدليل' : 'الجمهور أولًا'
+  const depth = style.depth === 'full' ? 'دليلان' : 'دليل واحد'
+  return `${opener} · ${length} · ${formality} · ${address} · ${closer} · ${order} · ${depth}`
 }
 
 export function assemble(input: AssembleInput): AssembleResult {
@@ -121,9 +123,10 @@ export function assemble(input: AssembleInput): AssembleResult {
   if (!promise) warnings.push('لا يوجد وعد معتمد في ملف العلامة، فالنص يخلو من الوعد الذي يميّز العلامة.')
   if (!diff) warnings.push('«ما يميّزنا» فارغ أو غير معتمد، لذلك لا يحتوي النص على سبب للاختيار.')
 
-  const proof = facts.find(f => f.verified && f.kind === 'fact')
-  if (proof) trace.push({ source: `حقيقة موثّقة · ${proof.title}`, detail: proof.detail })
-  else warnings.push('لا توجد حقائق موثّقة في ملف العلامة، والنص بلا دليل يمكن التحقق منه.')
+  const verifiedFacts = facts.filter(f => f.verified && f.kind === 'fact')
+  const proofRows = style.depth === 'full' ? verifiedFacts.slice(0, 2) : verifiedFacts.slice(0, 1)
+  proofRows.forEach(row => trace.push({ source: `حقيقة موثّقة · ${row.title}`, detail: row.detail }))
+  if (!proofRows.length) warnings.push('لا توجد حقائق موثّقة في ملف العلامة، والنص بلا دليل يمكن التحقق منه.')
 
   trace.push({ source: `نمط الكتابة · ${profile.name}`, detail: styleSummary(style) })
   trace.push({ source: `السوق · ${market.name}`, detail: `تغطية المعجم ${market.coverage}% · ${market.glossary.length} مصطلحات · ${market.phrases.length} عبارات معتمدة` })
@@ -142,7 +145,8 @@ export function assemble(input: AssembleInput): AssembleResult {
   if (market.status !== 'complete') warnings.push(`معجم ${market.name} غير مكتمل (تغطية ${market.coverage}%)، والمصطلحات المحلية فيه جزئية.`)
 
   const audienceLine = [audience.name, audience.age].filter(Boolean).join(' · ')
-  const proofLine = proof ? sentence(`${proof.title}: ${proof.detail}`) : ''
+  const proofLines = proofRows.map(row => `${row.title}: ${row.detail}`)
+  const proofLine = proofLines[0] ? sentence(proofLines[0]) : ''
   const question = needsQuestion(audience, style)
   const cta = ctaFor(objective.id, brandName, type.id, style)
   const wantsQuestionRule = /سؤال/.test(sayRule) || profile.rules.some(r => r.kind === 'do' && /سؤال/.test(r.text))
@@ -163,7 +167,28 @@ export function assemble(input: AssembleInput): AssembleResult {
   const trailingQuestion = closerIsQuestion || (wantsQuestionRule && style.opener !== 'question' ? question : '')
 
   const size = style.sentence === 'short' ? 1 : style.sentence === 'long' ? 3 : 2
-  const substance = [framedLead, sentence(diff), proofLine]
+
+  // Which middle leads, and whether the proof comes before or after the claim.
+  // Pure ordering of the brand's own lines — no fact is rewritten or invented.
+  const diffLine = sentence(diff)
+  const proofBlock = proofLines.map(row => sentence(row))
+  const audienceBlock = style.opener === 'scene' ? '' : sentence(audience.summary)
+  const substance = style.order === 'proof-first'
+    ? [framedLead, ...proofBlock, diffLine]
+    : style.order === 'claim-first'
+      ? [framedLead, diffLine, ...proofBlock]
+      : [audienceBlock, framedLead, diffLine, ...proofBlock]
+
+  const sections = {
+    audience: `لمن نكتب\n${audienceLine}. ${audience.summary}`,
+    claim: `ما يميّزنا\n${group([diffLine || '—'], size).join('\n\n')}`,
+    proof: `ما نعرفه ونستطيع إثباته\n${proofLines.length ? proofLines.join('\n') : '—'}`,
+  } as const
+  const sectionOrder = style.order === 'proof-first'
+    ? [sections.proof, sections.claim, sections.audience]
+    : style.order === 'claim-first'
+      ? [sections.claim, sections.proof, sections.audience]
+      : [sections.audience, sections.claim, sections.proof]
 
   let title = ''
   let body = ''
@@ -175,9 +200,7 @@ export function assemble(input: AssembleInput): AssembleResult {
     title = ''
     body = [
       group([opener, framedLead], size).join('\n\n'),
-      `لمن نكتب\n${audienceLine}. ${audience.summary}`,
-      `ما يميّزنا\n${group([sentence(diff) || '—'], size).join('\n\n')}`,
-      `ما نعرفه ونستطيع إثباته\n${proof ? `${proof.title}: ${proof.detail}` : '—'}`,
+      ...sectionOrder,
       `الخلاصة\n${sentence(promise) || sentence(vision) || '—'}`,
       trailingQuestion || closer,
     ].filter(Boolean).join('\n\n')

@@ -27,7 +27,7 @@ import {
 import type { ContentPiece } from '../../data/content'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 2
+export const STORE_VERSION = 3
 
 export interface StoredShape {
   fields: DnaField[]
@@ -65,6 +65,27 @@ const migrations: Record<number, (data: Record<string, unknown>) => Record<strin
       : data.markets
     return { ...data, profiles, markets }
   },
+  // 2 -> 3: the style gained `order` and `depth`. Same rule: fill the new
+  // fields, keep every axis the user already set.
+  2: (data) => {
+    const profiles = Array.isArray(data.profiles)
+      ? (data.profiles as WritingProfile[]).map(profile => ({
+          ...profile,
+          style: { ...DEFAULT_STYLE, ...(profile.style ?? {}), ...pickOrder(profile) },
+        }))
+      : data.profiles
+    return { ...data, profiles }
+  },
+}
+
+// A profile stored before order/depth existed gets the seed's values for the
+// axes it never had, and keeps every axis it did.
+const pickOrder = (profile: WritingProfile) => {
+  const seed = seedProfiles.find(item => item.id === profile.id)?.style
+  return {
+    order: profile.style?.order ?? seed?.order ?? DEFAULT_STYLE.order,
+    depth: profile.style?.depth ?? seed?.depth ?? DEFAULT_STYLE.depth,
+  }
 }
 
 const byId = <T extends { id: string }>(seed: T[], stored: T[] | undefined): T[] => {

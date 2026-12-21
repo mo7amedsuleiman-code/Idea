@@ -65,12 +65,18 @@ export type StyleFormality = 'literary' | 'plain'
 export type StyleAddress = 'singular' | 'plural'
 export type StyleCloser = 'question' | 'invitation' | 'statement'
 
+export type StyleOrder = 'audience-first' | 'claim-first' | 'proof-first'
+export type StyleDepth = 'tight' | 'full'
+
 export interface ProfileStyle {
   opener: StyleOpener
   sentence: StyleLength
   formality: StyleFormality
   address: StyleAddress
   closer: StyleCloser
+  // Which middle section leads, and whether one proof or two carry it.
+  order: StyleOrder
+  depth: StyleDepth
 }
 
 export const DEFAULT_STYLE: ProfileStyle = {
@@ -79,6 +85,8 @@ export const DEFAULT_STYLE: ProfileStyle = {
   formality: 'plain',
   address: 'singular',
   closer: 'statement',
+  order: 'audience-first',
+  depth: 'tight',
 }
 
 export interface WritingProfile {
@@ -308,9 +316,9 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
 // The executable part of each approach. Different values must produce visibly
 // different bodies for the same brand, type and objective.
 const profileStyles: Record<string, ProfileStyle> = {
-  'p-msa': { opener: 'statement', sentence: 'medium', formality: 'literary', address: 'plural', closer: 'question' },
-  'p-gulf': { opener: 'question', sentence: 'short', formality: 'plain', address: 'singular', closer: 'invitation' },
-  'p-eg': { opener: 'scene', sentence: 'short', formality: 'plain', address: 'plural', closer: 'question' },
+  'p-msa': { opener: 'statement', sentence: 'medium', formality: 'literary', address: 'plural', closer: 'question', order: 'audience-first', depth: 'full' },
+  'p-gulf': { opener: 'question', sentence: 'short', formality: 'plain', address: 'singular', closer: 'invitation', order: 'proof-first', depth: 'tight' },
+  'p-eg': { opener: 'scene', sentence: 'short', formality: 'plain', address: 'plural', closer: 'question', order: 'claim-first', depth: 'tight' },
 }
 
 export const writingProfiles: WritingProfile[] = writingProfileSeeds.map(profile => ({
