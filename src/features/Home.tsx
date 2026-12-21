@@ -159,7 +159,7 @@ export function Home() {
       <div className="pub-trust-strip">
         <ul className="pub-wrap">
           <li><Check size={12} strokeWidth={3} /> بدون تسجيل</li>
-          <li><Check size={12} strokeWidth={3} /> يعمل على جهازك</li>
+          <li><Check size={12} strokeWidth={3} /> مسوداتك في متصفحك</li>
           <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتماده</li>
         </ul>
       </div>
@@ -231,7 +231,7 @@ export function Home() {
 
         <section className="pub-closing">
           <h2>ابدأ بعلامة تجارية واحدة</h2>
-          <p>افتح مساحة العمل، أضف علامتك، واكتب أول نص. لا حساب ولا تسجيل — كل شيء يُحفظ على جهازك.</p>
+          <p>افتح مساحة العمل، أضف علامتك، واكتب أول نص. لا حساب ولا تسجيل — كل شيء يُحفظ في متصفحك.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>

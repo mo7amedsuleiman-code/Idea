@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, FileText, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { audienceSegments } from '../../data/brand'
@@ -169,6 +169,10 @@ export function Studio() {
             </small>
           </label>
         </div>
+        <p className="gen-disclosure">
+          <Info size={13} />
+          <span>التوليد يرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، وتبقى المسودة في متصفحك.</span>
+        </p>
         <div className="form-actions">
           <span className="muted-note">{type?.shape}</span>
           <button className="button button-primary" disabled={busy} onClick={generate}>
