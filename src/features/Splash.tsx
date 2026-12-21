@@ -9,6 +9,11 @@ const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
 // separating the plain half from the half drawn in the accent colour.
 export const SPLASH_LINE = 'قبل أن نكتب… نعرف باسم من نكتب'
 
+// One sentence under the line, then the five steps. Wording is fixed; edit here only.
+const SPLASH_DEF = 'منصة تفهم علامتك التجارية قبل أن تكتب، وتنتج محتواها بصوتها.'
+const SPLASH_STEPS = ['نتعرف على علامتك', 'نبني ملفها المعرفي', 'نفهم نوع المحتوى', 'نختار المنهج', 'نكتب ونراجع ونعتمد']
+const NUMS = ['١', '٢', '٣', '٤', '٥']
+
 function splitLine(line: string) {
   const at = line.indexOf('…')
   if (at === -1) return { lead: line, accent: '' }
@@ -33,6 +38,12 @@ export function Splash() {
       <h1 className="pub-splash-line">
         {lead}{accent && <> <span>{accent}</span></>}
       </h1>
+
+      <p className="pub-splash-def">{SPLASH_DEF}</p>
+
+      <ol className="pub-splash-steps">
+        {SPLASH_STEPS.map((step, i) => <li key={step}><b>{NUMS[i]}.</b>{step}</li>)}
+      </ol>
 
       <Link className="pub-splash-cta" to="/welcome">
         ابدأ الآن
