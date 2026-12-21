@@ -70,10 +70,12 @@ export const config: PricingConfig = {
 // A package is a label and a post count. The price is not here: it is derived.
 const packageSeeds: Record<TrackId, PackageSeed[]> = {
   'done-for-you': [
+    { label: 'الباقة المبدئية', posts: 8 },
     { label: 'الباقة الأساسية', posts: 20 },
     { label: 'باقة النمو', posts: 40 },
   ],
   'self-serve': [
+    { label: 'الباقة المبدئية', posts: 8 },
     { label: 'الباقة الأساسية', posts: 20 },
     { label: 'باقة النمو', posts: 40 },
   ],

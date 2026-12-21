@@ -5,6 +5,7 @@ import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
 import { config, formatPrice, packages } from './pricing'
+import { MARKET_SAMPLES } from './market-samples'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
@@ -43,6 +44,7 @@ const tone = writingProfiles[0].name.split('—').pop()!.trim()
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [menu, setMenu] = useState(false)
+  const [marketTab, setMarketTab] = useState(0)
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
   const [lit, setLit] = useState(false)
@@ -193,25 +195,6 @@ export function Home() {
           </ol>
         </section>
 
-        <section className="pub-section" id="markets">
-          <div className="pub-section-head">
-            <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
-            <h2>أربع أسواق، كل واحدة بمعجمها</h2>
-            <p>لا لهجة عربية واحدة: كل سوق له معجمه ونبرته، وما يُمنع فيه.</p>
-          </div>
-
-          <div className="pub-markets">
-            {PUB_MARKETS.map(m => <div className="pub-market-cell" key={m.code}>
-              <div className="pub-market-head"><strong>{m.name}</strong><span>{m.code}</span></div>
-              <dl className="pub-market-rows">
-                <div><dt>المعجم</dt><dd><b>مفردات هذا السوق</b><span>المعتمدة في محتواه، وما يُمنع فيه.</span></dd></div>
-                <div><dt>النبرة</dt><dd><b>قواعد نبرة السوق</b><span>تُطبَّق قبل الكتابة وبعدها.</span></dd></div>
-              </dl>
-            </div>)}
-          </div>
-          <p className="pub-market-note">لكل سوق معجمه ونبرته، ولا يُستخدم معجم سوق في محتوى سوق آخر. أمثلة المعجم الأربعة تُضاف بعد أن تكتبها.</p>
-        </section>
-
         <section className="pub-section" id="identity">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
@@ -230,10 +213,80 @@ export function Home() {
               <p>{toneRule.text} تُطبَّق على كل نص، ويظهر مصدر التغيير.</p>
             </div>
             <div className="pub-identity-bar">
+              <span>السوق جزء من الهوية</span>
+              <p>تحديد السوق الذي تخاطبه العلامة، بمعجمه ونبرته، يُبنى مع هويتها لا يُضاف بعد الكتابة.</p>
+            </div>
+            <div className="pub-identity-bar">
               <span>كل نص يحمل أصله</span>
               <p>أي قاعدة، وأي نمط، وأي سوق أنتجه — قبل أن تصل إلى قارئ.</p>
             </div>
           </div>
+        </section>
+
+        <section className="pub-section" id="markets">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
+            <h2>جدول واحد لكل سوق</h2>
+            <p>اختر السوق، ويتبدّل الجدول: معجمه، ونبرته، وما يُمنع فيه.</p>
+          </div>
+
+          <div className="pub-market-switch" role="tablist" aria-label="الأسواق">
+            {MARKET_SAMPLES.map((m, i) => <button
+              key={m.id}
+              role="tab"
+              id={`market-tab-${m.id}`}
+              aria-selected={marketTab === i}
+              aria-controls="market-panel"
+              tabIndex={marketTab === i ? 0 : -1}
+              className={marketTab === i ? 'pub-market-tab is-active' : 'pub-market-tab'}
+              onClick={() => setMarketTab(i)}
+              onKeyDown={e => {
+                const last = MARKET_SAMPLES.length - 1
+                let next = marketTab
+                if (e.key === 'ArrowLeft') next = marketTab === last ? 0 : marketTab + 1
+                else if (e.key === 'ArrowRight') next = marketTab === 0 ? last : marketTab - 1
+                else if (e.key === 'Home') next = 0
+                else if (e.key === 'End') next = last
+                else return
+                e.preventDefault()
+                setMarketTab(next)
+                document.getElementById(`market-tab-${MARKET_SAMPLES[next].id}`)?.focus()
+              }}
+            >{m.name}</button>)}
+          </div>
+
+          {MARKET_SAMPLES.map((m, i) => marketTab === i && <div
+            key={m.id}
+            className="pub-market-panel"
+            id="market-panel"
+            role="tabpanel"
+            aria-labelledby={`market-tab-${m.id}`}
+            tabIndex={0}
+          >
+            <div className="pub-market-head">
+              <strong>{m.name}</strong>
+              <span>{m.code}</span>
+              <span className="pub-sample-tag">أمثلة مبدئية للمراجعة</span>
+            </div>
+            <div className="pub-market-group">
+              <span>المعجم</span>
+              <dl className="pub-market-rows">
+                {m.lexicon.map(x => <div key={x.term}>
+                  <dt>{x.term}</dt>
+                  <dd><b>{x.local}</b><span>{x.note}</span></dd>
+                </div>)}
+              </dl>
+            </div>
+            <div className="pub-market-group">
+              <span>النبرة</span>
+              <ul className="pub-market-list">{m.tone.map(x => <li key={x}>{x}</li>)}</ul>
+            </div>
+            <div className="pub-market-group">
+              <span>ممنوع</span>
+              <ul className="pub-market-list">{m.banned.map(x => <li key={x}>«{x}»</li>)}</ul>
+            </div>
+          </div>)}
+          <p className="pub-market-note">كل ما في الجدول أمثلة مبدئية للمراجعة، تُستبدل بسطور السوق المعتمدة.</p>
         </section>
 
         <section className="pub-section" id="pricing">
