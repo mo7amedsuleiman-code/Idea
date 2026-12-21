@@ -110,3 +110,13 @@ a.task-row:hover{background:var(--surface-2)}
   .post-body{font-size:12px}
   .shelf{padding:8px 10px}
 }
+
+/* Responsiveness pass. Two rules the app needed at both ends of the range:
+   the drawer's close button belongs to the phone drawer only (it was showing
+   on the desktop sidebar because .icon-button sets display on the same
+   element), and every topbar control stays a thumb-sized target on a phone. */
+.sidebar .sidebar-close{display:none}
+@media(max-width:800px){
+  .sidebar .sidebar-close{display:grid}
+  .topbar .icon-button,.topbar .mobile-menu{width:40px;height:40px}
+}
