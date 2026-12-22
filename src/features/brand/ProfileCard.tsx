@@ -86,7 +86,7 @@ export function BrandProfileCard() {
       {!editing && linked.length > 0 && <div className="profile-links">
         {linked.map(social => {
           const Icon = ICONS[social.id]
-          return <a key={social.id} className="profile-link" href={profile.links[social.id]} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}>
+          return <a key={social.id} className={`profile-link is-${social.id}`} href={profile.links[social.id]} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}>
             <Icon size={16} />
           </a>
         })}

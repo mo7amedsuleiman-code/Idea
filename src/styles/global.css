@@ -152,8 +152,11 @@ a.task-row:hover{background:var(--surface-2)}
 .profile-view{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px}
 .profile-view .muted-note{margin:0}
 .profile-links{display:flex;align-items:center;gap:8px}
-.profile-link{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:#fff;display:grid;place-items:center;color:var(--muted)}
-.profile-link:hover{color:var(--primary);border-color:var(--primary);background:var(--accent-tint)}
+.profile-link{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;border:0}
+.profile-link:hover{filter:brightness(1.07)}
+.profile-link.is-facebook{background:#1877F2}
+.profile-link.is-linkedin{background:#0A66C2}
+.profile-link.is-instagram{background:linear-gradient(45deg,#F58529 0%,#DD2A7B 42%,#8134AF 68%,#515BD4 100%)}
 .profile-edit{margin-top:14px;padding-top:14px;border-top:1px solid var(--surface-3);display:grid;gap:14px}
 .profile-edit-logo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .profile-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
