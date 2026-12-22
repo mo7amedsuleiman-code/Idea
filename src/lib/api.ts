@@ -17,12 +17,16 @@ export class ApiError extends Error {
   code: string
   status: number
   retryAfter?: number
-  constructor(code: string, message: string, status = 0, retryAfter?: number) {
+  // The parsed body of a failed response, for the routes whose failure carries
+  // data the screen needs: a workspace conflict sends the server's own copy.
+  body?: Record<string, unknown>
+  constructor(code: string, message: string, status = 0, retryAfter?: number, body?: Record<string, unknown>) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
     this.retryAfter = retryAfter
+    this.body = body
   }
 }
 
@@ -54,6 +58,13 @@ const ARABIC: Record<string, string> = {
   no_pepper: 'السيرفر غير جاهز للحسابات الآن. حاول بعد قليل.',
   no_db_binding: 'السيرفر غير جاهز للحسابات الآن. حاول بعد قليل.',
   schema_missing: 'السيرفر غير جاهز للحسابات الآن. حاول بعد قليل.',
+  conflict: 'هناك نسخة أحدث على السيرفر. نسختك على هذا الجهاز محفوظة.',
+  not_member: 'مساحة العمل هذه ليست لحسابك.',
+  read_only: 'دورك في هذه المساحة للقراءة فقط.',
+  bad_workspace: 'لم تُحدَّد مساحة العمل.',
+  bad_data: 'تعذّر تجهيز نسخة المساحة للرفع.',
+  bad_rev: 'رقم إصدار المساحة غير صحيح.',
+  doc_too_large: 'حجم المساحة تجاوز الحد المسموح على السيرفر.',
 }
 
 export const messageFor = (code: string, fallback?: string) =>
@@ -105,7 +116,7 @@ export async function apiCall<T>(path: string, body?: unknown, options: CallOpti
     const code = typeof data.error === 'string' ? data.error : `http_${res.status}`
     const retryAfter = typeof data.retryAfter === 'number' ? data.retryAfter : undefined
     const sent = typeof data.message === 'string' ? data.message : undefined
-    throw new ApiError(code, messageFor(code, sent), res.status, retryAfter)
+    throw new ApiError(code, messageFor(code, sent), res.status, retryAfter, data)
   }
   return data as T
 }

@@ -415,7 +415,7 @@ export function Home() {
 
         <section className="pub-closing">
           <h2>افتح مساحة عمل لعلامتك</h2>
-          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. مساحة العمل محلية في متصفحك: لا حساب ولا سيرفر، ولا يُنشر نص قبل اعتمادك.</p>
+          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. تبدأ بمساحة على هذا الجهاز بلا حساب، وحين تُنشئ حسابًا تُحفظ المساحة على سيرفر سياق وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها؛ ولا يُنشر نص قبل اعتمادك.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>

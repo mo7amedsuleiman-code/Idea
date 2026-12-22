@@ -6,7 +6,7 @@
 // A backend can later replace this file with API calls and the screens keep
 // their shapes.
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   auditLog as seedAudit,
   audienceSegments,
@@ -30,7 +30,9 @@ import {
 } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType } from '../../data/content'
 import { runJourney } from '../content/shelves'
-import { loadStore, saveStore } from '../content/persist'
+import { loadStore, saveStore, type StoredShape } from '../content/persist'
+import { useSession } from '../../lib/session'
+import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 
 type FieldValues = Record<string, string>
 
@@ -97,11 +99,21 @@ interface BrandStore {
   approvePiece: (id: string) => void
   returnPiece: (id: string, note: string) => void
   pieceById: (id: string) => ContentPiece | undefined
+  // The server copy of this workspace: its state, and the decisions the person
+  // can still make about it.
+  sync: SyncInfo
+  syncRetry: () => void
+  syncAcceptImport: () => void
+  syncDeclineImport: () => void
+  syncTakeServer: () => void
+  syncKeepMine: () => void
 }
 
 const Ctx = createContext<BrandStore | null>(null)
 
 export function BrandDataProvider({ children }: { children: ReactNode }) {
+  const session = useSession()
+  const workspaceId = session.workspaces[0]?.id ?? null
   const persisted = useMemo(loadStore, [])
 
   const [fields, setFields] = useState<DnaField[]>(persisted?.fields ?? seedFields)
@@ -116,15 +128,54 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [notice, setNotice] = useState('')
 
-  // Everything worth keeping goes to storage on any change.
-  useEffect(() => {
-    saveStore({ fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
-  }, [fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
-
   const notify = (message: string) => {
     setNotice(message)
     window.setTimeout(() => setNotice(current => (current === message ? '' : current)), 4200)
   }
+
+  // True for the commit that applies a copy that came from the server, so that
+  // commit is not mistaken for an edit worth pushing straight back.
+  const hydrating = useRef(false)
+  const mounted = useRef(false)
+
+  const applyShape = useCallback((next: StoredShape, savedAt: string | null) => {
+    hydrating.current = true
+    setFields(next.fields)
+    setBaseline(next.baseline)
+    setVersions(next.versions)
+    setAudit(next.audit)
+    setProfiles(next.profiles)
+    setMarkets(next.markets)
+    setQuestions(next.questions)
+    setDocs(next.docs)
+    setExtracts(next.extracts)
+    setPieces(next.pieces)
+    saveStore(next, savedAt ?? undefined)
+  }, [])
+
+  const sync = useWorkspaceSync({
+    signedIn: session.signedIn,
+    token: session.token,
+    workspaceId,
+    applyShape,
+  })
+  const syncRef = useRef(sync)
+  syncRef.current = sync
+
+  // Everything worth keeping goes to storage on any change, as before. When
+  // there is a session the same envelope is handed to the sync layer, which
+  // uploads it once the work settles.
+  useEffect(() => {
+    if (hydrating.current) return
+    // The first commit is the load itself: the cache on disk is already this.
+    // Writing it back would restamp it, and work from before an account must
+    // stay byte-for-byte as it was until the person decides what happens to it.
+    if (!mounted.current) { mounted.current = true; return }
+    const envelope = saveStore({ fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    syncRef.current.markDirty(envelope)
+  }, [fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+
+  useEffect(() => { hydrating.current = false })
 
   const setField = (id: string, value: string) =>
     setFields(current =>
@@ -423,6 +474,24 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, saveDraft, approve, revertTo, saveProfile, approveProfile,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
+    sync: sync.info,
+    syncRetry: sync.retry,
+    syncAcceptImport: sync.acceptImport,
+    syncDeclineImport: sync.declineImport,
+    syncTakeServer: sync.takeServer,
+    syncKeepMine: sync.keepMine,
+  }
+
+  // A signed-in workspace opens from the server once per load. The wait is
+  // short and the shell stays; if the server cannot be reached the screens
+  // open from this device instead.
+  if (session.signedIn && !sync.booted) {
+    return (
+      <div className="sync-boot" role="status">
+        <span className="sync-boot-mark" aria-hidden="true" />
+        <p>نجلب مساحة عملك من السيرفر…</p>
+      </div>
+    )
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

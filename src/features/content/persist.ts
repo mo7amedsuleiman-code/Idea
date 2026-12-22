@@ -29,6 +29,10 @@ import type { ContentPiece } from '../../data/content'
 export const STORE_KEY = 'siyaq.workspace'
 export const STORE_VERSION = 4
 
+// A copy of whatever the browser held before it was moved into an account.
+// Written once, never read by the app, so a move can always be undone by hand.
+export const IMPORT_BACKUP_KEY = 'siyaq.workspace.pre-account'
+
 export interface StoredShape {
   fields: DnaField[]
   baseline: Record<string, string>
@@ -156,10 +160,82 @@ export function loadStore(): StoredShape | null {
   }
 }
 
-export function saveStore(shape: StoredShape) {
+export interface Envelope {
+  v: number
+  savedAt: string
+  data: StoredShape
+}
+
+// Writes the local cache and hands back exactly what it wrote, so the copy that
+// goes to the server is byte-for-byte the copy on disk. `savedAt` can be passed
+// in when the payload came from the server and should keep the server's stamp.
+export function saveStore(shape: StoredShape, savedAt?: string): Envelope {
+  const envelope: Envelope = { v: STORE_VERSION, savedAt: savedAt ?? new Date().toISOString(), data: shape }
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, savedAt: new Date().toISOString(), data: shape }))
+    localStorage.setItem(STORE_KEY, JSON.stringify(envelope))
   } catch { /* storage full or blocked: the session keeps working in memory */ }
+  return envelope
+}
+
+// The shape inside an envelope that came from somewhere else (the server), run
+// through the same migrations as the local one. Null when it cannot be read.
+export function shapeFromEnvelope(value: unknown): StoredShape | null {
+  if (!value || typeof value !== 'object') return null
+  const envelope = value as { v?: unknown; data?: unknown }
+  if (typeof envelope.v !== 'number' || !envelope.data || typeof envelope.data !== 'object') return null
+  if (envelope.v > STORE_VERSION) return null
+  let version = envelope.v
+  let data = envelope.data as Record<string, unknown>
+  while (version < STORE_VERSION) {
+    const migrate = migrations[version]
+    if (!migrate) return null
+    data = migrate(data)
+    version += 1
+  }
+  return withDefaults(data as Partial<StoredShape>)
+}
+
+// The local cache as a whole envelope, or null when this browser has nothing.
+export function readEnvelope(): Envelope | null {
+  const shape = loadStore()
+  if (!shape) return null
+  let savedAt = new Date().toISOString()
+  try {
+    const raw = localStorage.getItem(STORE_KEY)
+    const parsed = raw ? (JSON.parse(raw) as { savedAt?: unknown }) : null
+    if (parsed && typeof parsed.savedAt === 'string') savedAt = parsed.savedAt
+  } catch { /* keep the fresh stamp */ }
+  return { v: STORE_VERSION, savedAt, data: shape }
+}
+
+// Replace the local cache with a payload that came from the server.
+export function cacheEnvelope(remote: { savedAt?: unknown; data?: unknown }): void {
+  const shape = shapeFromEnvelope(remote)
+  if (!shape) return
+  const savedAt = typeof remote.savedAt === 'string' ? remote.savedAt : new Date().toISOString()
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, savedAt, data: shape })) } catch { /* blocked */ }
+}
+
+// Keep the pre-account copy before anything is moved or replaced.
+export function backupLocalRaw(): boolean {
+  try {
+    const raw = localStorage.getItem(STORE_KEY)
+    if (!raw) return false
+    localStorage.setItem(IMPORT_BACKUP_KEY, raw)
+    return true
+  } catch { return false }
+}
+
+// Whether a stored workspace holds anything a person typed. A visitor who only
+// opened the app leaves a payload identical to the seed, and that is not work.
+const SEED_JSON = JSON.stringify(withDefaults({}))
+
+export function hasUserWork(shape: StoredShape): boolean {
+  return JSON.stringify(shape) !== SEED_JSON
+}
+
+export function piecesIn(shape: StoredShape): number {
+  return Array.isArray(shape.pieces) ? shape.pieces.length : 0
 }
 
 export function storedAt(): string | null {

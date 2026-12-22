@@ -296,3 +296,28 @@
   .bi-step-actions .button{flex:1}
   .bi-compare-selects{grid-template-columns:1fr}
 }
+
+/* ---- the server copy: first load, and the line that says where the work is -- */
+.sync-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;min-height:52vh;color:var(--muted);font-size:11px}
+.sync-boot p{margin:0}
+.sync-boot-mark{width:24px;height:24px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--primary);animation:sync-spin .9s linear infinite}
+@keyframes sync-spin{to{transform:rotate(360deg)}}
+.sync-bar{display:flex;align-items:flex-start;gap:12px;background:var(--warning-tint);border:1px solid #F0DCBC;border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.sync-bar.is-quiet{background:var(--surface-2);border-color:var(--border)}
+.sync-bar.is-alert{background:var(--danger-tint);border-color:#F0D2D2}
+.sync-bar-icon{width:30px;height:30px;border-radius:9px;background:#fff;color:var(--warning);display:grid;place-items:center;flex-shrink:0;box-shadow:var(--shadow-1)}
+.sync-bar.is-quiet .sync-bar-icon{color:var(--muted)}
+.sync-bar.is-alert .sync-bar-icon{color:var(--danger)}
+.sync-bar-copy{flex:1;min-width:0}
+.sync-bar-copy strong{display:block;font-size:11.5px;font-weight:600;line-height:1.7}
+.sync-bar-copy p{margin:3px 0 0;font-size:10.5px;color:var(--muted);line-height:1.9}
+.sync-bar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-top:2px}
+.sync-bar-actions .button{white-space:nowrap}
+@media(max-width:700px){
+  .sync-bar{flex-wrap:wrap;padding:11px 12px}
+  .sync-bar-actions{width:100%;padding-top:0}
+  .sync-bar-actions .button{flex:1;height:36px}
+}
+.sync-bar.is-done{background:var(--success-tint);border-color:#CFE7DB}
+.sync-bar.is-done .sync-bar-icon{color:var(--success)}
+.sync-bar.is-done .sync-bar-copy p{margin:0;font-size:11px;color:var(--text)}
