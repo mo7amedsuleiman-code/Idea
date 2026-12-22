@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
@@ -11,6 +12,10 @@ import { APP_PLANS, planById } from '../plan'
 // plan, its state. The worker decides who may open it (a session whose email is
 // ADMIN_EMAIL); this screen just shows what the worker answered, and it never
 // asks for a workspace document, so no customer content passes through here.
+//
+// It also stands on its own: its shell carries the platform's name and a way
+// out, and nothing of a brand — no sidebar, no workspace switcher, no content
+// links. Opening a brand's page is one quiet link, not the frame around it.
 
 interface AdminAccount {
   workspaceId: string
@@ -31,7 +36,8 @@ const kindLabel = (kind: string) => (kind === 'managed' ? 'مُدار' : 'مست
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : null)
 
 export function Admin() {
-  const { token } = useSession()
+  const { token, signOut } = useSession()
+  const navigate = useNavigate()
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
   const [loading, setLoading] = useState(true)
   const [forbidden, setForbidden] = useState(false)
@@ -97,21 +103,36 @@ export function Admin() {
     }
   }
 
+  const leave = async () => {
+    await signOut()
+    navigate('/auth', { replace: true })
+  }
+
+  const shell = (body: ReactNode) => <div className="admin-shell">
+    <header className="admin-bar">
+      <div className="admin-brand"><strong>سياق</strong><small>إدارة المنصة</small></div>
+      <div className="admin-bar-actions">
+        <button className="admin-quiet" onClick={() => navigate('/dashboard')}>مساحة العمل</button>
+        <button className="button button-outline button-small" onClick={() => void leave()}>تسجيل الخروج</button>
+      </div>
+    </header>
+    <main className="admin-main">{body}</main>
+    <div className="admin-foot">الحسابات والباقات · المحتوى مش جزء من الصفحة دي</div>
+  </div>
+
   if (forbidden) {
-    return <div className="content-page">
-      <section className="panel">
-        <div className="empty-piece">
-          <ShieldCheck size={22} />
-          <strong>الصفحة دي لصاحب المنصة بس</strong>
-          <span>الحساب اللي داخل مش مصرّح له يشوف الحسابات.</span>
-        </div>
-      </section>
-    </div>
+    return shell(<section className="panel">
+      <div className="empty-piece">
+        <ShieldCheck size={22} />
+        <strong>الصفحة دي لصاحب المنصة بس</strong>
+        <span>الحساب اللي داخل مش مصرّح له يشوف الحسابات.</span>
+      </div>
+    </section>)
   }
 
   const active = accounts.filter(a => !a.disabled).length
 
-  return <div className="content-page">
+  return shell(<>
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><ShieldCheck size={14} /> إدارة المنصة</div>
@@ -154,9 +175,9 @@ export function Admin() {
                   <td>
                     <select
                       value={account.plan || ''}
+                      className="admin-plan"
                       disabled={busy}
                       onChange={e => void changePlan(account, e.target.value)}
-                      style={{ maxWidth: '170px' }}
                     >
                       {!known && account.plan && <option value={account.plan}>{account.plan}</option>}
                       {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -180,5 +201,5 @@ export function Admin() {
           </table>
         </div>}
     </section>
-  </div>
+  </>)
 }

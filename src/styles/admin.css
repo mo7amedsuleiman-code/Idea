@@ -1,0 +1,38 @@
+/* The admin page is its own place: no workspace sidebar, no brand switcher, no
+   content links. It shares the product's surfaces and type, nothing else. */
+.admin-shell{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+.admin-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 28px;background:var(--nav-bg);color:var(--nav-text)}
+.admin-brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.admin-brand strong{font-family:var(--font-brand);font-size:20px;line-height:1.1}
+.admin-brand small{color:var(--nav-muted);font-size:12px}
+.admin-bar-actions{display:flex;align-items:center;gap:8px}
+.admin-quiet{background:none;border:0;color:var(--nav-muted);font-size:13px;padding:7px 9px;border-radius:var(--radius-sm)}
+.admin-quiet:hover{color:var(--nav-text);background:rgba(242,234,228,.08)}
+.admin-bar .button-outline{border-color:rgba(242,234,228,.3);color:var(--nav-text);background:transparent}
+.admin-bar .button-outline:hover{background:rgba(242,234,228,.1)}
+.admin-main{width:100%;max-width:1200px;margin:0 auto;padding:26px 28px 48px;flex:1}
+.admin-foot{max-width:1200px;margin:0 auto;width:100%;padding:0 28px 26px;color:var(--subtle);font-size:12px}
+@media (max-width:640px){
+  .admin-bar{padding:11px 14px}
+  .admin-brand small{display:none}
+  .admin-main{padding:18px 14px 34px}
+  .admin-foot{padding:0 14px 20px}
+}
+/* On a phone each account becomes one block: the account, then its plan and
+   state side by side, then the action full width. The three descriptive
+   columns step aside rather than forcing a sideways scroll nobody discovers. */
+@media (max-width:640px){
+  .admin-main .responsive-table{overflow:visible}
+  .admin-main .responsive-table table,
+  .admin-main .responsive-table tbody{display:block;width:100%}
+  .admin-main .responsive-table thead{display:none}
+  .admin-main .responsive-table tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 10px;border-bottom:1px solid var(--border)}
+  .admin-main .responsive-table td{display:block;padding:0;border:0}
+  .admin-main .responsive-table td:nth-child(1){grid-column:1 / -1;word-break:break-all}
+  .admin-main .responsive-table td:nth-child(2),
+  .admin-main .responsive-table td:nth-child(4),
+  .admin-main .responsive-table td:nth-child(6){display:none}
+  .admin-main .responsive-table td:nth-child(7){grid-column:1 / -1}
+  .admin-main .responsive-table td:nth-child(7) .button{width:100%}
+  .admin-main .admin-plan{max-width:none;width:100%}
+}
