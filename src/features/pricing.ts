@@ -280,6 +280,7 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
     {
       id: 'm-pro',
       label: 'باقة الاحتراف',
+      cta: 'تواصل معنا للانطلاق',
       features: {
         brands: 1, posts: 20, designs: false, reels: false,
         lexicon: true, tone: true, review: true, edit: true, designSystem: false, provenance: true,
@@ -292,6 +293,7 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
     {
       id: 'm-design',
       label: 'باقة التصميم',
+      cta: 'تواصل معنا للانطلاق',
       features: {
         brands: 1, posts: 20, designs: 12, reels: false,
         lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
@@ -304,6 +306,7 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
     {
       id: 'm-production',
       label: 'باقة الإنتاج',
+      cta: 'تواصل معنا للانطلاق',
       features: {
         brands: 1, posts: 20, designs: 12, reels: 4,
         lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
@@ -316,6 +319,7 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
     {
       id: 'm-performance',
       label: 'باقة الأداء',
+      cta: 'تواصل معنا للانطلاق',
       features: {
         brands: 'حتى 2', posts: 20, designs: 12, reels: 4,
         lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
