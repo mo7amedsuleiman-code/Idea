@@ -12,7 +12,7 @@ export const SPLASH_BADGE = 'منصة كتابة تعرف علامتك وسوق�
 export const SPLASH_HERO = {
   before: 'اكتب ',
   highlight: 'بهوية علامتك',
-  after: 'لا بقالب جاهز.',
+  after: 'لا بقالب جاهز',
 }
 
 // Paragraph under the hero. Kept in three parts so one phrase can carry the

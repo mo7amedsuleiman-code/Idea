@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Check, Globe2, Layers, Menu, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Check, Compass, Globe2, Layers, Menu, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
@@ -123,6 +123,8 @@ export function Home() {
         <nav className="pub-nav-links">
           <a href="#how">كيف يعمل</a>
           <a href="#markets">الأسواق</a>
+          <a href="#vision">رؤيتنا</a>
+          <a href="#team">فريق العمل</a>
         </nav>
         <div className="pub-nav-actions">
           <Link className="pub-btn pub-btn-primary" to="/dashboard">افتح مساحة العمل</Link>
@@ -133,6 +135,8 @@ export function Home() {
         {menu && <div className="pub-nav-sheet">
           <a href="#how" onClick={closeMenu}>كيف يعمل</a>
           <a href="#markets" onClick={closeMenu}>الأسواق</a>
+          <a href="#vision" onClick={closeMenu}>رؤيتنا</a>
+          <a href="#team" onClick={closeMenu}>فريق العمل</a>
           <Link to="/dashboard" onClick={closeMenu}>افتح مساحة العمل</Link>
         </div>}
       </div>
@@ -159,8 +163,14 @@ export function Home() {
             </span>
           </span>
           <span className="pub-ln" aria-hidden="true">
-            <span className="pub-ghost">{L2}</span>
-            <span className="pub-typed"><span className={caret(2)}>{L2.slice(0, n[2])}</span></span>
+            <span className="pub-ghost">{L2}<i className="pub-wink-gap" /></span>
+            <span className="pub-typed"><span className={caret(2)}>{L2.slice(0, n[2])}</span><span className={n[2] === L2.length ? 'pub-wink is-on' : 'pub-wink'}>
+              <svg viewBox="4.6 6.8 15.4 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="7.4" cy="9.6" r="1.5" fill="currentColor" stroke="none" />
+                <path d="M14.6 8.1 19 9.9 14.6 11.7" />
+                <path d="M7.2 14.9c2.8 3.5 6.8 3.5 9.6 0" />
+              </svg>
+            </span></span>
           </span>
         </h1>
 
@@ -292,6 +302,32 @@ export function Home() {
             </div>}
           </div>)}
           <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
+        </section>
+
+        <section className="pub-section" id="vision">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Compass size={13} /> رؤيتنا</span>
+            <h2>الهوية لا يصنعها <bdi>prompt</bdi>.</h2>
+          </div>
+          <div className="pub-vision">
+            <p>صار كل من يملك حاسوبًا قادرًا على كتابة أي شيء. والنتيجة أن الشركات بدأت تتحدث بالكلمات نفسها، والنبرة نفسها، والتراكيب نفسها. المحتوى صار مصنوعًا، لا مكتوبًا.</p>
+            <p>الهوية ليست جملة تُلصق في أول الطلب. ليست «اكتب بأسلوب ودود»، ولا «تحدث كخبير». الهوية هي الكلمات التي تستخدمها شركتك، والكلمات التي ترفضها، والنبرة التي يعرفها عملاؤك، والمصطلح الذي تقوله بطريقتك أنت. هذا لا يخرج من نموذج عام، ولا من <bdi>prompt</bdi> واحد.</p>
+            <p>لذلك نبني لكل شركة طبقة هويتها أولًا: معجمها، ونبرتها، وأنواع محتواها. ثم يكتب الذكاء الاصطناعي، لكن بلسان الشركة لا بلسان الآلة.</p>
+            <ol className="pub-vision-list">
+              <li><b><i>١</i>المعجم</b><span>لكل شركة كلماتها. «خصم» عند شركة، و«تخفيض» عند أخرى.</span></li>
+              <li><b><i>٢</i>النبرة</b><span>محلية أصيلة أو مؤسسية. تختار، ونلتزم.</span></li>
+              <li><b><i>٣</i>نوع المحتوى</b><span>سوشيال ميديا، محتوى مؤسسي، رد على عميل. ولكل نوع قواعده.</span></li>
+            </ol>
+            <p className="pub-vision-close">الهدف أن لا يشعر القارئ أن النص كُتب بآلة، بل أنه من شركة تعرف نفسها.</p>
+          </div>
+        </section>
+
+        {/* Deliberately empty until he writes it: the heading only, no names,
+            no bios, no placeholder line. */}
+        <section className="pub-section" id="team">
+          <div className="pub-section-head">
+            <h2>فريق العمل</h2>
+          </div>
         </section>
 
         <section className="pub-section" id="pricing">
