@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Check, Compass, Globe2, Layers, Menu, Sparkles, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
 import { config, formatPrice, packages } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
+import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
@@ -43,7 +44,6 @@ const tone = writingProfiles[0].name.split('—').pop()!.trim()
 
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
-  const [menu, setMenu] = useState(false)
   const [marketTab, setMarketTab] = useState(0)
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
@@ -51,6 +51,14 @@ export function Home() {
   const [ready, setReady] = useState(false)
   const timers = useRef<number[]>([])
   const done = useRef(false)
+
+  // A link from an inner page arrives as /#how: scroll once the sections exist.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const el = document.getElementById(hash.slice(1))
+    if (el) el.scrollIntoView({ block: 'start' })
+  }, [hash])
 
   useEffect(() => {
     document.title = 'سياق: منصة كتابة العلامة وصناعة المحتوى'
@@ -110,37 +118,8 @@ export function Home() {
     return n[1] === L1[1].length && n[2] > 0 && n[2] < L2.length ? ' is-caret' : ''
   }
 
-  const closeMenu = () => setMenu(false)
-
   return <div className={`pub-page pub-home ${ready ? 'is-ready' : ''}`}>
-    <header className="pub-nav">
-      <div className="pub-wrap pub-nav-inner">
-        <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label="سياق">
-          <span className="pub-brand-slot" aria-hidden="true" />
-          <span className="pub-brand-copy"><strong>سياق</strong></span>
-          <span className="pub-brand-frame"><BrandMark width="100%" height="100%" stroke={2.4} arm={8} /></span>
-        </Link>
-        <nav className="pub-nav-links">
-          <a href="#how">كيف يعمل</a>
-          <a href="#markets">الأسواق</a>
-          <a href="#vision">رؤيتنا</a>
-          <a href="#team">فريق العمل</a>
-        </nav>
-        <div className="pub-nav-actions">
-          <Link className="pub-btn pub-btn-primary" to="/dashboard">افتح مساحة العمل</Link>
-          <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
-            {menu ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-        {menu && <div className="pub-nav-sheet">
-          <a href="#how" onClick={closeMenu}>كيف يعمل</a>
-          <a href="#markets" onClick={closeMenu}>الأسواق</a>
-          <a href="#vision" onClick={closeMenu}>رؤيتنا</a>
-          <a href="#team" onClick={closeMenu}>فريق العمل</a>
-          <Link to="/dashboard" onClick={closeMenu}>افتح مساحة العمل</Link>
-        </div>}
-      </div>
-    </header>
+    <PublicNav intro={intro} />
 
     <main>
       <section className="pub-home-hero">
@@ -304,32 +283,6 @@ export function Home() {
           <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
         </section>
 
-        <section className="pub-section" id="vision">
-          <div className="pub-section-head">
-            <span className="pub-eyebrow"><Compass size={13} /> رؤيتنا</span>
-            <h2>الهوية لا يصنعها <bdi>prompt</bdi>.</h2>
-          </div>
-          <div className="pub-vision">
-            <p>صار كل من يملك حاسوبًا قادرًا على كتابة أي شيء. والنتيجة أن الشركات بدأت تتحدث بالكلمات نفسها، والنبرة نفسها، والتراكيب نفسها. المحتوى صار مصنوعًا، لا مكتوبًا.</p>
-            <p>الهوية ليست جملة تُلصق في أول الطلب. ليست «اكتب بأسلوب ودود»، ولا «تحدث كخبير». الهوية هي الكلمات التي تستخدمها شركتك، والكلمات التي ترفضها، والنبرة التي يعرفها عملاؤك، والمصطلح الذي تقوله بطريقتك أنت. هذا لا يخرج من نموذج عام، ولا من <bdi>prompt</bdi> واحد.</p>
-            <p>لذلك نبني لكل شركة طبقة هويتها أولًا: معجمها، ونبرتها، وأنواع محتواها. ثم يكتب الذكاء الاصطناعي، لكن بلسان الشركة لا بلسان الآلة.</p>
-            <ol className="pub-vision-list">
-              <li><b><i>١</i>المعجم</b><span>لكل شركة كلماتها. «خصم» عند شركة، و«تخفيض» عند أخرى.</span></li>
-              <li><b><i>٢</i>النبرة</b><span>محلية أصيلة أو مؤسسية. تختار، ونلتزم.</span></li>
-              <li><b><i>٣</i>نوع المحتوى</b><span>سوشيال ميديا، محتوى مؤسسي، رد على عميل. ولكل نوع قواعده.</span></li>
-            </ol>
-            <p className="pub-vision-close">الهدف أن لا يشعر القارئ أن النص كُتب بآلة، بل أنه من شركة تعرف نفسها.</p>
-          </div>
-        </section>
-
-        {/* Deliberately empty until he writes it: the heading only, no names,
-            no bios, no placeholder line. */}
-        <section className="pub-section" id="team">
-          <div className="pub-section-head">
-            <h2>فريق العمل</h2>
-          </div>
-        </section>
-
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
@@ -362,14 +315,6 @@ export function Home() {
       </div>
     </main>
 
-    <footer className="pub-footer">
-      <div className="pub-wrap pub-footer-inner">
-        <span className="pub-footer-brand">
-          <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
-          سياق: منصة كتابة العلامة وصناعة المحتوى
-        </span>
-        <span>© ٢٠٢٦ سياق. جميع الحقوق محفوظة.</span>
-      </div>
-    </footer>
+    <PublicFooter />
   </div>
 }

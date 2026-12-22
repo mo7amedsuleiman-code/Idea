@@ -179,7 +179,7 @@
 .pub-ln{position:relative;display:block}
 .pub-ghost{visibility:hidden;white-space:nowrap;display:block}
 .pub-typed{position:absolute;inset:0;white-space:nowrap}
-.pub-wink{display:inline-block;width:1.04em;height:1.04em;margin-inline-start:.15em;vertical-align:-.12em;opacity:0;transition:opacity .35s ease}
+.pub-wink{display:inline-block;width:1.04em;height:1.04em;margin-inline-start:.15em;vertical-align:-.27em;opacity:0;transition:opacity .35s ease}
 .pub-wink.is-on{opacity:1}
 .pub-wink svg{display:block;width:100%;height:100%}
 .pub-wink-gap{display:inline-block;width:1.2em}
@@ -381,3 +381,10 @@
   .pub-identity-cells span{font-size:11.5px}
   .pub-identity-bar p{font-size:11.5px}
 }
+
+/* ---------- inner pages (رؤيتنا / فريق العمل) ---------- */
+.pub-inner-main{flex:1;padding:52px 0 68px}
+.pub-inner-head{max-width:660px;margin:0 0 24px}
+.pub-inner-title{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;letter-spacing:-.5px;margin:14px 0 0}
+.pub-back{display:inline-flex;align-items:center;gap:8px;margin-top:34px;font-size:13px;font-weight:600;color:var(--primary)}
+.pub-back:hover{text-decoration:underline}
