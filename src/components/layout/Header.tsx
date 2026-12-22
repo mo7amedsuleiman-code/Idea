@@ -6,7 +6,6 @@ import { Bell, ChevronDown, CircleHelp, Menu, Search, UserRound, X, Building2, C
 export function Header({onMenu}:{onMenu:()=>void}) {
   const [searchOpen,setSearchOpen]=useState(false)
   const [noticeOpen,setNoticeOpen]=useState(false)
-  const [workspaceOpen,setWorkspaceOpen]=useState(false)
   const [brandOpen,setBrandOpen]=useState(false)
   const [profileOpen,setProfileOpen]=useState(false)
   const navigate=useNavigate()
@@ -17,12 +16,12 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const accountEmail=signedIn?user?.email??null:null
   const accountWorkspace=signedIn?(workspaces[0]?.name||'مساحة العمل'):null
   const initial=(signedIn?(user?.name?.trim()||user?.email||'م'):'م').trim().charAt(0)
-  const [workspace,setWorkspace]=useState('مساحة العمل الرئيسية')
+  const workspaceName=accountWorkspace??'مساحتي'
   const [brand,setBrand]=useState('العلامة الرئيسية')
   return <header className="topbar">
     <div className="topbar-start">
       <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
-      <div className="context-wrap"><button className="context-button" onClick={()=>setWorkspaceOpen(!workspaceOpen)}><span className="context-icon"><Building2 size={16}/></span><span><small>مساحة العمل</small><strong>{workspace}</strong></span><ChevronDown size={15}/></button>{workspaceOpen&&<div className="dropdown context-dropdown">{['مساحة العمل الرئيسية','وكالة النمو الرقمي','مساحة شخصية'].map(x=><button key={x} onClick={()=>{setWorkspace(x);setWorkspaceOpen(false)}}>{x}{workspace===x&&<Check size={15}/>}</button>)}</div>}</div>
+      <div className="context-wrap"><span className="context-button is-static"><span className="context-icon"><Building2 size={16}/></span><span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span></div>
       <div className="context-wrap brand-context"><button className="context-button" onClick={()=>setBrandOpen(!brandOpen)}><span className="brand-dot"/><span><small>العلامة التجارية</small><strong>{brand}</strong></span><ChevronDown size={15}/></button>{brandOpen&&<div className="dropdown context-dropdown">{['العلامة الرئيسية','علامة التقنية','علامة المنتجات'].map(x=><button key={x} onClick={()=>{setBrand(x);setBrandOpen(false)}}>{x}{brand===x&&<Check size={15}/>}</button>)}</div>}</div>
     </div>
     <div className="topbar-end">

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
+import { useSession } from '../lib/session'
 
 // The home page keeps its in-page anchors; رؤيتنا and فريق العمل are real routes,
 // so they survive a cold load at their own URL and the browser back button works.
@@ -9,6 +10,7 @@ const HOME = import.meta.env.BASE_URL
 
 export function PublicNav({ intro = false }: { intro?: boolean }) {
   const [menu, setMenu] = useState(false)
+  const { signedIn } = useSession()
   const { pathname } = useLocation()
   const closeMenu = () => setMenu(false)
   // On the home page the section links stay in-page so they scroll instead of
@@ -28,7 +30,10 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <Link to="/team">فريق العمل</Link>
       </nav>
       <div className="pub-nav-actions">
-        <Link className="pub-btn pub-btn-primary" to="/dashboard">افتح مساحة العمل</Link>
+        {signedIn
+          ? <Link className="pub-btn pub-btn-primary" to="/dashboard">مساحتي</Link>
+          : <><Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">ابدأ</Link>
+            <Link className="pub-nav-signin" to="/auth?tab=signin">دخول</Link></>}
         <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
           {menu ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -38,7 +43,10 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <a href={at('markets')} onClick={closeMenu}>الأسواق</a>
         <Link to="/vision" onClick={closeMenu}>رؤيتنا</Link>
         <Link to="/team" onClick={closeMenu}>فريق العمل</Link>
-        <Link to="/dashboard" onClick={closeMenu}>افتح مساحة العمل</Link>
+        {signedIn
+          ? <Link to="/dashboard" onClick={closeMenu}>مساحتي</Link>
+          : <><Link to="/auth?tab=signup" onClick={closeMenu}>ابدأ</Link>
+            <Link to="/auth?tab=signin" onClick={closeMenu}>دخول</Link></>}
       </div>}
     </div>
   </header>

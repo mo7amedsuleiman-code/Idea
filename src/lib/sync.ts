@@ -138,9 +138,9 @@ export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Enve
   const mine = local && hasUserWork(local.data) ? local : null
 
   if (remote.data == null) {
-    if (mine) {
-      return { kind: 'import', shape: mine.data, rev, savedAt: mine.savedAt, pieces: piecesIn(mine.data) }
-    }
+    // There is no guest workspace any more, so anything already sitting on this
+    // device is simply the first copy this account saves. No prompt, no bar.
+    if (mine) return { kind: 'push-local', rev }
     return { kind: 'empty', rev }
   }
 

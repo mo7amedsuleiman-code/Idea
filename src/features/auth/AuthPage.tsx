@@ -33,10 +33,10 @@ function safeReturn(value: string | null): string {
 export function AuthPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { signedIn, signIn, signUp, continueAsGuest } = useSession()
+  const { signedIn, signIn, signUp } = useSession()
   const returnTo = safeReturn(params.get('returnTo'))
 
-  const [mode, setMode] = useState<Mode>('signup')
+  const [mode, setMode] = useState<Mode>(params.get('tab') === 'signin' ? 'signin' : 'signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [invite, setInvite] = useState('')
@@ -115,11 +115,6 @@ export function AuthPage() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const asGuest = () => {
-    continueAsGuest()
-    navigate(returnTo, { replace: true })
   }
 
   return <div className="pub-page pub-auth">
@@ -237,10 +232,6 @@ export function AuthPage() {
                 ? <>لديك حساب بالفعل؟ <button type="button" onClick={() => switchMode('signin')}>سجّل الدخول</button></>
                 : <>ليس لديك حساب؟ <button type="button" onClick={() => switchMode('signup')}>أنشئ حسابًا</button></>}
             </p>
-
-            <button type="button" className="pub-guest" onClick={asGuest}>
-              المتابعة بدون حساب — يبقى العمل محفوظًا في هذا المتصفح فقط
-            </button>
 
             <div className="pub-next">
               <span className="pub-next-title">ما يفعله الحساب</span>

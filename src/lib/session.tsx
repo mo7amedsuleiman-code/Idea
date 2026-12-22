@@ -26,7 +26,6 @@ export interface SignUpInput { email: string; password: string; inviteCode: stri
 export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null }
 
 const SESSION_KEY = 'siyaq.session.v1'
-const GUEST_KEY = 'siyaq.guest.v1'
 
 function readSession(): StoredSession | null {
   try {
@@ -50,31 +49,20 @@ function writeSession(value: StoredSession | null) {
   } catch { /* storage blocked: the session still lives in memory for this tab */ }
 }
 
-function readGuest(): boolean {
-  try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
-}
-
-function writeGuest() {
-  try { localStorage.setItem(GUEST_KEY, '1') } catch { /* storage blocked: the choice holds for this load */ }
-}
-
 interface SessionValue {
   signedIn: boolean
   token: string | null
   user: Account | null
   workspaces: WorkspaceRef[]
-  guest: boolean
   signIn(email: string, password: string): Promise<void>
   signUp(input: SignUpInput): Promise<SignUpResult>
   signOut(): Promise<void>
-  continueAsGuest(): void
 }
 
 const SessionContext = createContext<SessionValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<StoredSession | null>(readSession)
-  const [guest, setGuest] = useState<boolean>(readGuest)
   const checked = useRef(false)
 
   // A stored token is trusted enough to render immediately, then confirmed
@@ -146,22 +134,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try { await apiCall('/api/auth/logout', {}, { token }) } catch { /* the session is already gone here */ }
   }, [session])
 
-  const continueAsGuest = useCallback(() => {
-    writeGuest()
-    setGuest(true)
-  }, [])
-
   const value = useMemo<SessionValue>(() => ({
     signedIn: !!session,
     token: session?.token ?? null,
     user: session?.user ?? null,
     workspaces: session?.workspaces ?? [],
-    guest,
     signIn,
     signUp,
     signOut,
-    continueAsGuest,
-  }), [session, guest, signIn, signUp, signOut, continueAsGuest])
+  }), [session, signIn, signUp, signOut])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
@@ -172,12 +153,12 @@ export function useSession(): SessionValue {
   return value
 }
 
-// The dashboard is for people who signed in or said, once, that they want the
-// local-only version. Everyone else goes to /auth and is brought back here.
+// Every screen inside the product needs an account. Anyone without a session
+// is sent to /auth and brought back to the page they asked for afterwards.
 export function RequireSession({ children }: { children: ReactNode }) {
-  const { signedIn, guest } = useSession()
+  const { signedIn } = useSession()
   const location = useLocation()
-  if (!signedIn && !guest) {
+  if (!signedIn) {
     const returnTo = location.pathname + location.search
     return <Navigate to={`/auth?returnTo=${encodeURIComponent(returnTo)}`} replace />
   }
