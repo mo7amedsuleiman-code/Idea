@@ -37,6 +37,7 @@ export const OBJECTIVES: Choice[] = [
 
 export const CHANNELS: Choice[] = [
   { id: 'instagram', label: 'إنستغرام' },
+  { id: 'tiktok', label: 'تيك توك' },
   { id: 'linkedin', label: 'لينكدإن' },
   { id: 'x', label: 'إكس' },
   { id: 'site', label: 'الموقع' },

@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { audienceSegments } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, type ShelfResult } from '../../data/content'
 import { useBrandData } from '../brand/store'
 import { modelSupportsMarket } from './shelves'
@@ -28,7 +27,7 @@ export function Studio() {
     channelId: CHANNELS[0].id,
     profileId: approvedProfile?.id ?? '',
     marketId: store.markets[0]?.id ?? '',
-    audienceId: audienceSegments[0]?.id ?? '',
+    audienceName: '',
     brief: '',
   })
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
@@ -151,9 +150,8 @@ export function Studio() {
             </select>
           </label>
           <label className="field"><span>الشريحة</span>
-            <select value={form.audienceId} onChange={e => set({ audienceId: e.target.value })}>
-              {audienceSegments.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+            <input value={form.audienceName} onChange={e => set({ audienceName: e.target.value })} placeholder="مثال: أمهات ٢٥–٤٠ في المدن، بيشتروا أونلاين" />
+            <small className="field-note">اكتب الشريحة بكلماتك: عمرية، أو ديموغرافية، أو سلوكية، أو خليط منهم.</small>
           </label>
           <label className="field full-field"><span>نمط الكتابة</span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>

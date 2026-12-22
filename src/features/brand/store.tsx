@@ -61,7 +61,8 @@ export interface NewPieceInput {
   channelId: string
   profileId: string
   marketId: string
-  audienceId: string
+  /** The segment as the person writes it: age, demographic, behaviour, any mix. */
+  audienceName: string
   brief: string
 }
 
@@ -328,7 +329,13 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const channel = CHANNELS.find(c => c.id === input.channelId)
     const profile = profiles.find(p => p.id === input.profileId)
     const market = markets.find(m => m.id === input.marketId)
-    const audience = audienceSegments.find(a => a.id === input.audienceId)
+    // The segment is free text, so it is carried as one: the journey reads its
+    // name, and the shelves that need needs/objections get none rather than a
+    // guessed profile.
+    const audienceName = input.audienceName.trim()
+    const audience = audienceName
+      ? { id: 'custom', name: audienceName, age: '', summary: '', needs: [], objections: [], channels: [] }
+      : undefined
     return { type, objective, channel, profile, market, audience }
   }
 
@@ -455,7 +462,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       channelId: existing.channelId,
       profileId: existing.profileId,
       marketId: existing.marketId,
-      audienceId: existing.audienceId,
+      audienceName: existing.audienceName,
       brief: existing.brief,
     }, existing)
     if (!built.piece) return { piece: null, warnings: built.warnings }
