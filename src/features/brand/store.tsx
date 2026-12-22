@@ -33,6 +33,7 @@ import { runJourney } from '../content/shelves'
 import { loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
+import { DEFAULT_PLAN_ID, planById, usageOf, type AppPlan, type PlanUsage } from '../plan'
 
 type FieldValues = Record<string, string>
 
@@ -65,6 +66,11 @@ export interface NewPieceInput {
 
 interface BrandStore {
   brandName: string
+  /** The plan this workspace works under, from the pricing catalogue. */
+  plan: AppPlan
+  /** What this month has used of that plan, counted from the pieces themselves. */
+  usage: PlanUsage
+  setPlan: (id: string) => void
   fields: DnaField[]
   versions: DnaVersion[]
   audit: AuditEntry[]
@@ -126,6 +132,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
+  const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
   const [notice, setNotice] = useState('')
 
   const notify = (message: string) => {
@@ -140,6 +147,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const applyShape = useCallback((next: StoredShape, savedAt: string | null) => {
     hydrating.current = true
+    setPlanId(next.planId ?? DEFAULT_PLAN_ID)
     setFields(next.fields)
     setBaseline(next.baseline)
     setVersions(next.versions)
@@ -171,9 +179,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
-  }, [fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   useEffect(() => { hydrating.current = false })
 
@@ -383,7 +391,25 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return { piece, warnings: result.warnings }
   }
 
+  // The plan is the workspace's own state, so it syncs with everything else.
+  // Its allowance is read from the pricing catalogue, and what has been used is
+  // counted from the pieces this month: no stored counter to drift.
+  const plan = planById(planId)
+  const usage = usageOf(pieces, plan)
+
+  const changePlan = (id: string) => {
+    const next = planById(id)
+    setPlanId(next.id)
+    notify(`الباقة الآن: ${next.label}${next.limit === null ? '، بلا حد أعلى للقطع.' : `، ${next.limit} قطعة في الشهر.`}`)
+  }
+
   const createPiece = async (input: NewPieceInput) => {
+    if (usage.reached) {
+      return {
+        piece: null,
+        warnings: [`وصلت إلى حد ${plan.label}: ${usage.used} من ${usage.limit} قطعة هذا الشهر. غيّر الباقة من صفحة الاشتراك أو انتظر الشهر القادم.`],
+      }
+    }
     const built = await build(input)
     if (!built.piece) return { piece: null, warnings: built.warnings }
     const piece = built.piece
@@ -469,6 +495,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const value: BrandStore = {
     brandName: brand.name,
+    plan, usage, setPlan: changePlan,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, approve, revertTo, saveProfile, approveProfile,

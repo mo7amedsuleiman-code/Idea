@@ -135,3 +135,8 @@ a.task-row:hover{background:var(--surface-2)}
 .dropdown-account small{font-size:10px;color:var(--muted)}
 .context-button.is-static{cursor:default}
 .context-button.is-static:hover{background:transparent}
+.plan-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.plan-choice{background:var(--surface-2);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.plan-choice strong{font-size:13px}
+.plan-choice span{font-size:10px;color:var(--muted)}
+@media (max-width:900px){.plan-choices{grid-template-columns:1fr}}

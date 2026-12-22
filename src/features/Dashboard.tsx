@@ -19,6 +19,12 @@ const dayKey = (iso: string) => {
 
 export function Dashboard() {
   const store = useBrandData()
+  // The plan's allowance is a number or null (a plan the catalogue leaves open),
+  // and the numbers below are read off this one local so the two branches stay
+  // typed apart.
+  const plan = store.plan
+  const usage = store.usage
+  const limit = usage.limit
   const pieces = store.pieces
 
   const approved = pieces.filter(p => p.status === 'approved').length
@@ -68,6 +74,28 @@ export function Dashboard() {
       <StatCard label="بانتظار المراجعة" value={count(review)} change={review ? 'تحتاج قرارك' : 'لا شيء بانتظارك'} icon={Clock3} tone="amber" />
       <StatCard label="معتمد" value={count(approved)} change={approved ? 'جاهز للنشر' : 'لم يُعتمد شيء بعد'} icon={ShieldCheck} tone="green" />
     </div>
+
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <h3>الباقة والاستهلاك</h3>
+          <p>{plan.label} · {limit === null ? 'بلا حد أعلى للقطع' : `${arabicDigits(limit)} قطعة شهريًا`}</p>
+        </div>
+        <Link className="text-button" to="/billing">تغيير الباقة <ArrowDownLeft size={15} /></Link>
+      </div>
+      <div className="chart-summary">
+        <strong>{arabicDigits(usage.used)}</strong>
+        <small>{limit === null ? 'قطعة هذا الشهر' : `من ${arabicDigits(limit)} قطعة هذا الشهر`}</small>
+      </div>
+      {limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
+      <p className="muted-note">
+        {usage.reached
+          ? `وصلت إلى حد ${plan.label}. غيّر الباقة من صفحة الاشتراك لتكمل الشهر.`
+          : limit === null
+            ? 'باقتك بلا حد أعلى: كل قطعة تُنشأ تُحسب في هذا الشهر.'
+            : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} قطعة حتى نهاية الشهر.`}
+      </p>
+    </section>
 
     <div className="dashboard-grid">
       <section className="panel chart-panel">

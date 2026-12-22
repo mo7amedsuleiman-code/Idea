@@ -25,15 +25,18 @@ import {
   type WritingProfile,
 } from '../../data/brand'
 import type { ContentPiece } from '../../data/content'
+import { DEFAULT_PLAN_ID } from '../plan'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 4
+export const STORE_VERSION = 5
 
 // A copy of whatever the browser held before it was moved into an account.
 // Written once, never read by the app, so a move can always be undone by hand.
 export const IMPORT_BACKUP_KEY = 'siyaq.workspace.pre-account'
 
 export interface StoredShape {
+  /** The plan this workspace works under; its id names an entry in ../plan. */
+  planId: string
   fields: DnaField[]
   baseline: Record<string, string>
   versions: DnaVersion[]
@@ -53,6 +56,9 @@ export interface StoredShape {
 // `phrases` and `avoid`. Anything the user edited is kept; only the new fields
 // are filled, from the seed where it has them.
 const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  // 4 -> 5: a workspace carries the plan it works under. Anything stored before
+  // plans existed starts on the catalogue's entry plan.
+  4: (data) => ({ ...data, planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID }),
   1: (data) => {
     const profiles = Array.isArray(data.profiles)
       ? (data.profiles as WritingProfile[]).map(profile => ({
@@ -122,6 +128,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     ? { ...valuesOf(seedFields), ...data.baseline }
     : valuesOf(fields)
   return {
+    planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID,
     fields,
     baseline,
     versions: byId(seedVersions, data.versions),
