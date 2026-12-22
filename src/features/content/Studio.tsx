@@ -35,6 +35,9 @@ export function Studio() {
   const [warnings, setWarnings] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // One call at a time: a second click while the writer is still working would
+  // spend the quota twice and race two pieces into the store.
+  const inFlight = useRef(false)
   const [revealed, setRevealed] = useState(99)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
@@ -85,8 +88,10 @@ export function Studio() {
   const set = (patch: Partial<typeof form>) => setForm(current => ({ ...current, ...patch }))
 
   const generate = async () => {
+    if (inFlight.current) return
     if (!form.brief.trim()) { setError('اكتب أولًا ما المطلوب من القطعة.'); return }
     setError('')
+    inFlight.current = true
     setBusy(true)
     try {
       const result = await store.createPiece(form)
@@ -96,17 +101,20 @@ export function Studio() {
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
       }
     } finally {
+      inFlight.current = false
       setBusy(false)
     }
   }
 
   const regenerate = async () => {
-    if (!piece) return
+    if (!piece || inFlight.current) return
+    inFlight.current = true
     setBusy(true)
     try {
       const result = await store.regeneratePiece(piece.id)
       setWarnings(result.warnings)
     } finally {
+      inFlight.current = false
       setBusy(false)
     }
   }
@@ -174,7 +182,7 @@ export function Studio() {
         <div className="form-actions">
           <span className="muted-note">{type?.shape}</span>
           <button className="button button-primary" disabled={busy} onClick={generate}>
-            <Sparkles size={16} /> {busy ? 'القطعة داخل المخزن…' : 'توليد المنشور'}
+            <Sparkles size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
           </button>
         </div>
         {error && <div className="inline-warn">{error}</div>}

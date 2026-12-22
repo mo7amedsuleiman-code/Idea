@@ -113,7 +113,14 @@ const stubOn = () => {
   return flag === '1'
 }
 
-export async function callModel(request: ModelRequest, timeoutMs = 30000): Promise<ModelCall> {
+// The worker's own AI_TIMEOUT_MS is configured at 60000 ms, and a call carrying
+// the full glossary has been seen to take 60s and more. A client timeout under
+// that cuts the call before the writer answers, so the app fell back to its own
+// rules and looked like the engine was broken. The wait here sits well above the
+// worker's limit; the worker is the one that decides when to give up.
+export const MODEL_TIMEOUT_MS = 120000
+
+export async function callModel(request: ModelRequest, timeoutMs = MODEL_TIMEOUT_MS): Promise<ModelCall> {
   const started = Date.now()
   if (stubOn()) {
     await new Promise(r => setTimeout(r, 900))
