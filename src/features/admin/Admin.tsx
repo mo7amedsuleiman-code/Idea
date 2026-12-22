@@ -36,7 +36,7 @@ const kindLabel = (kind: string) => (kind === 'managed' ? 'مُدار' : 'مست
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : null)
 
 export function Admin() {
-  const { token, signOut } = useSession()
+  const { token, signOut, signedIn } = useSession()
   const navigate = useNavigate()
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
   const [loading, setLoading] = useState(true)
@@ -112,8 +112,7 @@ export function Admin() {
     <header className="admin-bar">
       <div className="admin-brand"><strong>سياق</strong><small>إدارة المنصة</small></div>
       <div className="admin-bar-actions">
-        <button className="admin-quiet" onClick={() => navigate('/dashboard')}>مساحة العمل</button>
-        <button className="button button-outline button-small" onClick={() => void leave()}>تسجيل الخروج</button>
+        {signedIn && <button className="button button-outline button-small" onClick={() => void leave()}>تسجيل الخروج</button>}
       </div>
     </header>
     <main className="admin-main">{body}</main>
