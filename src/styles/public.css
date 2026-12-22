@@ -305,6 +305,8 @@
 
 .pub-market{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;max-width:760px;margin-inline-end:auto}
 .pub-market-switch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;max-width:100%}
+.pub-market-switch.is-inline{margin-bottom:10px}
+.pub-market-switch.is-inline .pub-market-tab{height:30px;padding:0 12px;font-size:11px}
 .pub-market-tab{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11.5px;font-weight:600;white-space:nowrap}
 .pub-market-tab:hover{color:var(--text)}
 .pub-market-tab.is-active{background:var(--accent-tint);border-color:var(--primary);color:var(--primary)}
@@ -324,16 +326,23 @@
 .pub-market-list{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
 .pub-market-list li{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
 .pub-pricing{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
-.pub-price-card{flex:1 1 190px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pub-price-card{flex:1 1 190px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .pub-price-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pub-price-head strong{font-size:13px;font-weight:700}
 .pub-price-head span{font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 8px;background:var(--surface-2)}
 .pub-price-amount{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .pub-price-amount b{font-size:26px;font-weight:800;color:var(--primary);letter-spacing:-.5px}
 .pub-price-amount small{font-size:10.5px;color:var(--muted)}
-.pub-price-list{display:grid;gap:7px;margin:0;padding:0}
-.pub-price-list li{display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.7;color:var(--muted)}
-.pub-price-list svg{color:var(--success);flex-shrink:0;margin-top:3px}
+/* The master list: the same rows on every card, one line each, marks in a
+   fixed column on the right so a visitor can scan straight down the page. */
+.pub-price-list{display:grid;margin:0;padding:0;border-top:1px solid var(--surface-3)}
+.pub-price-list li{display:flex;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid var(--surface-3);font-size:12px;line-height:1.5;color:var(--text);min-width:0}
+.pub-price-list li:last-child{border-bottom:0}
+.pub-feat-mark{flex:none;width:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.pub-feat-mark svg{color:var(--success)}
+.pub-feat-label{min-width:0;overflow-wrap:anywhere}
+.pub-price-list li.is-off{color:var(--muted)}
+.pub-price-list li.is-off .pub-feat-mark svg{color:var(--muted);opacity:.55}
 @media (min-width:760px){ .pub-price-card{flex:1 1 calc(50% - 8px)} }
 @media (min-width:1000px){ .pub-price-card{flex:1 1 calc(33.333% - 9px)} }
 .pub-price-card.is-pick{border-color:var(--primary);box-shadow:0 6px 18px rgba(200,16,46,.1)}

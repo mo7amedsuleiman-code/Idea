@@ -147,57 +147,139 @@ export type PlanPrice = {
   cadence?: Cadence
 }
 
+/**
+ * One row of the master list: `true` when the package includes it, `false`
+ * when it does not, and a number when the row is a count (posts, designs,
+ * reels). Every card renders the whole list in this order, so a visitor can
+ * scan down one column and compare without re-reading each card's wording.
+ */
+export type FeatureValue = boolean | number
+
+export type MasterFeature = {
+  id: string
+  label: string
+  /** The band the row sits in; rows are listed band by band, in this order. */
+  group: 'الحجم' | 'العلامة والمراجعة' | 'التشغيل' | 'الإدارة والتقارير' | 'التواصل'
+}
+
+/**
+ * The union of every feature the six packages offer, in scan order: volume
+ * first, then the brand and review work, then operations, then management and
+ * reporting, then the human touch. Labels stay short so each row holds one
+ * line on a phone. Nothing is collapsed behind «والمزيد»: the whole list is
+ * visible on every card.
+ */
+export const masterFeatures: MasterFeature[] = [
+  { id: 'posts', label: 'منشورات شهريًا', group: 'الحجم' },
+  { id: 'designs', label: 'تصميمات شهريًا', group: 'الحجم' },
+  { id: 'reels', label: '\u2068Video Editing & Reels\u2069 شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
+  { id: 'lexicon', label: 'معجم علامتك ونبرتها على كل نص', group: 'العلامة والمراجعة' },
+  { id: 'tone', label: 'اختيار نبرة السوق', group: 'العلامة والمراجعة' },
+  { id: 'review', label: 'مراجعة سياق لكل نص قبل الاعتماد', group: 'العلامة والمراجعة' },
+  { id: 'edit', label: 'جولة تعديل واحدة على كل نص', group: 'العلامة والمراجعة' },
+  { id: 'designSystem', label: 'تصميم متسق مع هوية العلامة', group: 'العلامة والمراجعة' },
+  { id: 'calendar', label: 'تقويم محتوى شهري', group: 'التشغيل' },
+  { id: 'publish', label: 'جدولة ونشر على حساباتك', group: 'التشغيل' },
+  { id: 'approve', label: 'أنت تعتمد كل نص قبل النشر', group: 'التشغيل' },
+  { id: 'ads', label: 'إدارة الحملات', group: 'الإدارة والتقارير' },
+  { id: 'report', label: 'تقرير أداء شهري', group: 'الإدارة والتقارير' },
+  { id: 'sessions', label: 'جلستا مراجعة شهريًا', group: 'التواصل' },
+]
+
 export type Plan = {
   id: string
   label: string
   /** The pill beside the label, when a card needs one. */
   tag?: string
-  features: string[]
+  /** One value per master-list row, keyed by `MasterFeature.id`. */
+  features: Record<string, FeatureValue>
   recommended?: boolean
   prices: Record<MarketId, PlanPrice>
 }
 
 /**
- * The ladder: each card adds exactly one thing to the card before it, so the
- * first bullet of every card from the second on is «كل ما في <الباقة السابقة>».
- * Names are samples the author will rename; no card carries the word «سياق».
+ * The ladder. Each card lists its own full feature set rather than pointing at
+ * the card before it: the bullets are what sells, and a customer comparing two
+ * cards should not have to walk up the ladder to know what each one includes.
+ */
+/**
+ * The ladder. Each card renders the full master list above with its own marks,
+ * so the cards are comparable line by line: a check where the package includes
+ * the row, a cross where it does not, and the number where the row is a count.
+ * Higher packages carry everything the lower ones do.
  */
 export const plans: Plan[] = [
   {
     id: 'start',
     label: 'باقة البداية',
-    features: ['12 منشورًا شهريًا', 'تطبيق معجم علامتك ونبرة سوقك', 'أنت تراجع وتعتمد وتنشر'],
+    features: {
+      posts: 12, designs: false, reels: false,
+      lexicon: true, tone: true, review: false, edit: false, designSystem: false,
+      calendar: false, publish: false, approve: true,
+      ads: false, report: false,
+      sessions: false,
+    },
     prices: { eg: { amount: 1500, from: true, cadence: 'monthly' }, gulf: { amount: 84, cadence: 'monthly' } },
   },
   {
     id: 'growth',
     label: 'باقة النمو',
     recommended: true,
-    features: ['كل ما في البداية', 'مراجعة سياق لكل نص قبل الاعتماد: اللهجة والنبرة وقواعد المنع'],
+    features: {
+      posts: 12, designs: false, reels: false,
+      lexicon: true, tone: true, review: true, edit: true, designSystem: false,
+      calendar: false, publish: false, approve: true,
+      ads: false, report: false,
+      sessions: false,
+    },
     prices: { eg: { amount: 3500, from: true, cadence: 'monthly' }, gulf: { amount: 180, cadence: 'monthly' } },
   },
   {
     id: 'pro',
     label: 'باقة الاحتراف',
-    features: ['كل ما في النمو', 'تقويم محتوى شهري وجدولة ونشر'],
+    features: {
+      posts: 20, designs: false, reels: false,
+      lexicon: true, tone: true, review: true, edit: true, designSystem: false,
+      calendar: true, publish: true, approve: true,
+      ads: false, report: false,
+      sessions: true,
+    },
     prices: { eg: { amount: 7000, from: true, cadence: 'monthly' }, gulf: { amount: 320, cadence: 'monthly' } },
   },
   {
     id: 'design',
     label: 'باقة التصميم',
-    features: ['كل ما في الاحتراف', '12 تصميمًا شهريًا: ستاتيك وكاروسيل'],
+    features: {
+      posts: 20, designs: 12, reels: false,
+      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
+      calendar: true, publish: true, approve: true,
+      ads: false, report: false,
+      sessions: true,
+    },
     prices: { eg: { amount: 9500, from: true, cadence: 'monthly' }, gulf: { amount: 450, cadence: 'monthly' } },
   },
   {
     id: 'production',
     label: 'باقة الإنتاج',
-    features: ['كل ما في التصميم', '4 ريلز مونتاج شهريًا مع الكابشن'],
+    features: {
+      posts: 20, designs: 12, reels: 4,
+      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
+      calendar: true, publish: true, approve: true,
+      ads: false, report: false,
+      sessions: true,
+    },
     prices: { eg: { amount: 12000, from: true, cadence: 'monthly' }, gulf: { amount: 580, cadence: 'monthly' } },
   },
   {
     id: 'performance',
     label: 'باقة الأداء',
-    features: ['كل ما في الإنتاج', 'إدارة الحملات والريتارجتنج وتقرير شهري'],
+    features: {
+      posts: 20, designs: 12, reels: 4,
+      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
+      calendar: true, publish: true, approve: true,
+      ads: true, report: true,
+      sessions: true,
+    },
     prices: { eg: { amount: 15000, from: true, cadence: 'monthly' }, gulf: { amount: 750, cadence: 'monthly' } },
   },
 ]
@@ -215,7 +297,7 @@ export const identityOptions: IdentityOption[] = [
   {
     id: 'dfy',
     title: 'نبنيها لك',
-    note: 'جلسة اكتشاف، تحليل منافسين، بناء المعجم وقواعد المنع والنبرة، وتفعيل أول قالب محتوى. مجانًا مع اشتراك ربع سنوي أو سنوي في بمراجعة أو بمراجعة ونشر.',
+    note: 'جلسة معك نأخذ فيها الـ \u2068Brief\u2069، ونفهم نموذج عملك، ونحلّل منافسيك. بعدها نبني المفاهيم والقواعد والنبرة، ونطوّر أول قالب مكتوب.',
     prices: { eg: { amount: 3500, from: true, cadence: 'once' }, gulf: { amount: 300, cadence: 'once' } },
   },
 ]
@@ -225,9 +307,9 @@ export const identityOptions: IdentityOption[] = [
  * the cards because it is the way in, not a subscription.
  */
 export const sprint = {
-  title: 'سبرينت التجربة',
-  line: '٥ منشورات تجريبية في ١٤ يومًا، جولة تعديل واحدة، ثم تقرر.',
-  prices: { eg: { amount: 1500, from: true, cadence: 'once' }, gulf: { amount: 79, cadence: 'once' } } as Record<MarketId, PlanPrice>,
+  title: 'جرّب ١٤ يومًا',
+  line: '5 منشورات، 14 يومًا، جولة تعديل واحدة، ثم تقرر.',
+  prices: { eg: { amount: 750, from: true, cadence: 'once' }, gulf: { amount: 39, cadence: 'once' } } as Record<MarketId, PlanPrice>,
 }
 
 /**
@@ -248,13 +330,13 @@ export type ServiceRow = {
 export const services: ServiceRow[] = [
   {
     id: 'design',
-    label: 'تصميمات جرافيك',
+    label: '\u2068Graphic Designs\u2069',
     prices: { eg: { amount: 2000, from: true, cadence: 'monthly' }, gulf: { amount: 150, from: true, cadence: 'monthly' } },
   },
   {
     id: 'reels',
-    label: 'باقة ريلز',
-    detail: '4 فيديوهات مونتاج',
+    label: 'باقة \u2068Reels\u2069',
+    detail: '4 فيديوهات \u2068Video Editing\u2069',
     prices: { eg: { amount: 2500, from: true }, gulf: { amount: 180, from: true } },
   },
   {

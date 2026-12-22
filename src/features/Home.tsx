@@ -1,15 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
-import { cadenceLabel, formatMarketPrice, identityOptions, plans, services, sprint, type MarketId } from './pricing'
+import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, plans, services, sprint, type MarketId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
+
+// The Egypt / outside-Egypt control. One piece of state drives all three
+// blocks, so the same two buttons appear above the packages, above the
+// identity block and above the services, and all three move together.
+const PRICE_TABS = ['داخل مصر', 'خارج مصر'] as const
+
+function PriceSwitch({ active, onPick, label, small }: {
+  active: number
+  onPick: (i: number) => void
+  label: string
+  small?: boolean
+}) {
+  return <div className={small ? 'pub-market-switch is-inline' : 'pub-market-switch'} role="group" aria-label={label}>
+    {PRICE_TABS.map((tab, i) => <button
+      key={tab}
+      type="button"
+      aria-pressed={active === i}
+      className={active === i ? 'pub-market-tab is-active' : 'pub-market-tab'}
+      onClick={() => onPick(i)}
+    >{tab}</button>)}
+  </div>
+}
 
 // The nav mark introduces itself once per page load: returning to the home page
 // inside the same session finds it already settled.
@@ -45,9 +67,11 @@ const tone = writingProfiles[0].name.split('—').pop()!.trim()
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [marketTab, setMarketTab] = useState(0)
-  // The pricing cards follow the market picked in الأسواق: Egypt in EGP,
-  // every other market in USD. The numbers live in pricing.ts, keyed by market.
-  const priceMarket: MarketId = MARKET_SAMPLES[marketTab]?.id === 'eg' ? 'eg' : 'gulf'
+  // Pricing has its own two-way switch (inside Egypt / outside Egypt), separate
+  // from the markets selector, which drives the dialect samples only. The
+  // numbers live in pricing.ts, keyed by market.
+  const [priceTab, setPriceTab] = useState(0)
+  const priceMarket: MarketId = priceTab === 0 ? 'eg' : 'gulf'
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
   const [lit, setLit] = useState(false)
@@ -289,9 +313,10 @@ export function Home() {
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>ست باقات، كل باقة تضيف على ما قبلها</h2>
-            <p>كل باقة تضيف ما نفعله. السعر بالجنيه لمصر، وبالدولار لخارج مصر.</p>
+            <h2>من أول منشور حتى إدارة الحملات</h2>
           </div>
+
+          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة الأسعار" />
 
           <div className="pub-sprint">
             <div className="pub-sprint-copy">
@@ -310,12 +335,24 @@ export function Home() {
               <div className="pub-price-head"><strong>{p.label}</strong>{p.tag && <span>{p.tag}</span>}</div>
               <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence ?? 'monthly']}</small></div>
               <ul className="pub-price-list">
-                {p.features.map(f => <li key={f}><Check size={12} strokeWidth={3} /> {f}</li>)}
+                {masterFeatures.map(f => {
+                  const value = p.features[f.id]
+                  const off = value === false
+                  return <li key={f.id} className={off ? 'is-off' : undefined}>
+                    <span className="pub-feat-mark">
+                      {typeof value === 'number'
+                        ? <b>{value}</b>
+                        : off ? <X size={12} strokeWidth={3} aria-hidden /> : <Check size={12} strokeWidth={3} aria-hidden />}
+                    </span>
+                    <span className="pub-feat-label">{f.label}</span>
+                  </li>
+                })}
               </ul>
             </div>)}
           </div>
 
           <h3 className="pub-subhead">بناء هوية العلامة</h3>
+          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة أسعار الهوية" small />
           <div className="pub-identity">
             {identityOptions.map(o => <div className="pub-identity-opt" key={o.id}>
               <strong>{o.title}</strong>
@@ -325,6 +362,7 @@ export function Home() {
           </div>
 
           <h3 className="pub-subhead">خدمات منفصلة</h3>
+          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة أسعار الخدمات" small />
           <div className="pub-services">
             {services.map(row => {
               const price = row.prices[priceMarket]
