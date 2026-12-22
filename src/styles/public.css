@@ -331,7 +331,7 @@
 .pub-plan-tab:hover{color:var(--text)}
 .pub-plan-tab.is-active,.pub-plan-tab.is-active:hover{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(200,16,46,.18)}
 .pub-price-blurb{margin:0;font-size:11.5px;line-height:1.7;color:var(--muted)}
-.pub-price-cta{margin-top:12px;width:100%;height:34px;border-radius:10px;border:1px solid var(--primary);background:var(--accent-tint);color:var(--primary);font-size:12px;font-weight:700}
+.pub-price-cta{margin-top:auto;padding-top:0;width:100%;height:34px;border-radius:10px;border:1px solid var(--primary);background:var(--accent-tint);color:var(--primary);font-size:12px;font-weight:700;flex:none}
 .pub-pricing{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
 .pub-price-card{flex:1 1 190px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .pub-price-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -342,7 +342,7 @@
 .pub-price-amount small{font-size:10.5px;color:var(--muted)}
 /* The master list: the same rows on every card, one line each, marks in a
    fixed column on the right so a visitor can scan straight down the page. */
-.pub-price-list{display:grid;margin:0;padding:0;border-top:1px solid var(--surface-3)}
+.pub-price-list{display:grid;margin:0 0 12px;padding:0;border-top:1px solid var(--surface-3)}
 .pub-price-list li{display:flex;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid var(--surface-3);font-size:12px;line-height:1.5;color:var(--text);min-width:0}
 .pub-price-list li:last-child{border-bottom:0}
 .pub-feat-mark{flex:none;width:38px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
