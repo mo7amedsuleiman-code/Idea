@@ -7,7 +7,7 @@
 import { useRef, useState } from 'react'
 import { Facebook, Instagram, Linkedin, Image as ImageIcon, Trash2, Upload } from 'lucide-react'
 import { useBrandData } from './store'
-import { LOGO_MAX_PX, SOCIALS, compressLogo, normalizeLink, type BrandLinkId, type BrandLinks } from './profile'
+import { LOGO_MAX_PX, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandLinkId, type BrandLinks } from './profile'
 
 const ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin }
 
@@ -18,12 +18,16 @@ export function BrandProfileCard() {
   const { profile } = store
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Record<BrandLinkId, string>>(EMPTY_DRAFT)
+  const [name, setName] = useState('')
+  const [about, setAbout] = useState('')
   const [errors, setErrors] = useState<Partial<Record<BrandLinkId, string>>>({})
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const openEditor = () => {
+    setName(profile.name ?? '')
+    setAbout(profile.about ?? '')
     setDraft({
       facebook: profile.links.facebook ?? '',
       instagram: profile.links.instagram ?? '',
@@ -64,7 +68,7 @@ export function BrandProfileCard() {
     }
     setErrors(found)
     if (Object.keys(found).length) return
-    store.saveLinks(next)
+    store.saveProfileDetails({ name, about, links: next })
     setEditing(false)
   }
 
@@ -76,8 +80,8 @@ export function BrandProfileCard() {
         ? <img className="profile-logo" src={profile.logo} alt={`شعار ${store.brandName}`} />
         : <span className="profile-logo is-empty" aria-hidden="true"><ImageIcon size={20} /></span>}
       <div className="profile-id">
-        <strong>{store.brandName}</strong>
-        <small>بروفايل العلامة</small>
+        <strong>{profile.name?.trim() || UNNAMED_BRAND}</strong>
+        <small>{profile.about?.trim() || 'بروفايل العلامة'}</small>
       </div>
       {!editing && linked.length > 0 && <div className="profile-links">
         {linked.map(social => {
@@ -92,12 +96,24 @@ export function BrandProfileCard() {
       </button>
     </div>
 
-    {!editing && (!profile.logo || linked.length === 0) && <div className="profile-view">
+    {!editing && (!profile.logo || linked.length === 0 || !profile.name) && <div className="profile-view">
+      {!profile.name && <p className="muted-note">لم تُضف اسم العلامة بعد.</p>}
       {linked.length === 0 && <p className="muted-note">لم تُضف لينكات حسابات بعد.</p>}
       {!profile.logo && <p className="muted-note">لم تُضف صورة للعلامة بعد — تُضاف من «تعديل البروفايل» وتظهر هنا وفي أعلى المساحة.</p>}
     </div>}
 
     {editing && <div className="profile-edit">
+      <div className="profile-info">
+        <label className="field">
+          <span>اسم العلامة</span>
+          <input value={name} onChange={event => setName(event.target.value)} placeholder="اكتب اسم علامتك" aria-label="اسم العلامة" />
+        </label>
+        <label className="field">
+          <span>وصف قصير</span>
+          <textarea rows={2} value={about} onChange={event => setAbout(event.target.value)} placeholder="سطر أو اتنين تعرّف بعلامتك" aria-label="وصف قصير للعلامة" />
+        </label>
+      </div>
+
       <div className="profile-edit-logo">
         <button className="button button-outline button-small" onClick={() => fileRef.current?.click()} disabled={busy}>
           <Upload size={14} />{busy ? 'جارٍ تصغير الصورة…' : profile.logo ? 'تغيير الصورة' : 'اختيار صورة'}
@@ -126,7 +142,7 @@ export function BrandProfileCard() {
       {note && <p className="profile-error">{note}</p>}
 
       <div className="profile-actions">
-        <button className="button button-primary button-small" onClick={save}>حفظ اللينكات</button>
+        <button className="button button-primary button-small" onClick={save}>حفظ البروفايل</button>
         <button className="button button-outline button-small" onClick={() => setEditing(false)}>إلغاء</button>
       </div>
     </div>}

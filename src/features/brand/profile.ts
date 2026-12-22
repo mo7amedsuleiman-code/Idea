@@ -7,9 +7,19 @@
 
 export type BrandLinkId = 'facebook' | 'instagram' | 'linkedin'
 export type BrandLinks = Partial<Record<BrandLinkId, string>>
-export type BrandProfile = { logo?: string; links: BrandLinks }
+export type BrandProfile = {
+  /** The brand's own name, as the person writes it. Empty until they do. */
+  name?: string
+  /** One or two lines under the name. */
+  about?: string
+  logo?: string
+  links: BrandLinks
+}
 
 export const EMPTY_PROFILE: BrandProfile = { links: {} }
+
+/** What the screens say when the brand has no name yet: never a seeded one. */
+export const UNNAMED_BRAND = 'علامتك'
 
 /** The only three accounts the profile carries for now, in display order. */
 export const SOCIALS: { id: BrandLinkId; label: string; placeholder: string }[] = [
@@ -86,7 +96,12 @@ export function readStoredProfile(): BrandProfile {
     const envelope = JSON.parse(raw) as { data?: { profile?: BrandProfile } }
     const profile = envelope?.data?.profile
     if (!profile || typeof profile !== 'object') return EMPTY_PROFILE
-    return { logo: typeof profile.logo === 'string' ? profile.logo : undefined, links: profile.links ?? {} }
+    return {
+      name: typeof profile.name === 'string' ? profile.name : undefined,
+      about: typeof profile.about === 'string' ? profile.about : undefined,
+      logo: typeof profile.logo === 'string' ? profile.logo : undefined,
+      links: profile.links ?? {},
+    }
   } catch {
     return EMPTY_PROFILE
   }

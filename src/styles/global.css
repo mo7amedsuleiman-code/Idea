@@ -161,3 +161,5 @@ a.task-row:hover{background:var(--surface-2)}
 .profile-error{font-size:10px;color:var(--danger)}
 .profile-actions{display:flex;gap:8px}
 @media (max-width:900px){.profile-fields{grid-template-columns:1fr}}
+.profile-info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px}
+@media (max-width:900px){.profile-info{grid-template-columns:1fr}}

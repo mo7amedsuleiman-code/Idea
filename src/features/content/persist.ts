@@ -139,7 +139,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
   return {
     planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID,
     profile: data.profile && typeof data.profile === 'object'
-      ? { logo: (data.profile as BrandProfile).logo, links: (data.profile as BrandProfile).links ?? {} }
+      ? { ...(data.profile as BrandProfile), links: (data.profile as BrandProfile).links ?? {} }
       : { ...EMPTY_PROFILE, links: {} },
     fields,
     baseline,

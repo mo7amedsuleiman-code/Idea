@@ -34,7 +34,7 @@ import { loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { DEFAULT_PLAN_ID, planById, usageOf, type AppPlan, type PlanUsage } from '../plan'
-import { EMPTY_PROFILE, announceProfile, type BrandLinks, type BrandProfile } from './profile'
+import { EMPTY_PROFILE, UNNAMED_BRAND, announceProfile, type BrandLinks, type BrandProfile } from './profile'
 
 type FieldValues = Record<string, string>
 
@@ -74,7 +74,7 @@ interface BrandStore {
   /** The brand's logo and account links. */
   profile: BrandProfile
   setLogo: (logo: string | undefined) => void
-  saveLinks: (links: BrandLinks) => void
+  saveProfileDetails: (details: { name: string; about: string; links: BrandLinks }) => void
   setPlan: (id: string) => void
   fields: DnaField[]
   versions: DnaVersion[]
@@ -138,7 +138,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
-  const [profile, setProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
+  // Named apart from the writing-profile locals below: `profile` inside build()
+  // is a WritingProfile, and this is the brand's own face.
+  const [brandProfile, setBrandProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
   const [notice, setNotice] = useState('')
 
   const notify = (message: string) => {
@@ -154,7 +156,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const applyShape = useCallback((next: StoredShape, savedAt: string | null) => {
     hydrating.current = true
     setPlanId(next.planId ?? DEFAULT_PLAN_ID)
-    setProfile(next.profile ?? EMPTY_PROFILE)
+    setBrandProfile(next.profile ?? EMPTY_PROFILE)
     setFields(next.fields)
     setBaseline(next.baseline)
     setVersions(next.versions)
@@ -186,15 +188,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, profile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
-  }, [planId, profile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   useEffect(() => { hydrating.current = false })
 
   // The header is outside this provider. Tell it once the profile has been
   // written to storage, which the effect above does first.
-  useEffect(() => { announceProfile() }, [profile])
+  useEffect(() => { announceProfile() }, [brandProfile])
 
   const setField = (id: string, value: string) =>
     setFields(current =>
@@ -344,7 +346,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     }
 
     const result = await runJourney({
-      brandName: brand.name,
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
@@ -365,7 +367,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const piece: ContentPiece = {
       id: base?.id ?? `c-${Date.now()}`,
       brandId: brand.id,
-      brandName: brand.name,
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       typeId: type.id,
       typeLabel: type.label,
       objectiveId: objective.id,
@@ -412,13 +414,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // with the document and sync to the server. The header lives outside this
   // provider, so it is told when they change.
   const setLogo = (logo: string | undefined) => {
-    setProfile(current => ({ ...current, logo }))
+    setBrandProfile(current => ({ ...current, logo }))
     notify(logo ? 'تم حفظ صورة العلامة.' : 'حُذفت صورة العلامة.')
   }
 
-  const saveLinks = (links: BrandLinks) => {
-    setProfile(current => ({ ...current, links }))
-    notify('تم حفظ لينكات حسابات العلامة.')
+  const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks }) => {
+    const name = details.name.trim()
+    const about = details.about.trim()
+    setBrandProfile(current => ({ ...current, name: name || undefined, about: about || undefined, links: details.links }))
+    notify('تم حفظ بروفايل العلامة.')
   }
 
   const changePlan = (id: string) => {
@@ -518,9 +522,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const pieceById = (id: string) => pieces.find(p => p.id === id)
 
   const value: BrandStore = {
-    brandName: brand.name,
+    brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, usage, setPlan: changePlan,
-    profile, setLogo, saveLinks,
+    profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, approve, revertTo, saveProfile, approveProfile,
