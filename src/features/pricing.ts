@@ -319,7 +319,7 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
         brands: true, posts: 20, designs: 12, reels: 4,
         lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
         calendar: true, publish: true, approve: true,
-        ads: true, report: true, priority: false,
+        ads: true, report: true, priority: true,
         sessions: true,
       },
       prices: { eg: { amount: 15000, from: true, cadence: 'monthly' }, gulf: { amount: 750, cadence: 'monthly' } },
