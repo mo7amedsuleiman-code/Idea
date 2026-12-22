@@ -20,7 +20,10 @@ import {
   hasUserWork,
   piecesIn,
   readEnvelope,
+  readOwner,
+  seedShape,
   shapeFromEnvelope,
+  writeOwner,
   type Envelope,
   type StoredShape,
 } from '../features/content/persist'
@@ -127,21 +130,26 @@ export type BootDecision =
   | { kind: 'empty'; rev: number }
   | { kind: 'import'; shape: StoredShape; rev: number; savedAt: string | null; pieces: number }
   | { kind: 'push-local'; rev: number }
+  | { kind: 'foreign-local'; rev: number }
   | { kind: 'blocked'; rev: number }
 
 // What to do with the two copies on first load. Kept as a pure function so the
 // rule can be read on its own: the server copy wins unless this device holds
 // work the server has never seen, and work from before the account is offered,
 // never taken.
-export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Envelope | null): BootDecision {
+export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Envelope | null, owner: string | null = null): BootDecision {
   const rev = Number(remote.rev) || 1
   const mine = local && hasUserWork(local.data) ? local : null
 
   if (remote.data == null) {
-    // There is no guest workspace any more, so anything already sitting on this
-    // device is simply the first copy this account saves. No prompt, no bar.
-    if (mine) return { kind: 'push-local', rev }
-    return { kind: 'empty', rev }
+    if (!mine) return { kind: 'empty', rev }
+    // A copy on this device belongs to the workspace that wrote it. When that is
+    // this workspace (or nothing recorded it), it is this account's first save.
+    // When it belongs to another workspace — another account signing in on the
+    // same browser — it is never uploaded here: that would move one customer's
+    // work into another customer's workspace.
+    if (!owner || owner === remote.workspaceId) return { kind: 'push-local', rev }
+    return { kind: 'foreign-local', rev }
   }
 
   const shape = shapeFromEnvelope(remote.data)
@@ -306,14 +314,25 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       }
 
       baseRev.current = Number(remote.rev) || 1
-      const decision = decideBoot(remote, meta, local)
+      const decision = decideBoot(remote, meta, local, readOwner())
 
       if (decision.kind === 'remote') {
         applyRef.current(decision.shape, remote.savedAt)
+        writeOwner(workspaceId)
         settle(decision.rev, remote.savedAt)
         pushable.current = true
       } else if (decision.kind === 'cached' || decision.kind === 'empty') {
+        writeOwner(workspaceId)
         settle(decision.rev, remote.savedAt)
+        pushable.current = true
+      } else if (decision.kind === 'foreign-local') {
+        // Someone else's copy is on this device. It is backed up, the screen
+        // goes back to the seed, and nothing of it is sent anywhere.
+        backupLocalRaw()
+        applyRef.current(seedShape(), null)
+        writeOwner(workspaceId)
+        settle(decision.rev, remote.savedAt)
+        setInfo(current => ({ ...current, flash: 'المتصفح ده كان فيه مساحة تانية. المساحة الجديدة بدأت من الأول، والنسخة القديمة اتحفظت على الجهاز.' }))
         pushable.current = true
       } else if (decision.kind === 'import') {
         // Nothing is written and nothing is uploaded: the screens are already
@@ -328,6 +347,7 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
           importCandidate: { pieces: decision.pieces, savedAt: decision.savedAt },
         }))
       } else if (decision.kind === 'push-local') {
+        writeOwner(workspaceId)
         pushable.current = true
         void flush('import-local')
       } else {

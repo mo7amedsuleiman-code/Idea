@@ -35,6 +35,29 @@ export const STORE_VERSION = 6
 // Written once, never read by the app, so a move can always be undone by hand.
 export const IMPORT_BACKUP_KEY = 'siyaq.workspace.pre-account'
 
+// Which workspace the copy in this browser belongs to. The cache is one key on
+// one device, so without this a second account signing in on the same browser
+// would inherit — and upload — the first account's work. Written whenever this
+// build syncs a workspace; read before any local copy is trusted.
+export const OWNER_KEY = 'siyaq.workspace.owner'
+
+export function readOwner(): string | null {
+  try {
+    const value = localStorage.getItem(OWNER_KEY)
+    return value && value.trim() ? value.trim() : null
+  } catch { return null }
+}
+
+export function writeOwner(workspaceId: string): void {
+  try { localStorage.setItem(OWNER_KEY, workspaceId) } catch { /* storage blocked */ }
+}
+
+// The shape a browser holds before anyone types anything: the seed, run through
+// the same defaults every stored copy gets.
+export function seedShape(): StoredShape {
+  return withDefaults({})
+}
+
 export interface StoredShape {
   /** The plan this workspace works under; its id names an entry in ../plan. */
   planId: string
