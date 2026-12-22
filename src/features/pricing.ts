@@ -231,7 +231,7 @@ export function formatMarketPrice(price: PlanPrice, market: MarketId): string {
 export function addOnsLine(market: MarketId): string {
   return market === 'eg'
     ? `إضافات: ${addOnsSentence()}`
-    : 'إضافات: تصميمات وريلز وإدارة حملات، بنعملها معاك بسعرها.'
+    : 'إضافات: تصميمات وريلز وإدارة حملات، ننفّذها معك بسعرها.'
 }
 
 /** One sentence for the add-ons line, built from `addOns` above. */

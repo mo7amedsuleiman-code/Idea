@@ -289,8 +289,8 @@ export function Home() {
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>ثلاث باقات، والفرق في مين اللي بيراجع</h2>
-            <p>كل باقة بتزوّد اللي إحنا بنعمله. السعر بالجنيه لمصر، وبالدولار لخارج مصر.</p>
+            <h2>ثلاث باقات، والفرق في مَن يراجع</h2>
+            <p>كل باقة تضيف ما نفعله. السعر بالجنيه لمصر، وبالدولار لخارج مصر.</p>
           </div>
 
           <div className="pub-pricing">
