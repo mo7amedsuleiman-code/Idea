@@ -1,0 +1,280 @@
+// /auth — the real account screen, built on the .pub-auth styles that were
+// ported from the approved mockup (public.css), so it is the same product as
+// the landing page and the dashboard, not a second design.
+//
+// Two tabs: a new account (email, password, invite code, workspace name) and a
+// sign-in (email, password). The password is turned into the PBKDF2 digest in
+// this browser before anything is sent — see lib/secret.ts — which takes a
+// moment on a phone, so the button says what it is doing while it happens.
+
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Check, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-react'
+import { BrandMark } from '../../components/BrandMark'
+import { ApiError, apiCall, toApiError } from '../../lib/api'
+import { hasWebCrypto, normalizeEmail } from '../../lib/secret'
+import { useSession } from '../../lib/session'
+import { RecoveryCodes } from './RecoveryCodes'
+import '../../styles/public.css'
+
+type Mode = 'signup' | 'signin'
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const MIN_PASSWORD = 8
+
+// Only a path on this site is a destination; anything else falls back to the
+// dashboard, so a crafted ?returnTo= cannot walk someone off the site.
+function safeReturn(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/dashboard'
+  if (value.startsWith('/auth')) return '/dashboard'
+  return value
+}
+
+export function AuthPage() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const { signedIn, signIn, signUp, continueAsGuest } = useSession()
+  const returnTo = safeReturn(params.get('returnTo'))
+
+  const [mode, setMode] = useState<Mode>('signup')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [invite, setInvite] = useState('')
+  const [workspaceName, setWorkspaceName] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ApiError | null>(null)
+  const [field, setField] = useState<string | null>(null)
+  const [codes, setCodes] = useState<string[] | null>(null)
+  // The worker says whether signup is invite-gated right now (SIGNUP_MODE).
+  // Until it answers, and if it never does, the field stays: that is the safe
+  // default, because the server rejects an account without a valid code.
+  const [inviteRequired, setInviteRequired] = useState(true)
+
+  useEffect(() => {
+    document.title = 'الحساب · سياق'
+    return () => { document.title = 'منصة إدارة العلامة والمحتوى' }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    apiCall<{ signup?: string }>('/api/health', undefined, { method: 'GET', timeoutMs: 8000 })
+      .then(health => { if (alive && typeof health.signup === 'string') setInviteRequired(health.signup !== 'open') })
+      .catch(() => { /* the field stays; the server still decides */ })
+    return () => { alive = false }
+  }, [])
+
+  // Already signed in: this screen has nothing to offer.
+  useEffect(() => {
+    if (signedIn && !codes) navigate(returnTo, { replace: true })
+  }, [signedIn, codes, returnTo, navigate])
+
+  const switchMode = (next: Mode) => {
+    setMode(next)
+    setError(null)
+    setField(null)
+  }
+
+  const fail = (code: string, message: string, where?: string) => {
+    setError(new ApiError(code, message, 0))
+    setField(where ?? null)
+  }
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (busy) return
+    setError(null)
+    setField(null)
+
+    const mail = normalizeEmail(email)
+    if (!EMAIL.test(mail)) return fail('bad_email', 'صيغة البريد الإلكتروني غير صحيحة.', 'email')
+    if (password.length < MIN_PASSWORD) return fail('short_password', `كلمة المرور ${MIN_PASSWORD} حروف على الأقل.`, 'password')
+    if (mode === 'signup') {
+      if (inviteRequired && !invite.trim()) return fail('invite_required', 'التسجيل بالدعوة حاليًا. اكتب كود الدعوة.', 'invite')
+      if (!workspaceName.trim()) return fail('bad_workspace_name', 'اكتب اسم مساحة العمل.', 'workspace')
+      if (!hasWebCrypto()) return fail('bad_secret', 'المتصفح هذا لا يدعم تشفير كلمة المرور. افتح الصفحة على اتصال آمن أو من متصفح آخر.')
+    }
+
+    setBusy(true)
+    try {
+      if (mode === 'signin') {
+        await signIn(mail, password)
+        navigate(returnTo, { replace: true })
+        return
+      }
+      const result = await signUp({ email: mail, password, inviteCode: invite, workspaceName })
+      // No codes in the answer would leave an empty screen; go in instead.
+      if (!result.recoveryCodes.length) navigate(returnTo, { replace: true })
+      else setCodes(result.recoveryCodes)
+    } catch (err) {
+      const api = toApiError(err)
+      setError(api)
+      if (api.code === 'email_taken') setField('email')
+      if (api.code === 'bad_credentials') setField('password')
+      if (api.code.startsWith('invite_')) setField('invite')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const asGuest = () => {
+    continueAsGuest()
+    navigate(returnTo, { replace: true })
+  }
+
+  return <div className="pub-page pub-auth">
+    <div className="pub-form-side">
+      <div className="pub-mobile-brand">
+        <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
+        <span className="pub-brand-copy"><strong>سياق</strong></span>
+      </div>
+
+      <div className="pub-card">
+        {codes
+          ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(returnTo, { replace: true })} />
+          : <>
+            <div className="pub-tabs" role="tablist" aria-label="حساب جديد أو تسجيل دخول">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signup'}
+                className={mode === 'signup' ? 'pub-tab active' : 'pub-tab'}
+                onClick={() => switchMode('signup')}
+              >حساب جديد</button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signin'}
+                className={mode === 'signin' ? 'pub-tab active' : 'pub-tab'}
+                onClick={() => switchMode('signin')}
+              >تسجيل الدخول</button>
+            </div>
+
+            <h1>{mode === 'signup' ? 'افتح حسابًا لعلامتك' : 'ادخل إلى مساحة عملك'}</h1>
+            <p className="pub-sub">
+              {mode === 'signup'
+                ? 'حساب واحد ومساحة عمل باسم علامتك، تفتحها من أي جهاز.'
+                : 'بالبريد الإلكتروني وكلمة المرور اللذين أنشأت بهما الحساب.'}
+            </p>
+
+            <form onSubmit={submit} noValidate>
+              <div className={field === 'email' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">البريد الإلكتروني</span>
+                <input
+                  type="email"
+                  dir="ltr"
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-label="البريد الإلكتروني"
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                />
+              </div>
+
+              <div className={field === 'password' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">كلمة المرور</span>
+                <span className="pub-input-wrap">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    aria-label="كلمة المرور"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="pub-eye"
+                    aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    onClick={() => setShowPassword(v => !v)}
+                  >{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                </span>
+                {mode === 'signup' && <span className="pub-field-hint">{MIN_PASSWORD} حروف على الأقل، وتُشفّر في متصفحك قبل الإرسال.</span>}
+              </div>
+
+              {mode === 'signup' && inviteRequired && <div className={field === 'invite' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">كود الدعوة</span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  autoComplete="off"
+                  aria-label="كود الدعوة"
+                  placeholder="SIYAQ-XXXX"
+                  value={invite}
+                  onChange={e => setInvite(e.target.value)}
+                />
+                <span className="pub-field-hint">التسجيل بالدعوة حاليًا. الكود يصل من إدارة المنصة.</span>
+              </div>}
+
+              {mode === 'signup' && <div className={field === 'workspace' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">اسم مساحة العمل</span>
+                <input
+                  type="text"
+                  aria-label="اسم مساحة العمل"
+                  placeholder="مساحة علامتي"
+                  value={workspaceName}
+                  onChange={e => setWorkspaceName(e.target.value)}
+                />
+                <span className="pub-field-hint">يظهر في أعلى مساحة العمل، ويمكن تغييره بعدين.</span>
+              </div>}
+
+              {error && <div className="pub-alert" role="alert">
+                <ShieldAlert size={15} />
+                <span>{error.message}</span>
+              </div>}
+
+              <button type="submit" className="pub-submit" disabled={busy}>
+                {busy
+                  ? (mode === 'signup' ? 'جارٍ إنشاء الحساب…' : 'جارٍ الدخول…')
+                  : (mode === 'signup' ? 'افتح الحساب' : 'دخول')}
+                {!busy && <ArrowLeft size={16} />}
+              </button>
+            </form>
+
+            <p className="pub-switch">
+              {mode === 'signup'
+                ? <>لديك حساب بالفعل؟ <button type="button" onClick={() => switchMode('signin')}>سجّل الدخول</button></>
+                : <>ليس لديك حساب؟ <button type="button" onClick={() => switchMode('signup')}>أنشئ حسابًا</button></>}
+            </p>
+
+            <button type="button" className="pub-guest" onClick={asGuest}>
+              المتابعة بدون حساب — يبقى العمل محفوظًا في هذا المتصفح فقط
+            </button>
+
+            <div className="pub-next">
+              <span className="pub-next-title">ما يفعله الحساب</span>
+              <ol>
+                <li><b>١</b> مساحة عمل باسم علامتك، تعود إليها من أي جهاز.</li>
+                <li><b>٢</b> عشر أكواد استرجاع بدل بريد التأكيد.</li>
+                <li><b>٣</b> النسخة المحلية تبقى تعمل إن انقطع الاتصال.</li>
+              </ol>
+            </div>
+          </>}
+      </div>
+    </div>
+
+    <aside className="pub-aside">
+      <div className="pub-aside-brand">
+        <span className="pub-logo"><BrandMark size={34} stroke={2.4} arm={8} /></span>
+        <span className="pub-brand-copy"><strong>سياق</strong><small>منصة كتابة العلامة</small></span>
+      </div>
+
+      <div className="pub-aside-main">
+        <h2>علامتك في مساحة واحدة،<br />تُفتح من أي جهاز</h2>
+        <p>الحساب يربط مساحة العمل بك، فلا تبدأ من جديد كل مرة تفتح فيها المنصة من متصفح آخر.</p>
+        <ul className="pub-points">
+          <li><i><Check size={12} strokeWidth={3} /></i> اسم مساحة العمل وعلامتك محفوظة باسم حسابك</li>
+          <li><i><Check size={12} strokeWidth={3} /></i> أكواد استرجاع بدل بريد التأكيد</li>
+          <li><i><Check size={12} strokeWidth={3} /></i> كلمة المرور تُشفّر في متصفحك ولا تُرسل كما هي</li>
+        </ul>
+      </div>
+
+      <div className="pub-aside-foot">
+        <span className="pub-eyebrow" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--nav-text)' }}>
+          <Sparkles size={12} /> التسجيل بالدعوة حاليًا
+        </span>
+      </div>
+    </aside>
+  </div>
+}

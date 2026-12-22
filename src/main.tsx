@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './app/App'
+import { SessionProvider } from './lib/session'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/brand.css'
@@ -10,8 +11,10 @@ import './styles/brand.css'
 // so the router gets no basename in dev and /Idea in production.
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '')
 
+// The session sits above the router's pages but inside the router, because the
+// dashboard guard navigates and reads the current location.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter basename={basename}><App /></BrowserRouter>
+    <BrowserRouter basename={basename}><SessionProvider><App /></SessionProvider></BrowserRouter>
   </React.StrictMode>,
 )

@@ -126,3 +126,10 @@ a.task-row:hover{background:var(--surface-2)}
    button instead of in a footer. */
 .gen-disclosure{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:9px 11px;border:1px solid rgba(28,24,20,.10);border-radius:8px;background:rgba(28,24,20,.03);font-size:10px;line-height:1.85;color:var(--muted)}
 .gen-disclosure svg{flex-shrink:0;margin-top:3px;color:var(--subtle)}
+
+/* The account line at the top of the profile menu. On a phone the header hides
+   .profile-name for space, so this is where a signed-in person can see which
+   account and which workspace they are in before they sign out. */
+.dropdown-account{padding:8px 10px 10px;margin-bottom:5px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.dropdown-account strong{font-size:11px;font-weight:600;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.dropdown-account small{font-size:10px;color:var(--muted)}

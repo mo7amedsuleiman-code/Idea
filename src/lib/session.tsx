@@ -1,0 +1,185 @@
+// The account session, in one place.
+//
+// Two things live here and nothing else does:
+//   * the token the worker issued, kept in localStorage so a reload does not
+//     sign anyone out, and attached to /api calls by ./api;
+//   * the decision of who may open the dashboard. A visitor with no session and
+//     no guest choice is sent to /auth with the page they asked for, and comes
+//     back to it after signing in.
+//
+// The anonymous path is deliberate and stays open: a visitor who never signs up
+// presses "المتابعة بدون حساب" once, the choice is remembered, and the tool
+// behaves exactly as it did before accounts existed — the workspace keeps
+// saving to localStorage through features/content/persist.ts.
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { ApiError, apiCall } from './api'
+import { deriveSecret, normalizeEmail } from './secret'
+
+export interface Account { id: string; email: string; name: string }
+export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null }
+interface StoredSession { token: string; user: Account; workspaces: WorkspaceRef[] }
+
+export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string }
+export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null }
+
+const SESSION_KEY = 'siyaq.session.v1'
+const GUEST_KEY = 'siyaq.guest.v1'
+
+function readSession(): StoredSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const value = JSON.parse(raw) as Partial<StoredSession>
+    if (!value || typeof value.token !== 'string' || !value.token) return null
+    if (!value.user || typeof value.user.email !== 'string') return null
+    return {
+      token: value.token,
+      user: value.user as Account,
+      workspaces: Array.isArray(value.workspaces) ? (value.workspaces as WorkspaceRef[]) : [],
+    }
+  } catch { return null }
+}
+
+function writeSession(value: StoredSession | null) {
+  try {
+    if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch { /* storage blocked: the session still lives in memory for this tab */ }
+}
+
+function readGuest(): boolean {
+  try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
+}
+
+function writeGuest() {
+  try { localStorage.setItem(GUEST_KEY, '1') } catch { /* storage blocked: the choice holds for this load */ }
+}
+
+interface SessionValue {
+  signedIn: boolean
+  token: string | null
+  user: Account | null
+  workspaces: WorkspaceRef[]
+  guest: boolean
+  signIn(email: string, password: string): Promise<void>
+  signUp(input: SignUpInput): Promise<SignUpResult>
+  signOut(): Promise<void>
+  continueAsGuest(): void
+}
+
+const SessionContext = createContext<SessionValue | null>(null)
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<StoredSession | null>(readSession)
+  const [guest, setGuest] = useState<boolean>(readGuest)
+  const checked = useRef(false)
+
+  // A stored token is trusted enough to render immediately, then confirmed
+  // against /api/me. Only a rejected token ends the session: a network failure
+  // keeps it, so the tool still opens with no connection.
+  useEffect(() => {
+    if (checked.current) return
+    checked.current = true
+    if (!session) return
+    const token = session.token
+    apiCall<{ user: Account; workspaces: WorkspaceRef[] }>('/api/me', {}, { token })
+      .then(me => {
+        const next: StoredSession = { token, user: me.user, workspaces: me.workspaces ?? [] }
+        writeSession(next)
+        setSession(next)
+      })
+      .catch(err => {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          writeSession(null)
+          setSession(null)
+        }
+      })
+  }, [session])
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const secret = await deriveSecret(password, email)
+    const res = await apiCall<{ token: string; user: Account; workspaces: WorkspaceRef[] }>(
+      '/api/auth/login',
+      { email: normalizeEmail(email), secret },
+    )
+    const next: StoredSession = { token: res.token, user: res.user, workspaces: res.workspaces ?? [] }
+    writeSession(next)
+    setSession(next)
+  }, [])
+
+  const signUp = useCallback(async (input: SignUpInput) => {
+    const secret = await deriveSecret(input.password, input.email)
+    const res = await apiCall<{
+      token: string
+      user: Account
+      workspace: WorkspaceRef
+      recoveryCodes: string[]
+    }>('/api/auth/signup', {
+      email: normalizeEmail(input.email),
+      secret,
+      inviteCode: input.inviteCode.trim(),
+      workspaceName: input.workspaceName.trim(),
+    })
+    const next: StoredSession = {
+      token: res.token,
+      user: res.user,
+      workspaces: res.workspace ? [res.workspace] : [],
+    }
+    writeSession(next)
+    setSession(next)
+    return {
+      recoveryCodes: Array.isArray(res.recoveryCodes) ? res.recoveryCodes : [],
+      workspace: res.workspace ?? null,
+    }
+  }, [])
+
+  // Local first: the token is gone from this browser before the network call,
+  // so a failed logout can never leave someone signed in by accident.
+  const signOut = useCallback(async () => {
+    const token = session?.token ?? null
+    writeSession(null)
+    setSession(null)
+    if (!token) return
+    try { await apiCall('/api/auth/logout', {}, { token }) } catch { /* the session is already gone here */ }
+  }, [session])
+
+  const continueAsGuest = useCallback(() => {
+    writeGuest()
+    setGuest(true)
+  }, [])
+
+  const value = useMemo<SessionValue>(() => ({
+    signedIn: !!session,
+    token: session?.token ?? null,
+    user: session?.user ?? null,
+    workspaces: session?.workspaces ?? [],
+    guest,
+    signIn,
+    signUp,
+    signOut,
+    continueAsGuest,
+  }), [session, guest, signIn, signUp, signOut, continueAsGuest])
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+}
+
+export function useSession(): SessionValue {
+  const value = useContext(SessionContext)
+  if (!value) throw new Error('useSession outside SessionProvider')
+  return value
+}
+
+// The dashboard is for people who signed in or said, once, that they want the
+// local-only version. Everyone else goes to /auth and is brought back here.
+export function RequireSession({ children }: { children: ReactNode }) {
+  const { signedIn, guest } = useSession()
+  const location = useLocation()
+  if (!signedIn && !guest) {
+    const returnTo = location.pathname + location.search
+    return <Navigate to={`/auth?returnTo=${encodeURIComponent(returnTo)}`} replace />
+  }
+  return <>{children}</>
+}

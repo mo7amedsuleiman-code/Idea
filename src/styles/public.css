@@ -440,3 +440,36 @@
 .pub-inner-title{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;letter-spacing:-.5px;margin:14px 0 0}
 .pub-back{display:inline-flex;align-items:center;gap:8px;margin-top:34px;font-size:13px;font-weight:600;color:var(--primary)}
 .pub-back:hover{text-decoration:underline}
+
+/* ==========================================================================
+   Auth — the states the mockup did not cover
+   Errors, the invite field, the recovery codes and the small links under the
+   form. Same tokens, radii and spacing scale as the rest of the auth page; no
+   new colour is introduced.
+   ========================================================================== */
+.pub-field.is-error input{border-color:var(--danger);box-shadow:0 0 0 3px rgba(209,67,67,.09)}
+.pub-field-hint{font-size:10px;line-height:1.75;color:var(--subtle)}
+.pub-input-wrap{position:relative;display:flex;align-items:center;width:100%}
+.pub-input-wrap input{padding-inline-end:40px}
+.pub-eye{position:absolute;inset-inline-end:4px;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--subtle)}
+.pub-eye:hover{background:var(--surface-2);color:var(--text)}
+.pub-submit:disabled{opacity:.65;cursor:default;box-shadow:none}
+.pub-alert{display:flex;align-items:flex-start;gap:8px;margin:2px 0 14px;padding:10px 12px;border-radius:9px;background:var(--danger-tint);color:#8f2222;font-size:11px;line-height:1.8}
+.pub-alert svg{flex-shrink:0;margin-top:2px}
+.pub-switch button{color:var(--primary);font-weight:600;font-size:inherit;padding:0}
+.pub-switch button:hover{text-decoration:underline}
+.pub-guest{display:block;width:100%;margin-top:14px;font-size:11px;line-height:1.8;color:var(--muted);text-align:center;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border)}
+.pub-guest:hover{color:var(--text)}
+.pub-warn{display:flex;align-items:flex-start;gap:10px;margin:16px 0 18px;padding:13px 14px;border-radius:11px;background:var(--danger-tint);border:1px solid #f1d2d2;color:#7d1d1d;font-size:11.5px;line-height:1.9}
+.pub-warn svg{flex-shrink:0;margin-top:3px}
+.pub-warn strong{display:block;font-size:12px;font-weight:700;margin-bottom:4px}
+.pub-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.pub-codes li{font-family:'Inter',ui-monospace,SFMono-Regular,monospace;font-size:13px;font-weight:600;letter-spacing:.08em;direction:ltr;text-align:center;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 6px}
+.pub-code-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pub-code-actions .pub-btn{flex:1 1 140px}
+.pub-recovery .pub-sub{margin-bottom:0}
+@media (max-width:420px){
+  .pub-codes{gap:6px}
+  .pub-codes li{font-size:12px;letter-spacing:.05em;padding:9px 4px}
+  .pub-code-actions .pub-btn{flex:1 1 100%}
+}
