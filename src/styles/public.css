@@ -341,6 +341,18 @@
 .pub-price-badge.is-empty{visibility:hidden}
 @media (min-width:1100px){ .pub-price-amount b{font-size:21px} .pub-price-card{gap:10px} }
 .pub-subhead{font-size:14px;font-weight:700;margin:26px 0 12px;letter-spacing:-.2px}
+.pub-sprint{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.pub-sprint-copy strong{font-size:13px;font-weight:700}
+.pub-sprint-copy p{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.85}
+.pub-sprint-price{display:flex;align-items:baseline;gap:6px}
+.pub-sprint-price b{font-size:20px;font-weight:800;color:var(--primary);letter-spacing:-.4px}
+.pub-sprint-price small{font-size:10.5px;color:var(--muted)}
+.pub-services{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pub-service{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 17px;border-top:1px solid var(--border)}
+.pub-service:first-child{border-top:0}
+.pub-service-label{font-size:12.5px;font-weight:700}
+.pub-service-detail{display:block;margin-top:3px;font-size:11px;font-weight:400;color:var(--muted)}
+.pub-service-price{font-size:12.5px;font-weight:700;color:var(--primary);text-align:left}
 .pub-identity{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .pub-identity-opt{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px 17px}
 .pub-identity-opt strong{display:block;font-size:12.5px;font-weight:700}

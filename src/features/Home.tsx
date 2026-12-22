@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
-import { addOnsLine, cadenceLabel, formatMarketPrice, identityOptions, plans, type MarketId } from './pricing'
+import { cadenceLabel, formatMarketPrice, identityOptions, plans, services, sprint, type MarketId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
@@ -289,15 +289,26 @@ export function Home() {
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>ثلاث باقات، والفرق في مَن يراجع</h2>
+            <h2>ست باقات، كل باقة تضيف على ما قبلها</h2>
             <p>كل باقة تضيف ما نفعله. السعر بالجنيه لمصر، وبالدولار لخارج مصر.</p>
+          </div>
+
+          <div className="pub-sprint">
+            <div className="pub-sprint-copy">
+              <strong>{sprint.title}</strong>
+              <p>{sprint.line}</p>
+            </div>
+            <div className="pub-sprint-price">
+              <b>{formatMarketPrice(sprint.prices[priceMarket], priceMarket)}</b>
+              <small>{cadenceLabel[sprint.prices[priceMarket].cadence ?? 'once']}</small>
+            </div>
           </div>
 
           <div className="pub-pricing">
             {plans.map(p => <div className={`pub-price-card${p.recommended ? ' is-pick' : ''}`} key={p.id}>
               <span className={`pub-price-badge${p.recommended ? '' : ' is-empty'}`} aria-hidden={!p.recommended}>{p.recommended ? '★ الموصى بها' : '\u00a0'}</span>
               <div className="pub-price-head"><strong>{p.label}</strong>{p.tag && <span>{p.tag}</span>}</div>
-              <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence]}</small></div>
+              <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence ?? 'monthly']}</small></div>
               <ul className="pub-price-list">
                 {p.features.map(f => <li key={f}><Check size={12} strokeWidth={3} /> {f}</li>)}
               </ul>
@@ -312,7 +323,18 @@ export function Home() {
               <p>{o.note}</p>
             </div>)}
           </div>
-          <p className="pub-market-note">{addOnsLine(priceMarket)}</p>
+
+          <h3 className="pub-subhead">خدمات منفصلة</h3>
+          <div className="pub-services">
+            {services.map(row => {
+              const price = row.prices[priceMarket]
+              const amount = `${formatMarketPrice(price, priceMarket)}${price.cadence ? ` ${cadenceLabel[price.cadence]}` : ''}${row.note ? ` ${row.note}` : ''}`
+              return <div className="pub-service" key={row.id}>
+                <span className="pub-service-label">{row.label}{row.detail && <span className="pub-service-detail">{row.detail}</span>}</span>
+                <span className="pub-service-price">{amount}</span>
+              </div>
+            })}
+          </div>
         </section>
 
         <section className="pub-closing">
