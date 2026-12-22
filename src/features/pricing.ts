@@ -119,3 +119,126 @@ export function formatPrice(amount: number): string {
   const body = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2)
   return `${config.currency.symbol}${body}`
 }
+
+/* ------------------------------------------------------------------ *
+ * The landing page's plans (استراتيجية التسعير).
+ *
+ * A price belongs to a market, never to a card: each plan carries one
+ * price per market, and the page reads the price for the market the
+ * visitor picked in الأسواق. Egypt is priced in EGP, every other market
+ * in USD. Change a number here and the card follows.
+ * ------------------------------------------------------------------ */
+
+export type MarketId = 'eg' | 'gulf'
+
+/** `after` prints the symbol after the number (ج.م), otherwise before ($). */
+export const marketCurrencies: Record<MarketId, { code: string; symbol: string; after: boolean }> = {
+  eg: { code: 'EGP', symbol: 'ج.م', after: true },
+  gulf: { code: 'USD', symbol: '$', after: false },
+}
+
+export type Cadence = 'once' | 'monthly' | 'monthly-ads'
+
+export type PlanPrice = {
+  amount: number
+  /** Prints «من» before the amount: a starting price, not a fixed one. */
+  from?: boolean
+  cadence: Cadence
+}
+
+export type Plan = {
+  id: string
+  label: string
+  /** The pill beside the label, when a card needs one. */
+  tag?: string
+  features: string[]
+  recommended?: boolean
+  prices: Record<MarketId, PlanPrice>
+}
+
+/**
+ * The ladder is the review axis, not post count: each step adds what سياق
+ * does for the brand, from a workspace you run yourself to review and then
+ * publishing. Volume belongs inside a bullet, never in a title.
+ */
+export const plans: Plan[] = [
+  {
+    id: 'self',
+    label: 'سياق ذاتي',
+    features: ['مساحة عمل لعلامتك ومعجمها', 'اختيار نبرة السوق وتطبيقها على كل نص', 'أنت تراجع وتعتمد وتنشر'],
+    prices: { eg: { amount: 1500, from: true, cadence: 'monthly' }, gulf: { amount: 84, cadence: 'monthly' } },
+  },
+  {
+    id: 'review',
+    label: 'سياق بمراجعة',
+    recommended: true,
+    features: ['كل اللي في الذاتي', 'مراجعة سياق لكل نص قبل الاعتماد: اللهجة والنبرة وقواعد المنع', 'جولة تعديل واحدة'],
+    prices: { eg: { amount: 3500, from: true, cadence: 'monthly' }, gulf: { amount: 180, cadence: 'monthly' } },
+  },
+  {
+    id: 'publish',
+    label: 'سياق بمراجعة ونشر',
+    features: ['كل اللي في بمراجعة', 'تقويم محتوى شهري وجدولة ونشر', 'جلستا مراجعة شهريًا'],
+    prices: { eg: { amount: 7000, from: true, cadence: 'monthly' }, gulf: { amount: 320, cadence: 'monthly' } },
+  },
+]
+
+export type IdentityOption = { id: string; title: string; note: string; prices: Record<MarketId, PlanPrice> }
+
+/** Building the brand identity: do it yourself, or have it built. */
+export const identityOptions: IdentityOption[] = [
+  {
+    id: 'diy',
+    title: 'ابنِ هويتك بنفسك',
+    note: 'تدخل مساحة العمل، تملأ ملف العلامة، وتختار معجم السوق ونبرتك.',
+    prices: { eg: { amount: 0, cadence: 'once' }, gulf: { amount: 0, cadence: 'once' } },
+  },
+  {
+    id: 'dfy',
+    title: 'نبنيها لك',
+    note: 'جلسة اكتشاف، تحليل منافسين، بناء المعجم وقواعد المنع والنبرة، وتفعيل أول قالب محتوى. مجانًا مع اشتراك ربع سنوي أو سنوي في بمراجعة أو بمراجعة ونشر.',
+    prices: { eg: { amount: 3500, from: true, cadence: 'once' }, gulf: { amount: 300, cadence: 'once' } },
+  },
+]
+
+/** Add-ons are priced for Egypt in the strategy; the document gives no USD set. */
+export const addOns: { label: string; amount: number; monthly?: boolean; note?: string }[] = [
+  { label: 'تصميمات إضافية', amount: 2000, monthly: true },
+  { label: 'باقة 4 ريلز', amount: 2500 },
+  { label: 'إدارة حملات', amount: 3000, monthly: true, note: 'أو 10–15% من ميزانية الإعلان' },
+]
+
+export const cadenceLabel: Record<Cadence, string> = {
+  once: 'مرة واحدة',
+  monthly: 'شهريًا',
+  'monthly-ads': 'شهريًا + نسبة الإعلانات',
+}
+
+/** `من 1,500 ج.م` for Egypt, `$84` for the Gulf and the rest of the world. */
+export function formatMarketPrice(price: PlanPrice, market: MarketId): string {
+  if (price.amount === 0) return 'مجانًا'
+  const currency = marketCurrencies[market]
+  const body = price.amount.toLocaleString('en-US')
+  const money = currency.after ? `${body} ${currency.symbol}` : `${currency.symbol}${body}`
+  return price.from ? `من ${money}` : money
+}
+
+/**
+ * The add-ons line. Egypt shows the figures from `addOns`; outside Egypt the
+ * strategy prices these only in EGP, so no USD figure is invented: the line
+ * says what is offered and that it is priced with the client.
+ */
+export function addOnsLine(market: MarketId): string {
+  return market === 'eg'
+    ? `إضافات: ${addOnsSentence()}`
+    : 'إضافات: تصميمات وريلز وإدارة حملات، بنعملها معاك بسعرها.'
+}
+
+/** One sentence for the add-ons line, built from `addOns` above. */
+export function addOnsSentence(): string {
+  const parts = addOns.map(a => {
+    const price = formatMarketPrice({ amount: a.amount, from: true, cadence: a.monthly ? 'monthly' : 'once' }, 'eg')
+    return `${a.label} ${price}${a.monthly ? ' شهريًا' : ''}${a.note ? ` ${a.note}` : ''}`
+  })
+  return `${parts.slice(0, -1).join('، ')}، و${parts[parts.length - 1]}`
+}

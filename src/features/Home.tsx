@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
-import { config, formatPrice, packages } from './pricing'
+import { addOnsLine, cadenceLabel, formatMarketPrice, identityOptions, plans, type MarketId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
@@ -45,6 +45,9 @@ const tone = writingProfiles[0].name.split('—').pop()!.trim()
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [marketTab, setMarketTab] = useState(0)
+  // The pricing cards follow the market picked in الأسواق: Egypt in EGP,
+  // every other market in USD. The numbers live in pricing.ts, keyed by market.
+  const priceMarket: MarketId = MARKET_SAMPLES[marketTab]?.id === 'eg' ? 'eg' : 'gulf'
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
   const [lit, setLit] = useState(false)
@@ -286,22 +289,30 @@ export function Home() {
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>الباقة عدد منشورات، والسعر يتبع العدد</h2>
-            <p>السعر يُحسب من عدد المنشورات لا من اسم الباقة. تغيير العدد أو السعر يتم في مكان واحد.</p>
+            <h2>ثلاث باقات، والفرق في مين اللي بيراجع</h2>
+            <p>كل باقة بتزوّد اللي إحنا بنعمله. السعر بالجنيه لمصر، وبالدولار لخارج مصر.</p>
           </div>
 
           <div className="pub-pricing">
-            {packages['done-for-you'].map(p => <div className="pub-price-card" key={p.label}>
-              <div className="pub-price-head"><strong>{p.label}</strong><span>{p.posts} منشورًا شهريًا</span></div>
-              <div className="pub-price-amount"><b>{formatPrice(p.price)}</b><small>شهريًا</small></div>
+            {plans.map(p => <div className={`pub-price-card${p.recommended ? ' is-pick' : ''}`} key={p.id}>
+              <span className={`pub-price-badge${p.recommended ? '' : ' is-empty'}`} aria-hidden={!p.recommended}>{p.recommended ? '★ الموصى بها' : '\u00a0'}</span>
+              <div className="pub-price-head"><strong>{p.label}</strong>{p.tag && <span>{p.tag}</span>}</div>
+              <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence]}</small></div>
               <ul className="pub-price-list">
-                <li><Check size={12} strokeWidth={3} /> نكتب نحن، وأنت تراجع وتعتمد</li>
-                <li><Check size={12} strokeWidth={3} /> معجم السوق ونبرة العلامة في كل نص</li>
-                <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
+                {p.features.map(f => <li key={f}><Check size={12} strokeWidth={3} /> {f}</li>)}
               </ul>
             </div>)}
           </div>
-          <p className="pub-market-note">الأسعار شهرية، ويُضاف رسم تأسيس لمرة واحدة {formatPrice(config.tracks['done-for-you'].setupPrice)}. لا التزام.</p>
+
+          <h3 className="pub-subhead">بناء هوية العلامة</h3>
+          <div className="pub-identity">
+            {identityOptions.map(o => <div className="pub-identity-opt" key={o.id}>
+              <strong>{o.title}</strong>
+              <span className="pub-identity-price">{formatMarketPrice(o.prices[priceMarket], priceMarket)}</span>
+              <p>{o.note}</p>
+            </div>)}
+          </div>
+          <p className="pub-market-note">{addOnsLine(priceMarket)}</p>
         </section>
 
         <section className="pub-closing">

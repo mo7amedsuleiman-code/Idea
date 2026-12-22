@@ -328,14 +328,24 @@
 .pub-price-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pub-price-head strong{font-size:13px;font-weight:700}
 .pub-price-head span{font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 8px;background:var(--surface-2)}
-.pub-price-amount{display:flex;align-items:baseline;gap:6px}
+.pub-price-amount{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .pub-price-amount b{font-size:26px;font-weight:800;color:var(--primary);letter-spacing:-.5px}
 .pub-price-amount small{font-size:10.5px;color:var(--muted)}
 .pub-price-list{display:grid;gap:7px;margin:0;padding:0}
 .pub-price-list li{display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.7;color:var(--muted)}
 .pub-price-list svg{color:var(--success);flex-shrink:0;margin-top:3px}
-@media (min-width:900px){ .pub-price-card{flex:1 1 calc(33.333% - 8px)} }
-@media (min-width:1240px){ .pub-price-card{flex:1 1 calc(20% - 10px)} }
+@media (min-width:760px){ .pub-price-card{flex:1 1 calc(50% - 8px)} }
+@media (min-width:1000px){ .pub-price-card{flex:1 1 calc(33.333% - 9px)} }
+.pub-price-card.is-pick{border-color:var(--primary);box-shadow:0 6px 18px rgba(200,16,46,.1)}
+.pub-price-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:var(--accent-tint);color:var(--primary);font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px}
+.pub-price-badge.is-empty{visibility:hidden}
+@media (min-width:1100px){ .pub-price-amount b{font-size:21px} .pub-price-card{gap:10px} }
+.pub-subhead{font-size:14px;font-weight:700;margin:26px 0 12px;letter-spacing:-.2px}
+.pub-identity{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pub-identity-opt{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px 17px}
+.pub-identity-opt strong{display:block;font-size:12.5px;font-weight:700}
+.pub-identity-price{display:block;margin-top:7px;font-size:19px;font-weight:800;color:var(--primary);letter-spacing:-.4px}
+.pub-identity-opt p{margin:7px 0 0;font-size:11.5px;line-height:1.9;color:var(--muted)}
 .pub-market-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--surface-3);background:var(--surface-2)}
 .pub-market-head strong{font-size:13px;font-weight:700}
 .pub-market-head span{font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 8px;background:var(--surface)}
