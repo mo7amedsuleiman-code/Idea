@@ -34,6 +34,7 @@ import { loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { DEFAULT_PLAN_ID, planById, usageOf, type AppPlan, type PlanUsage } from '../plan'
+import { EMPTY_PROFILE, announceProfile, type BrandLinks, type BrandProfile } from './profile'
 
 type FieldValues = Record<string, string>
 
@@ -70,6 +71,10 @@ interface BrandStore {
   plan: AppPlan
   /** What this month has used of that plan, counted from the pieces themselves. */
   usage: PlanUsage
+  /** The brand's logo and account links. */
+  profile: BrandProfile
+  setLogo: (logo: string | undefined) => void
+  saveLinks: (links: BrandLinks) => void
   setPlan: (id: string) => void
   fields: DnaField[]
   versions: DnaVersion[]
@@ -133,6 +138,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
+  const [profile, setProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
   const [notice, setNotice] = useState('')
 
   const notify = (message: string) => {
@@ -148,6 +154,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const applyShape = useCallback((next: StoredShape, savedAt: string | null) => {
     hydrating.current = true
     setPlanId(next.planId ?? DEFAULT_PLAN_ID)
+    setProfile(next.profile ?? EMPTY_PROFILE)
     setFields(next.fields)
     setBaseline(next.baseline)
     setVersions(next.versions)
@@ -179,11 +186,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, profile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
-  }, [planId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, profile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   useEffect(() => { hydrating.current = false })
+
+  // The header is outside this provider. Tell it once the profile has been
+  // written to storage, which the effect above does first.
+  useEffect(() => { announceProfile() }, [profile])
 
   const setField = (id: string, value: string) =>
     setFields(current =>
@@ -397,6 +408,19 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const plan = planById(planId)
   const usage = usageOf(pieces, plan)
 
+  // The logo and the links are workspace state like anything else: they save
+  // with the document and sync to the server. The header lives outside this
+  // provider, so it is told when they change.
+  const setLogo = (logo: string | undefined) => {
+    setProfile(current => ({ ...current, logo }))
+    notify(logo ? 'تم حفظ صورة العلامة.' : 'حُذفت صورة العلامة.')
+  }
+
+  const saveLinks = (links: BrandLinks) => {
+    setProfile(current => ({ ...current, links }))
+    notify('تم حفظ لينكات حسابات العلامة.')
+  }
+
   const changePlan = (id: string) => {
     const next = planById(id)
     setPlanId(next.id)
@@ -496,6 +520,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const value: BrandStore = {
     brandName: brand.name,
     plan, usage, setPlan: changePlan,
+    profile, setLogo, saveLinks,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, approve, revertTo, saveProfile, approveProfile,

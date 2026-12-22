@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../../lib/session'
+import { readStoredProfile } from '../../features/brand/profile'
 import { Bell, ChevronDown, CircleHelp, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
@@ -16,10 +17,14 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const accountWorkspace=signedIn?(workspaces[0]?.name||'مساحة العمل'):null
   const initial=(signedIn?(user?.name?.trim()||user?.email||'م'):'م').trim().charAt(0)
   const workspaceName=accountWorkspace??'مساحتي'
+  // The brand's own logo, when the workspace has one. The header sits outside
+  // the data provider, so it reads the saved profile and listens for changes.
+  const [logo,setLogo]=useState<string|undefined>(()=>readStoredProfile().logo)
+  useEffect(()=>{const sync=()=>setLogo(readStoredProfile().logo);window.addEventListener('siyaq:profile',sync);return()=>window.removeEventListener('siyaq:profile',sync)},[])
   return <header className="topbar">
     <div className="topbar-start">
       <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
-      <div className="context-wrap"><span className="context-button is-static"><span className="context-icon"><Building2 size={16}/></span><span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span></div>
+      <div className="context-wrap"><span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span></div>
     </div>
     <div className="topbar-end">
       <button className="icon-button" onClick={()=>setSearchOpen(!searchOpen)} aria-label="بحث"><Search size={19}/></button>

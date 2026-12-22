@@ -7,6 +7,7 @@ import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
 import { formatWhen } from '../data/content'
 import { useBrandData } from './brand/store'
+import { BrandProfileCard } from './brand/ProfileCard'
 
 const count = (n: number) => (n === 0 ? '—' : arabicDigits(n))
 
@@ -67,6 +68,8 @@ export function Dashboard() {
       </div>
       <Link className="button button-primary" to="/content-studio"><Plus size={17} /> إنشاء محتوى جديد</Link>
     </div>
+
+    <BrandProfileCard />
 
     <div className="stats-grid">
       <StatCard label="إجمالي المحتوى" value={count(pieces.length)} change={approved ? `${arabicDigits(approved)} معتمد` : 'لا شيء معتمد بعد'} icon={FileText} />

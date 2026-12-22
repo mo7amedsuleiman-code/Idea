@@ -1,0 +1,134 @@
+// The brand's profile on the dashboard: its logo and the three account links.
+//
+// An empty profile says so and offers the action; it never shows a field that
+// does nothing. The logo is downscaled here, in the browser, before it is
+// stored — the workspace document that syncs to the server has a hard cap.
+
+import { useRef, useState } from 'react'
+import { Facebook, Instagram, Linkedin, Image as ImageIcon, Trash2, Upload } from 'lucide-react'
+import { useBrandData } from './store'
+import { LOGO_MAX_PX, SOCIALS, compressLogo, normalizeLink, type BrandLinkId, type BrandLinks } from './profile'
+
+const ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin }
+
+const EMPTY_DRAFT: Record<BrandLinkId, string> = { facebook: '', instagram: '', linkedin: '' }
+
+export function BrandProfileCard() {
+  const store = useBrandData()
+  const { profile } = store
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<Record<BrandLinkId, string>>(EMPTY_DRAFT)
+  const [errors, setErrors] = useState<Partial<Record<BrandLinkId, string>>>({})
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const openEditor = () => {
+    setDraft({
+      facebook: profile.links.facebook ?? '',
+      instagram: profile.links.instagram ?? '',
+      linkedin: profile.links.linkedin ?? '',
+    })
+    setErrors({})
+    setNote('')
+    setEditing(true)
+  }
+
+  const pick = async (file?: File | null) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setNote('الملف ده مش صورة. اختر صورة PNG أو JPG أو SVG.')
+      return
+    }
+    setNote('')
+    setBusy(true)
+    try {
+      const logo = await compressLogo(file)
+      store.setLogo(logo)
+    } catch {
+      setNote('الصورة دي مش مقروءة. جرّب صورة تانية.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const save = () => {
+    const next: BrandLinks = {}
+    const found: Partial<Record<BrandLinkId, string>> = {}
+    for (const social of SOCIALS) {
+      const raw = draft[social.id].trim()
+      if (!raw) continue
+      const url = normalizeLink(raw)
+      if (!url) { found[social.id] = 'اكتب لينك صحيح، مثل ' + social.placeholder; continue }
+      next[social.id] = url
+    }
+    setErrors(found)
+    if (Object.keys(found).length) return
+    store.saveLinks(next)
+    setEditing(false)
+  }
+
+  const linked = SOCIALS.filter(social => profile.links[social.id])
+
+  return <section className="panel profile-card">
+    <div className="profile-top">
+      {profile.logo
+        ? <img className="profile-logo" src={profile.logo} alt={`شعار ${store.brandName}`} />
+        : <span className="profile-logo is-empty" aria-hidden="true"><ImageIcon size={20} /></span>}
+      <div className="profile-id">
+        <strong>{store.brandName}</strong>
+        <small>بروفايل العلامة</small>
+      </div>
+      {!editing && linked.length > 0 && <div className="profile-links">
+        {linked.map(social => {
+          const Icon = ICONS[social.id]
+          return <a key={social.id} className="profile-link" href={profile.links[social.id]} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}>
+            <Icon size={16} />
+          </a>
+        })}
+      </div>}
+      <button className="button button-outline button-small" onClick={() => (editing ? setEditing(false) : openEditor())}>
+        {editing ? 'إغلاق' : 'تعديل البروفايل'}
+      </button>
+    </div>
+
+    {!editing && (!profile.logo || linked.length === 0) && <div className="profile-view">
+      {linked.length === 0 && <p className="muted-note">لم تُضف لينكات حسابات بعد.</p>}
+      {!profile.logo && <p className="muted-note">لم تُضف صورة للعلامة بعد — تُضاف من «تعديل البروفايل» وتظهر هنا وفي أعلى المساحة.</p>}
+    </div>}
+
+    {editing && <div className="profile-edit">
+      <div className="profile-edit-logo">
+        <button className="button button-outline button-small" onClick={() => fileRef.current?.click()} disabled={busy}>
+          <Upload size={14} />{busy ? 'جارٍ تصغير الصورة…' : profile.logo ? 'تغيير الصورة' : 'اختيار صورة'}
+        </button>
+        {profile.logo && <button className="button button-outline button-small" onClick={() => store.setLogo(undefined)}>
+          <Trash2 size={14} />حذف الصورة
+        </button>}
+        <span className="muted-note">تُصغَّر الصورة تلقائيًا إلى {LOGO_MAX_PX} بكسل قبل الحفظ.</span>
+        <input ref={fileRef} className="profile-file" type="file" accept="image/*" onChange={event => { pick(event.target.files?.[0]); event.target.value = '' }} />
+      </div>
+
+      <div className="profile-fields">
+        {SOCIALS.map(social => <label className="field" key={social.id}>
+          <span>{social.label}</span>
+          <input
+            dir="ltr"
+            value={draft[social.id]}
+            placeholder={social.placeholder}
+            aria-label={social.label}
+            onChange={event => setDraft(current => ({ ...current, [social.id]: event.target.value }))}
+          />
+          {errors[social.id] && <small className="profile-error">{errors[social.id]}</small>}
+        </label>)}
+      </div>
+
+      {note && <p className="profile-error">{note}</p>}
+
+      <div className="profile-actions">
+        <button className="button button-primary button-small" onClick={save}>حفظ اللينكات</button>
+        <button className="button button-outline button-small" onClick={() => setEditing(false)}>إلغاء</button>
+      </div>
+    </div>}
+  </section>
+}

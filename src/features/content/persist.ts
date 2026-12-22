@@ -26,9 +26,10 @@ import {
 } from '../../data/brand'
 import type { ContentPiece } from '../../data/content'
 import { DEFAULT_PLAN_ID } from '../plan'
+import { EMPTY_PROFILE, type BrandProfile } from '../brand/profile'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 5
+export const STORE_VERSION = 6
 
 // A copy of whatever the browser held before it was moved into an account.
 // Written once, never read by the app, so a move can always be undone by hand.
@@ -37,6 +38,8 @@ export const IMPORT_BACKUP_KEY = 'siyaq.workspace.pre-account'
 export interface StoredShape {
   /** The plan this workspace works under; its id names an entry in ../plan. */
   planId: string
+  /** The brand's own logo and account links. */
+  profile: BrandProfile
   fields: DnaField[]
   baseline: Record<string, string>
   versions: DnaVersion[]
@@ -56,6 +59,12 @@ export interface StoredShape {
 // `phrases` and `avoid`. Anything the user edited is kept; only the new fields
 // are filled, from the seed where it has them.
 const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  // 5 -> 6: a workspace carries the brand's profile. A workspace from before it
+  // starts empty, and the screens show the empty state until it is filled.
+  5: (data) => ({
+    ...data,
+    profile: data.profile && typeof data.profile === 'object' ? data.profile : { ...EMPTY_PROFILE, links: {} },
+  }),
   // 4 -> 5: a workspace carries the plan it works under. Anything stored before
   // plans existed starts on the catalogue's entry plan.
   4: (data) => ({ ...data, planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID }),
@@ -129,6 +138,9 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     : valuesOf(fields)
   return {
     planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID,
+    profile: data.profile && typeof data.profile === 'object'
+      ? { logo: (data.profile as BrandProfile).logo, links: (data.profile as BrandProfile).links ?? {} }
+      : { ...EMPTY_PROFILE, links: {} },
     fields,
     baseline,
     versions: byId(seedVersions, data.versions),
