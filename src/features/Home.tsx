@@ -385,7 +385,7 @@ export function Home() {
                   </li>
                 })}
               </ul>
-              {p.cta && <button type="button" className="pub-price-cta">{p.cta}</button>}
+              {p.cta && <Link className="pub-price-cta" to="/auth?tab=signup">{p.cta}</Link>}
             </div>)}
           </div>
 
@@ -415,7 +415,7 @@ export function Home() {
 
         <section className="pub-closing">
           <h2>افتح مساحة عمل لعلامتك</h2>
-          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. تبدأ بمساحة على هذا الجهاز بلا حساب، وحين تُنشئ حسابًا تُحفظ المساحة على سيرفر سياق وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها؛ ولا يُنشر نص قبل اعتمادك.</p>
+          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. حساب واحد باسم علامتك، فتُحفظ مساحة العمل على سيرفر سياق وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها؛ ولا يُنشر نص قبل اعتمادك.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>

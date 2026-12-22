@@ -8,8 +8,8 @@
 // moment on a phone, so the button says what it is doing while it happens.
 
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-react'
 import { BrandMark } from '../../components/BrandMark'
 import { ApiError, apiCall, toApiError } from '../../lib/api'
 import { hasWebCrypto, normalizeEmail } from '../../lib/secret'
@@ -31,7 +31,7 @@ function safeReturn(value: string | null): string {
 }
 
 export function AuthPage() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { signedIn, signIn, signUp } = useSession()
   const returnTo = safeReturn(params.get('returnTo'))
@@ -69,10 +69,15 @@ export function AuthPage() {
     if (signedIn && !codes) navigate(returnTo, { replace: true })
   }, [signedIn, codes, returnTo, navigate])
 
+  // The tab lives in the URL too, so a refresh or a shared link keeps the tab
+  // the person was on, and the back button steps between the two.
   const switchMode = (next: Mode) => {
     setMode(next)
     setError(null)
     setField(null)
+    const q = new URLSearchParams(params)
+    q.set('tab', next)
+    setParams(q, { replace: true })
   }
 
   const fail = (code: string, message: string, where?: string) => {
@@ -119,12 +124,13 @@ export function AuthPage() {
 
   return <div className="pub-page pub-auth">
     <div className="pub-form-side">
-      <div className="pub-mobile-brand">
+      <Link className="pub-mobile-brand" to="/" aria-label="سياق — الصفحة الرئيسية">
         <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
         <span className="pub-brand-copy"><strong>سياق</strong></span>
-      </div>
+      </Link>
 
       <div className="pub-card">
+        <Link className="pub-auth-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
         {codes
           ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(returnTo, { replace: true })} />
           : <>
@@ -246,10 +252,10 @@ export function AuthPage() {
     </div>
 
     <aside className="pub-aside">
-      <div className="pub-aside-brand">
+      <Link className="pub-aside-brand" to="/" aria-label="سياق — الصفحة الرئيسية">
         <span className="pub-logo"><BrandMark size={34} stroke={2.4} arm={8} /></span>
         <span className="pub-brand-copy"><strong>سياق</strong><small>منصة كتابة العلامة</small></span>
-      </div>
+      </Link>
 
       <div className="pub-aside-main">
         <h2>علامتك في مساحة واحدة،<br />تُفتح من أي جهاز</h2>
