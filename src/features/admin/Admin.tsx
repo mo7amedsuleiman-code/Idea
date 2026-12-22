@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
+import { SectionTitle } from '../../components/ui/SectionTitle'
+import { ApiError, apiCall, messageFor } from '../../lib/api'
+import { useSession } from '../../lib/session'
+import { formatWhen } from '../../data/content'
+import { APP_PLANS, planById } from '../plan'
+
+// One page, for the platform owner only: every account, its workspace, its
+// plan, its state. The worker decides who may open it (a session whose email is
+// ADMIN_EMAIL); this screen just shows what the worker answered, and it never
+// asks for a workspace document, so no customer content passes through here.
+
+interface AdminAccount {
+  workspaceId: string
+  workspaceName: string
+  plan: string | null
+  accountKind: string
+  createdAt: string
+  updatedAt: string
+  userId: string | null
+  email: string | null
+  ownerName: string | null
+  disabled: boolean
+  userCreatedAt: string | null
+}
+
+const kindLabel = (kind: string) => (kind === 'managed' ? 'مُدار' : 'مستقل')
+
+const asApiError = (err: unknown) => (err instanceof ApiError ? err : null)
+
+export function Admin() {
+  const { token } = useSession()
+  const [accounts, setAccounts] = useState<AdminAccount[]>([])
+  const [loading, setLoading] = useState(true)
+  const [forbidden, setForbidden] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busyId, setBusyId] = useState('')
+
+  const load = useCallback(async () => {
+    if (!token) return
+    setLoading(true)
+    setError('')
+    try {
+      const res = await apiCall<{ accounts?: AdminAccount[] }>('/api/admin/accounts', {}, { token })
+      setAccounts(Array.isArray(res.accounts) ? res.accounts : [])
+      setForbidden(false)
+    } catch (err) {
+      const api = asApiError(err)
+      if (api && (api.status === 403 || api.code === 'not_admin')) {
+        setForbidden(true)
+        setAccounts([])
+      } else {
+        setError(api ? api.message : messageFor('unknown'))
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { void load() }, [load])
+
+  const changePlan = async (account: AdminAccount, plan: string) => {
+    if (!token || !plan || plan === account.plan) return
+    setBusyId(account.workspaceId)
+    setError('')
+    setNotice('')
+    try {
+      await apiCall('/api/admin/plan', { workspaceId: account.workspaceId, plan }, { token })
+      setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId ? { ...a, plan } : a)))
+      setNotice(`باقة «${account.workspaceName}» بقت ${planById(plan).label}.`)
+    } catch (err) {
+      const api = asApiError(err)
+      setError(api ? api.message : messageFor('unknown'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const toggleStatus = async (account: AdminAccount) => {
+    if (!token || !account.userId) return
+    const disabled = !account.disabled
+    setBusyId(account.workspaceId)
+    setError('')
+    setNotice('')
+    try {
+      await apiCall('/api/admin/status', { userId: account.userId, disabled }, { token })
+      setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId ? { ...a, disabled } : a)))
+      setNotice(disabled ? `تم إيقاف «${account.workspaceName}».` : `تم تفعيل «${account.workspaceName}».`)
+    } catch (err) {
+      const api = asApiError(err)
+      setError(api ? api.message : messageFor('unknown'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  if (forbidden) {
+    return <div className="content-page">
+      <section className="panel">
+        <div className="empty-piece">
+          <ShieldCheck size={22} />
+          <strong>الصفحة دي لصاحب المنصة بس</strong>
+          <span>الحساب اللي داخل مش مصرّح له يشوف الحسابات.</span>
+        </div>
+      </section>
+    </div>
+  }
+
+  const active = accounts.filter(a => !a.disabled).length
+
+  return <div className="content-page">
+    <div className="welcome-row">
+      <div>
+        <div className="eyebrow"><ShieldCheck size={14} /> إدارة المنصة</div>
+        <h1>الحسابات والباقات</h1>
+        <p>كل حساب، ومساحته، وباقته، وحالته. المحتوى نفسه مش هنا: الوصول ليه بييجي من طلب تعديل صاحبه.</p>
+      </div>
+      <button className="button button-outline" disabled={loading} onClick={() => void load()}>
+        <RefreshCw size={15} /> {loading ? 'بيحدّث…' : 'تحديث'}
+      </button>
+    </div>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="الحسابات"
+        subtitle={loading ? 'بيقرأ من السيرفر…' : `${accounts.length} حساب · ${active} نشط`}
+        action={<span className="muted-note"><Users size={14} /> {accounts.length}</span>}
+      />
+      {error && <div className="inline-warn">{error}</div>}
+      {notice && <div className="inline-success">{notice}</div>}
+
+      {!loading && accounts.length === 0 && !error
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش حسابات لسه.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead>
+              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>النوع</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
+            </thead>
+            <tbody>
+              {accounts.map(account => {
+                const known = APP_PLANS.some(p => p.id === account.plan)
+                const busy = busyId === account.workspaceId
+                return <tr key={account.workspaceId}>
+                  <td>
+                    <div className="table-name">
+                      <span className="table-file-icon"><Users size={16} /></span>
+                      <strong>{account.email || account.ownerName || '—'}</strong>
+                    </div>
+                  </td>
+                  <td>{account.workspaceName}</td>
+                  <td>
+                    <select
+                      value={account.plan || ''}
+                      disabled={busy}
+                      onChange={e => void changePlan(account, e.target.value)}
+                      style={{ maxWidth: '170px' }}
+                    >
+                      {!known && account.plan && <option value={account.plan}>{account.plan}</option>}
+                      {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    </select>
+                  </td>
+                  <td>{kindLabel(account.accountKind)}</td>
+                  <td><Badge tone={account.disabled ? 'warning' : 'success'}>{account.disabled ? 'متوقف' : 'نشط'}</Badge></td>
+                  <td>{account.createdAt ? formatWhen(account.createdAt) : '—'}</td>
+                  <td>
+                    <button
+                      className="button button-outline button-small"
+                      disabled={busy}
+                      onClick={() => void toggleStatus(account)}
+                    >
+                      {account.disabled ? 'تفعيل' : 'إيقاف'}
+                    </button>
+                  </td>
+                </tr>
+              })}
+            </tbody>
+          </table>
+        </div>}
+    </section>
+  </div>
+}

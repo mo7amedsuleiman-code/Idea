@@ -18,7 +18,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { ApiError, apiCall } from './api'
 import { deriveSecret, normalizeEmail } from './secret'
 
-export interface Account { id: string; email: string; name: string }
+export interface Account { id: string; email: string; name: string; admin?: boolean }
 export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null }
 interface StoredSession { token: string; user: Account; workspaces: WorkspaceRef[] }
 
