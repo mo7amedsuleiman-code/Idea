@@ -153,7 +153,7 @@ export type PlanPrice = {
  * reels). Every card renders the whole list in this order, so a visitor can
  * scan down one column and compare without re-reading each card's wording.
  */
-export type FeatureValue = boolean | number
+export type FeatureValue = boolean | number | string
 
 export type MasterFeature = {
   id: string
@@ -163,34 +163,53 @@ export type MasterFeature = {
 }
 
 /**
- * The union of every feature the six packages offer, in scan order: volume
- * first, then the brand and review work, then operations, then management and
- * reporting, then the human touch. Labels stay short so each row holds one
- * line on a phone. Nothing is collapsed behind «والمزيد»: the whole list is
- * visible on every card.
+ * The union of every feature both catalogues offer, in scan order: scope and
+ * volume first, then the brand and review work, then operations, then
+ * management and reporting, then the human touch. Labels stay short so each
+ * row holds one line on a phone. Nothing is collapsed behind «والمزيد».
+ *
+ * A row's value on a card is `true` (included), `false` (not), a number (a
+ * count) or a short string where the answer is not a number («بلا حد», «5+»).
  */
 export const masterFeatures: MasterFeature[] = [
+  { id: 'brands', label: 'عدد العلامات التجارية', group: 'الحجم' },
   { id: 'posts', label: 'منشورات شهريًا', group: 'الحجم' },
   { id: 'designs', label: 'تصميمات شهريًا', group: 'الحجم' },
-  { id: 'reels', label: '\u2068Video Editing & Reels\u2069 شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
+  { id: 'reels', label: '\u2068Reels\u2069 مونتاج شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
   { id: 'lexicon', label: 'معجم علامتك ونبرتها على كل نص', group: 'العلامة والمراجعة' },
   { id: 'tone', label: 'اختيار نبرة السوق', group: 'العلامة والمراجعة' },
   { id: 'review', label: 'مراجعة سياق لكل نص قبل الاعتماد', group: 'العلامة والمراجعة' },
   { id: 'edit', label: 'جولة تعديل واحدة على كل نص', group: 'العلامة والمراجعة' },
   { id: 'designSystem', label: 'تصميم متسق مع هوية العلامة', group: 'العلامة والمراجعة' },
+  { id: 'provenance', label: 'حفظ أصل كل تعديل', group: 'العلامة والمراجعة' },
   { id: 'calendar', label: 'تقويم محتوى شهري', group: 'التشغيل' },
   { id: 'publish', label: 'جدولة ونشر على حساباتك', group: 'التشغيل' },
   { id: 'approve', label: 'أنت تعتمد كل نص قبل النشر', group: 'التشغيل' },
   { id: 'ads', label: 'إدارة الحملات', group: 'الإدارة والتقارير' },
   { id: 'report', label: 'تقرير أداء شهري', group: 'الإدارة والتقارير' },
+  { id: 'priority', label: 'أولوية في الدعم و \u2068API Access\u2069', group: 'الإدارة والتقارير' },
   { id: 'sessions', label: 'جلستا مراجعة شهريًا', group: 'التواصل' },
+]
+
+/** The two catalogues the pricing section shows as tabs. */
+export type PlanTabId = 'platform' | 'managed'
+
+export const planTabs: { id: PlanTabId; label: string }[] = [
+  { id: 'platform', label: 'المنصة فقط' },
+  { id: 'managed', label: 'المنصة + تنفيذ كامل' },
 ]
 
 export type Plan = {
   id: string
   label: string
+  /** The English name from the strategy, kept for the code, not printed. */
+  latin?: string
+  /** One line under the label: who the plan is for. */
+  blurb?: string
   /** The pill beside the label, when a card needs one. */
   tag?: string
+  /** The card's button, when the card has one. */
+  cta?: string
   /** One value per master-list row, keyed by `MasterFeature.id`. */
   features: Record<string, FeatureValue>
   recommended?: boolean
@@ -198,91 +217,121 @@ export type Plan = {
 }
 
 /**
- * The ladder. Each card lists its own full feature set rather than pointing at
- * the card before it: the bullets are what sells, and a customer comparing two
- * cards should not have to walk up the ladder to know what each one includes.
+ * Every figure on the pricing page lives in these two arrays: both currencies,
+ * both tabs. Change a number here and the card, the tab and the switch follow.
+ * `eg` is EGP, `gulf` is USD.
+ *
+ * The three platform plans are the self-serve catalogue; the four managed ones
+ * are the team catalogue. باقة النمو at 3,500 appears on both sides because it
+ * buys two different things: a platform for a growing brand, or the entry rung
+ * of the managed ladder.
  */
-/**
- * The ladder. Each card renders the full master list above with its own marks,
- * so the cards are comparable line by line: a check where the package includes
- * the row, a cross where it does not, and the number where the row is a count.
- * Higher packages carry everything the lower ones do.
- */
-export const plans: Plan[] = [
-  {
-    id: 'start',
-    label: 'باقة البداية',
-    features: {
-      posts: 12, designs: false, reels: false,
-      lexicon: true, tone: true, review: false, edit: false, designSystem: false,
-      calendar: false, publish: false, approve: true,
-      ads: false, report: false,
-      sessions: false,
+export const plansByTab: Record<PlanTabId, Plan[]> = {
+  platform: [
+    {
+      id: 'p-start',
+      label: 'باقة البداية',
+      latin: 'Starter',
+      blurb: 'للبراند الناشئ لبناء هويته والكتابة بانتظام',
+      cta: 'ابدأ بباقة البداية',
+      features: {
+        brands: 1, posts: 12, designs: false, reels: false,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: false, provenance: false,
+        calendar: false, publish: false, approve: true,
+        ads: false, report: false, priority: false,
+        sessions: false,
+      },
+      prices: { eg: { amount: 1500, from: true, cadence: 'monthly' }, gulf: { amount: 49, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 1500, from: true, cadence: 'monthly' }, gulf: { amount: 84, cadence: 'monthly' } },
-  },
-  {
-    id: 'growth',
-    label: 'باقة النمو',
-    recommended: true,
-    features: {
-      posts: 12, designs: false, reels: false,
-      lexicon: true, tone: true, review: true, edit: true, designSystem: false,
-      calendar: false, publish: false, approve: true,
-      ads: false, report: false,
-      sessions: false,
+    {
+      id: 'p-growth',
+      label: 'باقة النمو',
+      latin: 'Growth',
+      blurb: 'للفرق والبراندات التي تنشر محتوى بيعيًا مستمرًا',
+      cta: 'اشترك في باقة النمو',
+      recommended: true,
+      features: {
+        brands: 2, posts: 20, designs: false, reels: false,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: false, provenance: true,
+        calendar: true, publish: false, approve: true,
+        ads: false, report: false, priority: false,
+        sessions: true,
+      },
+      prices: { eg: { amount: 3500, from: true, cadence: 'monthly' }, gulf: { amount: 99, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 3500, from: true, cadence: 'monthly' }, gulf: { amount: 180, cadence: 'monthly' } },
-  },
-  {
-    id: 'pro',
-    label: 'باقة الاحتراف',
-    features: {
-      posts: 20, designs: false, reels: false,
-      lexicon: true, tone: true, review: true, edit: true, designSystem: false,
-      calendar: true, publish: true, approve: true,
-      ads: false, report: false,
-      sessions: true,
+    {
+      id: 'p-scale',
+      label: 'باقة الأعمال',
+      latin: 'Scale',
+      blurb: 'للشركات والوكالات التي تدير أكثر من علامة',
+      cta: 'تواصل معنا للانطلاق',
+      features: {
+        brands: '5+', posts: '30+', designs: false, reels: false,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: false, provenance: true,
+        calendar: true, publish: true, approve: true,
+        ads: false, report: true, priority: true,
+        sessions: true,
+      },
+      prices: { eg: { amount: 7000, from: true, cadence: 'monthly' }, gulf: { amount: 199, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 7000, from: true, cadence: 'monthly' }, gulf: { amount: 320, cadence: 'monthly' } },
-  },
-  {
-    id: 'design',
-    label: 'باقة التصميم',
-    features: {
-      posts: 20, designs: 12, reels: false,
-      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
-      calendar: true, publish: true, approve: true,
-      ads: false, report: false,
-      sessions: true,
+  ],
+  managed: [
+    {
+      id: 'm-pro',
+      label: 'باقة الاحتراف',
+      features: {
+        brands: true, posts: 20, designs: false, reels: false,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: false, provenance: true,
+        calendar: true, publish: true, approve: true,
+        ads: false, report: false, priority: false,
+        sessions: true,
+      },
+      prices: { eg: { amount: 7000, from: true, cadence: 'monthly' }, gulf: { amount: 320, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 9500, from: true, cadence: 'monthly' }, gulf: { amount: 450, cadence: 'monthly' } },
-  },
-  {
-    id: 'production',
-    label: 'باقة الإنتاج',
-    features: {
-      posts: 20, designs: 12, reels: 4,
-      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
-      calendar: true, publish: true, approve: true,
-      ads: false, report: false,
-      sessions: true,
+    {
+      id: 'm-design',
+      label: 'باقة التصميم',
+      features: {
+        brands: true, posts: 20, designs: 12, reels: false,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
+        calendar: true, publish: true, approve: true,
+        ads: false, report: false, priority: false,
+        sessions: true,
+      },
+      prices: { eg: { amount: 9500, from: true, cadence: 'monthly' }, gulf: { amount: 450, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 12000, from: true, cadence: 'monthly' }, gulf: { amount: 580, cadence: 'monthly' } },
-  },
-  {
-    id: 'performance',
-    label: 'باقة الأداء',
-    features: {
-      posts: 20, designs: 12, reels: 4,
-      lexicon: true, tone: true, review: true, edit: true, designSystem: true,
-      calendar: true, publish: true, approve: true,
-      ads: true, report: true,
-      sessions: true,
+    {
+      id: 'm-production',
+      label: 'باقة الإنتاج',
+      features: {
+        brands: true, posts: 20, designs: 12, reels: 4,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
+        calendar: true, publish: true, approve: true,
+        ads: false, report: false, priority: false,
+        sessions: true,
+      },
+      prices: { eg: { amount: 12000, from: true, cadence: 'monthly' }, gulf: { amount: 580, cadence: 'monthly' } },
     },
-    prices: { eg: { amount: 15000, from: true, cadence: 'monthly' }, gulf: { amount: 750, cadence: 'monthly' } },
-  },
-]
+    {
+      id: 'm-performance',
+      label: 'باقة الأداء',
+      features: {
+        brands: true, posts: 20, designs: 12, reels: 4,
+        lexicon: true, tone: true, review: true, edit: true, designSystem: true, provenance: true,
+        calendar: true, publish: true, approve: true,
+        ads: true, report: true, priority: false,
+        sessions: true,
+      },
+      prices: { eg: { amount: 15000, from: true, cadence: 'monthly' }, gulf: { amount: 750, cadence: 'monthly' } },
+    },
+  ],
+}
+
+/** The section's own copy, so a rewrite is one edit. */
+export const pricingHead = {
+  headline: 'خطط مرنة تبدأ معك من أول مسودة، وتكبر مع فريقك',
+  sub: 'ابنِ هوية علامتك مرة واحدة، واكتب بلهجة سوقك دون التزام طويل. يمكنك استخدام المنصة بنفسك أو إضافة فريقنا للتنفيذ.',
+}
 
 export type IdentityOption = { id: string; title: string; note: string; prices: Record<MarketId, PlanPrice> }
 

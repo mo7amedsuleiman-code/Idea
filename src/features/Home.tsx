@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
 import { markets, toneRules, writingProfiles } from '../data/brand'
-import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, plans, services, sprint, type MarketId } from './pricing'
+import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, planTabs, plansByTab, pricingHead, services, sprint, type MarketId, type PlanTabId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
@@ -71,6 +71,7 @@ export function Home() {
   // from the markets selector, which drives the dialect samples only. The
   // numbers live in pricing.ts, keyed by market.
   const [priceTab, setPriceTab] = useState(0)
+  const [planTab, setPlanTab] = useState<PlanTabId>('platform')
   const priceMarket: MarketId = priceTab === 0 ? 'eg' : 'gulf'
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
   const [n, setN] = useState<[number, number, number]>([0, 0, 0])
@@ -191,7 +192,7 @@ export function Home() {
       <div className="pub-trust-strip">
         <ul className="pub-wrap">
           <li><Check size={12} strokeWidth={3} /> علامتك ومعجمها في مساحة واحدة</li>
-          <li><Check size={12} strokeWidth={3} /> مسوداتك في متصفحك</li>
+          <li><Check size={12} strokeWidth={3} /> مساحة العمل محلية في متصفحك</li>
           <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
         </ul>
       </div>
@@ -226,11 +227,11 @@ export function Home() {
             </div>
             <div className="pub-identity-bar">
               <span>قاعدة واحدة تُغيّر كل نص</span>
-              <p>{toneRule.text}، ويظهر مصدر كل تغيير.</p>
+              <p>{toneRule.text.replace(/\.\s*$/, '')}، ويظهر مصدر كل تغيير.</p>
             </div>
             <div className="pub-identity-bar">
               <span>السوق جزء من الهوية</span>
-              <p>السوق الذي تخاطب علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة.</p>
+              <p>السوق الذي تخاطبه علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة.</p>
             </div>
             <div className="pub-identity-bar">
               <span>كل نص يحمل أصله</span>
@@ -310,13 +311,48 @@ export function Home() {
           <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
         </section>
 
+        <section className="pub-section pub-prov" id="provenance">
+          <div className="pub-section-head">
+            <span className="pub-eyebrow"><Sparkles size={13} /> الأصل</span>
+            <h2>قاعدة واحدة، ونصّ جديد</h2>
+          </div>
+          <div className="pub-prov-card">
+            <div className="pub-prov-line is-before">
+              <span className="pub-prov-tag">قبل</span>
+              <p><del>عزيزي العميل،</del> النسخة الجديدة أسهل في الاستخدام.</p>
+            </div>
+            <div className="pub-prov-line is-after">
+              <span className="pub-prov-tag">بعد</span>
+              <p>النسخة الجديدة أسهل في الاستخدام.</p>
+            </div>
+            <div className="pub-prov-chips">
+              <span>القاعدة: {toneRule.text}</span>
+              <span>المصدر: معجم العلامة</span>
+              <span>السوق: مصري</span>
+            </div>
+          </div>
+        </section>
+
         <section className="pub-section" id="pricing">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>من أول منشور حتى إدارة الحملات</h2>
+            <h2>{pricingHead.headline}</h2>
+            <p>{pricingHead.sub}</p>
           </div>
 
-          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة الأسعار" />
+          <div className="pub-plan-controls">
+            <div className="pub-plan-tabs" role="tablist" aria-label="الباقات">
+              {planTabs.map(t => <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={planTab === t.id}
+                className={planTab === t.id ? 'pub-plan-tab is-active' : 'pub-plan-tab'}
+                onClick={() => setPlanTab(t.id)}
+              >{t.label}</button>)}
+            </div>
+            <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة الأسعار" small />
+          </div>
 
           <div className="pub-sprint">
             <div className="pub-sprint-copy">
@@ -330,24 +366,26 @@ export function Home() {
           </div>
 
           <div className="pub-pricing">
-            {plans.map(p => <div className={`pub-price-card${p.recommended ? ' is-pick' : ''}`} key={p.id}>
-              <span className={`pub-price-badge${p.recommended ? '' : ' is-empty'}`} aria-hidden={!p.recommended}>{p.recommended ? '★ الموصى بها' : '\u00a0'}</span>
+            {plansByTab[planTab].map(p => <div className={`pub-price-card${p.recommended ? ' is-pick' : ''}`} key={p.id}>
+              <span className={`pub-price-badge${p.recommended ? '' : ' is-empty'}`} aria-hidden={!p.recommended}>{p.recommended ? '★ ' + (planTab === 'platform' ? 'الأكثر طلبًا' : 'الموصى بها') : '\u00a0'}</span>
               <div className="pub-price-head"><strong>{p.label}</strong>{p.tag && <span>{p.tag}</span>}</div>
               <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence ?? 'monthly']}</small></div>
+              {p.blurb && <p className="pub-price-blurb">{p.blurb}</p>}
               <ul className="pub-price-list">
                 {masterFeatures.map(f => {
                   const value = p.features[f.id]
                   const off = value === false
                   return <li key={f.id} className={off ? 'is-off' : undefined}>
                     <span className="pub-feat-mark">
-                      {typeof value === 'number'
-                        ? <b>{value}</b>
+                      {typeof value === 'number' || typeof value === 'string'
+                        ? <b className={typeof value === 'string' ? 'is-text' : undefined}>{value}</b>
                         : off ? <X size={12} strokeWidth={3} aria-hidden /> : <Check size={12} strokeWidth={3} aria-hidden />}
                     </span>
                     <span className="pub-feat-label">{f.label}</span>
                   </li>
                 })}
               </ul>
+              {p.cta && <button type="button" className="pub-price-cta">{p.cta}</button>}
             </div>)}
           </div>
 
@@ -377,7 +415,7 @@ export function Home() {
 
         <section className="pub-closing">
           <h2>افتح مساحة عمل لعلامتك</h2>
-          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. مسوداتك في متصفحك حتى تعتمدها.</p>
+          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. مساحة العمل محلية في متصفحك: لا حساب ولا سيرفر، ولا يُنشر نص قبل اعتمادك.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/dashboard">افتح مساحة العمل <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>
