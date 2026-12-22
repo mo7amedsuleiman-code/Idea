@@ -128,14 +128,14 @@ export function AuthPage() {
         {codes
           ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(returnTo, { replace: true })} />
           : <>
-            <div className="pub-tabs" role="tablist" aria-label="حساب جديد أو تسجيل دخول">
+            <div className="pub-tabs" role="tablist" aria-label="إنشاء حساب أو تسجيل الدخول">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'signup'}
                 className={mode === 'signup' ? 'pub-tab active' : 'pub-tab'}
                 onClick={() => switchMode('signup')}
-              >حساب جديد</button>
+              >إنشاء حساب</button>
               <button
                 type="button"
                 role="tab"
@@ -157,11 +157,11 @@ export function AuthPage() {
                 <span className="pub-field-label">البريد الإلكتروني</span>
                 <input
                   type="email"
-                  dir="ltr"
+                  dir="auto"
                   inputMode="email"
                   autoComplete="email"
                   aria-label="البريد الإلكتروني"
-                  placeholder="name@company.com"
+                  placeholder="بريدك الإلكتروني"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                 />
@@ -192,10 +192,10 @@ export function AuthPage() {
                 <span className="pub-field-label">كود الدعوة</span>
                 <input
                   type="text"
-                  dir="ltr"
+                  dir="auto"
                   autoComplete="off"
                   aria-label="كود الدعوة"
-                  placeholder="SIYAQ-XXXX"
+                  placeholder="كود الدعوة"
                   value={invite}
                   onChange={e => setInvite(e.target.value)}
                 />

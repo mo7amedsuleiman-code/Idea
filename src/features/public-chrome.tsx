@@ -32,8 +32,8 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
       <div className="pub-nav-actions">
         {signedIn
           ? <Link className="pub-btn pub-btn-primary" to="/dashboard">مساحتي</Link>
-          : <><Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">ابدأ</Link>
-            <Link className="pub-nav-signin" to="/auth?tab=signin">دخول</Link></>}
+          : <><Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">إنشاء حساب</Link>
+            <Link className="pub-nav-signin" to="/auth?tab=signin">تسجيل الدخول</Link></>}
         <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
           {menu ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -45,8 +45,8 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <Link to="/team" onClick={closeMenu}>فريق العمل</Link>
         {signedIn
           ? <Link to="/dashboard" onClick={closeMenu}>مساحتي</Link>
-          : <><Link to="/auth?tab=signup" onClick={closeMenu}>ابدأ</Link>
-            <Link to="/auth?tab=signin" onClick={closeMenu}>دخول</Link></>}
+          : <><Link to="/auth?tab=signup" onClick={closeMenu}>إنشاء حساب</Link>
+            <Link to="/auth?tab=signin" onClick={closeMenu}>تسجيل الدخول</Link></>}
       </div>}
     </div>
   </header>
