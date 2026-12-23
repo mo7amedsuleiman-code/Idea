@@ -122,6 +122,7 @@ const frameworkFromMeta = (meta: Record<string, unknown> | undefined): PieceFram
     useWhen: text(value.useWhen ?? value.use_when) || undefined,
     avoidWhen: text(value.avoidWhen ?? value.avoid_when) || undefined,
     structure,
+    example: text(value.example ?? value.examples) || undefined,
   }
 }
 

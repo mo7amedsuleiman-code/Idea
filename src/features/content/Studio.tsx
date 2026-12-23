@@ -236,6 +236,10 @@ export function Studio() {
                   {piece.framework.structure.end && <li>{piece.framework.structure.end}</li>}
                 </ol>
               </div>}
+              {piece.framework.example && <div className="framework-example">
+                <span>مثال</span>
+                <p>{piece.framework.example}</p>
+              </div>}
             </div>}
           </div>}
 

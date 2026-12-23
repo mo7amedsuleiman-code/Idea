@@ -55,6 +55,8 @@ export interface PieceFramework {
   useWhen?: string
   avoidWhen?: string
   structure?: { start?: string; middle?: string; end?: string }
+  /** A worked example of the rhythm, in the writer's own words. */
+  example?: string
 }
 
 export const CHANNELS: Choice[] = [
