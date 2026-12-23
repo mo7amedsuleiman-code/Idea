@@ -29,11 +29,33 @@ export const CONTENT_TYPES: ContentType[] = [
 ]
 
 export const OBJECTIVES: Choice[] = [
+  // «تلقائي» sends no goal at all: the writer decides from the content type.
+  { id: 'auto', label: 'تلقائي' },
   { id: 'awareness', label: 'زيادة الوعي' },
   { id: 'engagement', label: 'التفاعل' },
   { id: 'sales', label: 'زيادة المبيعات' },
   { id: 'educate', label: 'التثقيف' },
 ]
+
+// The goal the writer receives, in its own vocabulary. «تلقائي» sends none.
+export const workerGoalFor = (objectiveId: string): string | undefined => {
+  if (objectiveId === 'awareness') return 'awareness'
+  if (objectiveId === 'engagement') return 'engagement'
+  if (objectiveId === 'sales') return 'sales'
+  if (objectiveId === 'educate') return 'education'
+  return undefined
+}
+
+// What the writer says it wrote with. Only the owner and the marketing-trained
+// account ever see this: the names are technical and mean nothing to a brand.
+export interface PieceFramework {
+  id: string
+  name: string
+  category?: string
+  useWhen?: string
+  avoidWhen?: string
+  structure?: { start?: string; middle?: string; end?: string }
+}
 
 export const CHANNELS: Choice[] = [
   { id: 'instagram', label: 'إنستغرام' },
@@ -100,6 +122,8 @@ export interface ContentPiece {
   engine?: 'model' | 'assembler' | 'stub'
   engineNote?: string
   reviewScore?: number
+  /** The framework the writer used, when it names one. Kept with the piece. */
+  framework?: PieceFramework | null
   shelves?: ShelfResult[]
   // lifecycle
   status: PieceStatus

@@ -29,7 +29,7 @@ import { DEFAULT_PLAN_ID } from '../plan'
 import { EMPTY_PROFILE, type BrandProfile } from '../brand/profile'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 6
+export const STORE_VERSION = 7
 
 // A copy of whatever the browser held before it was moved into an account.
 // Written once, never read by the app, so a move can always be undone by hand.
@@ -61,6 +61,9 @@ export function seedShape(): StoredShape {
 export interface StoredShape {
   /** The plan this workspace works under; its id names an entry in ../plan. */
   planId: string
+  /** Whether this person works in marketing: the only thing that decides
+   *  whether framework names are shown to them. Off unless they say so. */
+  marketingExpert: boolean
   /** The brand's own logo and account links. */
   profile: BrandProfile
   fields: DnaField[]
@@ -82,6 +85,9 @@ export interface StoredShape {
 // `phrases` and `avoid`. Anything the user edited is kept; only the new fields
 // are filled, from the seed where it has them.
 const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  // 6 -> 7: the workspace remembers whether its person is marketing-trained.
+  // Anything stored before it existed is «غير متخصص», which shows no framework.
+  6: (data) => ({ ...data, marketingExpert: data.marketingExpert === true }),
   // 5 -> 6: a workspace carries the brand's profile. A workspace from before it
   // starts empty, and the screens show the empty state until it is filled.
   5: (data) => ({
@@ -161,6 +167,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     : valuesOf(fields)
   return {
     planId: typeof data.planId === 'string' ? data.planId : DEFAULT_PLAN_ID,
+    marketingExpert: data.marketingExpert === true,
     profile: data.profile && typeof data.profile === 'object'
       ? { ...(data.profile as BrandProfile), links: (data.profile as BrandProfile).links ?? {} }
       : { ...EMPTY_PROFILE, links: {} },

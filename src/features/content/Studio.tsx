@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, type ShelfResult } from '../../data/content'
 import { useBrandData } from '../brand/store'
+import { useSession } from '../../lib/session'
 import { modelSupportsMarket } from './shelves'
 
 type Edit = { title: string; body: string; cta: string }
@@ -17,6 +18,7 @@ const shelfTone = (status: ShelfResult['status']): 'warning' | 'info' | 'success
 
 export function Studio() {
   const store = useBrandData()
+  const session = useSession()
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
   const approvedProfile = store.profiles.find(p => p.status === 'approved') ?? store.profiles[0]
@@ -39,12 +41,16 @@ export function Studio() {
   // spend the quota twice and race two pieces into the store.
   const inFlight = useRef(false)
   const [revealed, setRevealed] = useState(99)
+  const [frameworkOpen, setFrameworkOpen] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
   const type = CONTENT_TYPES.find(t => t.id === form.typeId)
   const shelves = piece?.shelves ?? []
   const modelReady = modelSupportsMarket(form.marketId)
+  // The owner always sees the framework; everyone else only when they say they
+  // work in marketing. In every other case no framework name reaches the screen.
+  const isAdmin = !!session.user?.admin
 
   useEffect(() => {
     setActiveId(pieceId ?? null)
@@ -53,6 +59,7 @@ export function Studio() {
   useEffect(() => {
     if (!piece) { setEdit(null); return }
     setEdit({ title: piece.title, body: piece.body, cta: piece.cta })
+    setFrameworkOpen(false)
   }, [piece?.id, piece?.updatedAt])
 
   // The passage is shown one shelf at a time: the piece enters, stops at each
@@ -142,6 +149,13 @@ export function Studio() {
               {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
+          <div className="field full-field"><span>مستواك في التسويق</span>
+            <div className="seg-pair" role="group" aria-label="مستواك في التسويق">
+              <button type="button" className={`seg-option ${store.marketingExpert ? '' : 'is-active'}`} onClick={() => store.setMarketingExpert(false)}>غير متخصص في التسويق</button>
+              <button type="button" className={`seg-option ${store.marketingExpert ? 'is-active' : ''}`} onClick={() => store.setMarketingExpert(true)}>متخصص في التسويق</button>
+            </div>
+            <small className="field-note">بيتحفظ مع مساحة العمل، وبيحدد إذا كانت أسماء الإطارات تظهرلك.</small>
+          </div>
           <label className="field"><span>الهدف</span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
               {OBJECTIVES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
@@ -205,6 +219,25 @@ export function Studio() {
             </div>
             <span className="piece-version">إصدار {piece.version}</span>
           </div>
+
+          {(isAdmin || store.marketingExpert) && piece.framework && <div className="framework-line">
+            <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
+              الإطار: <strong>{piece.framework.name}</strong>
+            </button>
+            {frameworkOpen && <div className="framework-body">
+              {piece.framework.category && <p><span>التصنيف</span>{piece.framework.category}</p>}
+              {piece.framework.useWhen && <p><span>يُستخدم</span>{piece.framework.useWhen}</p>}
+              {piece.framework.avoidWhen && <p><span>يُتجنّب</span>{piece.framework.avoidWhen}</p>}
+              {piece.framework.structure && (piece.framework.structure.start || piece.framework.structure.middle || piece.framework.structure.end) && <div className="framework-structure">
+                <span>الترتيب</span>
+                <ol>
+                  {piece.framework.structure.start && <li>{piece.framework.structure.start}</li>}
+                  {piece.framework.structure.middle && <li>{piece.framework.structure.middle}</li>}
+                  {piece.framework.structure.end && <li>{piece.framework.structure.end}</li>}
+                </ol>
+              </div>}
+            </div>}
+          </div>}
 
           <div className={`engine-chip engine-${piece.engine ?? 'assembler'}`}>
             <b>{engineLabel(piece.engine)}</b>

@@ -30,6 +30,10 @@ export interface ModelEntry {
 export interface ModelRequest {
   text: string
   tone: 'green' | 'white'
+  /** The goal the person picked; absent means the writer decides. */
+  goal?: string
+  /** A framework the person chose by name. Null for now: none is offered. */
+  framework?: string | null
   contentType: string
   domain: string
   tenant: string | null

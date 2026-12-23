@@ -70,6 +70,10 @@ interface BrandStore {
   brandName: string
   /** The plan this workspace works under, from the pricing catalogue. */
   plan: AppPlan
+  /** Whether this person works in marketing. Off by default, and the only
+   *  thing that decides whether framework names reach the screen. */
+  marketingExpert: boolean
+  setMarketingExpert: (value: boolean) => void
   /** What this month has used of that plan, counted from the pieces themselves. */
   usage: PlanUsage
   /** The brand's logo and account links. */
@@ -139,6 +143,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
+  const [marketingExpert, setMarketingExpert] = useState<boolean>(persisted?.marketingExpert === true)
   // Named apart from the writing-profile locals below: `profile` inside build()
   // is a WritingProfile, and this is the brand's own face.
   const [brandProfile, setBrandProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
@@ -157,6 +162,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const applyShape = useCallback((next: StoredShape, savedAt: string | null) => {
     hydrating.current = true
     setPlanId(next.planId ?? DEFAULT_PLAN_ID)
+    setMarketingExpert(next.marketingExpert === true)
     setBrandProfile(next.profile ?? EMPTY_PROFILE)
     setFields(next.fields)
     setBaseline(next.baseline)
@@ -189,9 +195,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
-  }, [planId, brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, marketingExpert, brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   useEffect(() => { hydrating.current = false })
 
@@ -398,6 +404,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       engine: result.engine,
       engineNote: result.engineNote,
       reviewScore: result.score,
+      framework: result.framework ?? null,
       shelves: result.shelves,
       status: 'draft',
       version: (base?.version ?? 0) + 1,
@@ -531,6 +538,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const value: BrandStore = {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, usage, setPlan: changePlan,
+    marketingExpert, setMarketingExpert,
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,

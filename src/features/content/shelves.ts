@@ -8,7 +8,7 @@
 // stays as the fallback and as the shape the post is checked against.
 
 import { facts, type DnaField, type Market, type ProfileStyle } from '../../data/brand'
-import type { ContentType, ShelfResult, TraceItem } from '../../data/content'
+import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { callModel, type ModelEntry } from './model'
@@ -24,6 +24,8 @@ export interface Journey {
   title: string
   body: string
   cta: string
+  /** The framework the writer named, when it names one. */
+  framework?: PieceFramework | null
   engine: 'model' | 'assembler' | 'stub'
   engineNote: string
   shelves: ShelfResult[]
@@ -93,6 +95,36 @@ const warehouseBrief = (input: JourneyInput) => {
   ].filter(Boolean).join('\n')
 }
 
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+
+// The writer's own account of the framework it used. Field names are accepted
+// in either casing so a worker that sends snake_case still reads here.
+const frameworkFromMeta = (meta: Record<string, unknown> | undefined): PieceFramework | null => {
+  const raw = meta && meta.framework
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Record<string, unknown>
+  const name = text(value.name)
+  if (!name) return null
+  const structureRaw = value.structure
+  const structure = structureRaw && typeof structureRaw === 'object'
+    ? (() => {
+        const s = structureRaw as Record<string, unknown>
+        const start = text(s.start ?? s.opening)
+        const middle = text(s.middle ?? s.body)
+        const end = text(s.end ?? s.closing)
+        return start || middle || end ? { start, middle, end } : undefined
+      })()
+    : undefined
+  return {
+    id: text(value.id),
+    name,
+    category: text(value.category) || undefined,
+    useWhen: text(value.useWhen ?? value.use_when) || undefined,
+    avoidWhen: text(value.avoidWhen ?? value.avoid_when) || undefined,
+    structure,
+  }
+}
+
 const isHashtags = (line: string) => /^#/.test(line)
 
 const splitPost = (text: string) => {
@@ -137,11 +169,16 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   let modelIssues: { severity: string; match: string; why: string; suggestion: string }[] = []
   let passes = 1
   let modelScore: number | null = null
+  let framework: PieceFramework | null = null
 
   if (supports) {
     const request = {
       text: requestText,
       tone: register,
+      // The person's own goal, or nothing at all: «تلقائي» leaves the choice
+      // to the writer rather than guessing one for it.
+      goal: workerGoalFor(input.objective.id),
+      framework: null,
       contentType: type.workerType,
       domain: 'media',
       tenant: input.brandName,
@@ -162,6 +199,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       modelIssues = call.reply.issues
       passes = call.reply.review.passes
       modelScore = call.reply.review.score
+      framework = frameworkFromMeta(call.reply.meta)
     } else {
       engineNote = `تعذّر المحرك: ${call.error ?? 'خطأ غير معروف'}. النص من قواعد التطبيق، ويصلح للمراجعة كمسودة.`
     }
@@ -266,6 +304,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     title: post.hook || draft.title,
     body: post.body || draft.body,
     cta: post.cta || draft.cta,
+    framework,
     engine,
     engineNote,
     shelves,

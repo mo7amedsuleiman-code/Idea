@@ -1,0 +1,33 @@
+/* The writing screen's two new pieces: the marketing level pair, and the line
+   that names the framework. Both sit inside the existing panels and use the
+   same surfaces, borders and type as everything around them. */
+
+.seg-pair{display:flex;gap:8px;margin-top:2px}
+.seg-option{
+  flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-md);
+  background:var(--surface);color:var(--text);font-size:13px;line-height:1.4;text-align:center;
+}
+.seg-option:hover{border-color:var(--surface-3);background:var(--surface-2)}
+.seg-option.is-active{border-color:var(--primary);background:var(--accent-tint);color:var(--primary);font-weight:600}
+
+.framework-line{margin:0 0 12px}
+.framework-toggle{
+  background:none;border:0;padding:0;color:var(--muted);font-size:12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.framework-toggle strong{color:var(--text);font-weight:600}
+.framework-toggle:hover strong{color:var(--primary)}
+.framework-body{
+  margin-top:8px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius-md);
+  background:var(--surface-2);font-size:12px;color:var(--muted);line-height:1.6;
+}
+.framework-body p{margin:0 0 7px;display:flex;gap:8px;align-items:flex-start}
+.framework-body p:last-child{margin-bottom:0}
+.framework-body p > span{flex:0 0 auto;color:var(--subtle);min-width:72px}
+.framework-structure{margin-top:8px;display:flex;gap:8px;align-items:flex-start}
+.framework-structure > span{flex:0 0 auto;color:var(--subtle);min-width:72px}
+.framework-structure ol{margin:0;padding-inline-start:18px}
+.framework-structure li{margin-bottom:4px}
+@media (max-width:640px){
+  .seg-pair{flex-direction:column}
+}
