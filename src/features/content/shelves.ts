@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { facts, type DnaField, type Market, type ProfileStyle } from '../../data/brand'
+import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -45,27 +45,48 @@ export interface Journey {
 const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)?.value ?? '').trim()
 
 // Who the writer writes for. The worker shows `tenant` in its system message as
-// «الجهة: …», so the brand's own line travels there: the name alone when the
-// profile has nothing else, otherwise the name and only the fields that carry a
-// value. One line, Arabic, no empty labels.
+// «الجهة: …», so the brand's own line travels there: the name and only the
+// fields that carry a value. The speech band goes first — language, the dialect
+// under it, how formal the Arabic is, and the tone — then the brand's own
+// material. Nothing is sent empty, and nothing is invented: a field that was
+// never set is left out rather than defaulted. The dialect is only sent when it
+// belongs to the language, so an Arabic dialect never rides with English.
 export const tenantLine = (input: {
   brandName: string
   sector?: string
   market?: { name: string }
   audience?: { name: string }
   channelLabel?: string
-  profile?: { name: string }
+  profile?: WritingProfile
 }): string => {
   const parts: string[] = []
   const add = (label: string, raw?: string) => {
     const v = (raw ?? '').trim()
     if (v) parts.push(`${label}: ${v}`)
   }
+  const profile = input.profile
+  if (profile) {
+    const language = profile.language
+    const languageLabel = PROFILE_LANGUAGES.find(l => l.id === language)?.label
+    // A profile stored before the band existed has no language of its own, but
+    // an Arabic dialect label is proof of one.
+    const implied: 'ar' | null = language ? null : (LEGACY_DIALECTS[profile.dialect] ? 'ar' : null)
+    const spoken = language ?? implied
+    if (spoken) add('اللغة', languageLabel ?? PROFILE_LANGUAGES.find(l => l.id === spoken)?.label)
+    const dialectId = profile.dialect && PROFILE_DIALECTS[spoken ?? 'ar'].some(d => d.id === profile.dialect)
+      ? profile.dialect
+      : LEGACY_DIALECTS[profile.dialect]
+    if (spoken && dialectId && PROFILE_DIALECTS[spoken].some(d => d.id === dialectId)) {
+      add('اللهجة', dialectLabel(spoken, dialectId))
+    }
+    add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === profile.formality)?.label)
+    add('النبرة', profile.tone)
+  }
   add('قطاع', input.sector)
   add('السوق', input.market?.name)
   add('الشريحة', input.audience?.name)
   add('القناة', input.channelLabel)
-  add('نمط الكتابة', input.profile?.name)
+  add('نمط الكتابة', profile?.name)
   const name = input.brandName.trim()
   return parts.length ? `${name} (${parts.join('، ')})` : name
 }

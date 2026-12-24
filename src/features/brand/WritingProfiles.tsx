@@ -2,28 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, audienceSegments, dialectLabel, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
+import { arabicDigits, audienceSegments, dialectLabel, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
-
-// A profile saved before the speech band existed has no language, formality,
-// tone or segment, and its dialect is a label rather than an id. It is filled in
-// here so an older workspace opens on the new screen with working selects.
-const LEGACY_DIALECTS: Record<string, string> = {
-  'المصرية': 'eg', 'الخليجية': 'sa', 'الشامية': 'jo', 'المغاربية': 'other', 'العربية الفصحى': 'sa',
-}
-const speechOf = (profile: WritingProfile): WritingProfile => {
-  const language: ProfileLanguage = profile.language === 'en' ? 'en' : 'ar'
-  const known = PROFILE_DIALECTS[language].some(d => d.id === profile.dialect)
-  return {
-    ...profile,
-    language,
-    dialect: known ? profile.dialect : (LEGACY_DIALECTS[profile.dialect] ?? PROFILE_DIALECTS[language][0].id),
-    formality: profile.formality ?? 'medium',
-    tone: profile.tone ?? '',
-    audienceId: profile.audienceId ?? '',
-  }
-}
 
 const defaultSample = 'جرّب النمط على نص: اكتب سطرًا هنا وشوف الكلمات الممنوعة بتتعلّم عليه.'
 

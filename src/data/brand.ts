@@ -121,6 +121,27 @@ export const SPEECH_FORMALITY: { id: SpeechFormality; label: string }[] = [
   { id: 'local', label: 'محلية' },
 ]
 
+// Dialect labels the app stored before the speech band existed.
+export const LEGACY_DIALECTS: Record<string, string> = {
+  'المصرية': 'eg', 'الخليجية': 'sa', 'الشامية': 'jo', 'المغاربية': 'other', 'العربية الفصحى': 'sa',
+}
+
+// A profile saved before the speech band existed has no language, formality,
+// tone or segment, and its dialect is a label rather than an id. It is filled in
+// here so the screens and the request line read one shape.
+export const speechOf = (profile: WritingProfile): WritingProfile => {
+  const language: ProfileLanguage = profile.language === 'en' ? 'en' : 'ar'
+  const known = PROFILE_DIALECTS[language].some(d => d.id === profile.dialect)
+  return {
+    ...profile,
+    language,
+    dialect: known ? profile.dialect : (LEGACY_DIALECTS[profile.dialect] ?? PROFILE_DIALECTS[language][0].id),
+    formality: profile.formality ?? 'medium',
+    tone: profile.tone ?? '',
+    audienceId: profile.audienceId ?? '',
+  }
+}
+
 export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
   (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).find(d => d.id === dialectId)?.label ?? dialectId
 
