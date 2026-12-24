@@ -154,7 +154,11 @@ const warehouseBrief = (input: JourneyInput) => {
   const positioning = value(input.fields, 'f-pos')
   const promise = value(input.fields, 'f-promise')
   const diff = value(input.fields, 'f-diff')
-  const verified = facts.filter(f => f.verified && f.kind === 'fact').slice(0, 3)
+  // The brand's own product facts travel only when the brief asks for product or
+  // service details. Sent with every request they stop being evidence and become
+  // the subject: a brief about a discount on candles came back about coffee.
+  const wantsDetails = /منتج|منتجات|مواصفات|تفاصيل|مكوّن|مكون|مميزات|ميزات|خام|مقاس|ضمان|سعر|أسعار|كمية|كميات|خدمة|خدمات/i.test(input.brief ?? '')
+  const verified = wantsDetails ? facts.filter(f => f.verified && f.kind === 'fact').slice(0, 3) : []
   const name = brandNameOf(input.brandName)
   return [
     input.brief ? `المطلوب: ${input.brief}` : 'المطلوب: قطعة تعريفية بالعلامة.',
