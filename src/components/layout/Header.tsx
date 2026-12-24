@@ -4,14 +4,14 @@ import { useSession } from '../../lib/session'
 import { readStoredProfile } from '../../features/brand/profile'
 import { Bell, ChevronDown, CircleHelp, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
 
-// An item that has no screen yet says so where it stands, instead of looking
-// like a button that swallowed the click.
-const soon = (label: string) => window.alert(`${label}: لسه مش جاهز في النسخة دي.`)
-
 export function Header({onMenu}:{onMenu:()=>void}) {
   const [searchOpen,setSearchOpen]=useState(false)
   const [noticeOpen,setNoticeOpen]=useState(false)
   const [profileOpen,setProfileOpen]=useState(false)
+  // An item that has no screen yet says so inside the app, in the same voice as
+  // everything else — never a browser alert.
+  const [soonNote,setSoonNote]=useState('')
+  const soon=(label:string)=>{ setSoonNote(`${label} لسه مش جاهز في النسخة دي.`); window.setTimeout(()=>setSoonNote(current=>current===`${label} لسه مش جاهز في النسخة دي.`?'':current),4000) }
   const navigate=useNavigate()
   const location=useLocation()
   // The account, when there is one. With no session the block keeps exactly
@@ -37,6 +37,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
       <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span><ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small></div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); soon('الملف الشخصي') }}>الملف الشخصي</button><button onClick={() => { setProfileOpen(false); soon('التفضيلات') }}>التفضيلات</button><button onClick={() => { setProfileOpen(false); soon('إعدادات الحساب') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
     </div>
     
+    {soonNote&&<div className="header-soon" role="status">{soonNote}</div>}
     {noticeOpen&&<div className="notification-popover"><div className="popover-heading"><strong>التنبيهات</strong></div><p className="muted-note" style={{padding:'10px 2px'}}>مفيش تنبيهات لسه. أول ما يبقى فيه حاجة محتاجة انتباهك هتظهر هنا.</p></div>}
   </header>
 }

@@ -327,7 +327,7 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       if (decision.kind === 'remote') {
         // Replacing a copy that belongs to another workspace: keep it aside
         // first, so nothing of it is lost by opening this account.
-        if (local && hasUserWork(local.data) && readOwner() && readOwner() !== workspaceId) backupLocalRaw()
+        if (local && hasUserWork(local.data) && readOwner() !== workspaceId) backupLocalRaw()
         applyRef.current(decision.shape, remote.savedAt)
         writeOwner(workspaceId)
         settle(decision.rev, remote.savedAt)
@@ -348,7 +348,9 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       } else if (decision.kind === 'import') {
         // Nothing is written and nothing is uploaded: the screens are already
         // showing this copy, and it stays exactly as it is until the person
-        // says yes. That is what makes «ليس الآن» safe.
+        // says yes. That is what makes «ليس الآن» safe. The copy is also put
+        // aside now, so a later decision can never lose it.
+        backupLocalRaw()
         pushable.current = false
         setInfo(current => ({
           ...current,

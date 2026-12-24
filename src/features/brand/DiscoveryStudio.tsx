@@ -86,7 +86,7 @@ export function DiscoveryStudio() {
 
         {step === 2 && <section className="panel">
           <div className="bi-subhead"><h3>رفع مستندات ومحتوى سابق</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
-          <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) store.addDoc(file.name); e.target.value = '' }} />
+          <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
           <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
             <FileUp size={26} />
             <strong>اسحب مستندًا هنا أو اضغط للاختيار</strong>
@@ -96,7 +96,11 @@ export function DiscoveryStudio() {
             {store.docs.map(doc => <div className="bi-doc" key={doc.id}>
               <span className="bi-doc-icon"><FileText size={17} /></span>
               <div className="bi-doc-copy"><strong>{doc.name}</strong><small>{doc.type} · {doc.size}</small></div>
-              {doc.status === 'processing' ? <LoadingInline label="جارٍ التحليل" /> : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
+              {doc.status === 'processing'
+                ? <LoadingInline label="جارٍ التحليل" />
+                : doc.status === 'failed'
+                  ? <Badge tone="danger">فشل الاستخراج</Badge>
+                  : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
             </div>)}
           </div>
           <div className="bi-step-actions"><button className="button button-outline" onClick={() => setStep(1)}>السابق</button><button className="button button-primary" onClick={() => setStep(3)}>التالي: الاستخراج <ArrowLeft size={16} /></button></div>
@@ -110,6 +114,7 @@ export function DiscoveryStudio() {
               <div className="bi-extract-main">
                 <div className="bi-extract-head"><strong>{field.label}</strong><Badge tone={field.confidence >= 85 ? 'success' : field.confidence >= 75 ? 'info' : 'warning'}>{arabicDigits(field.confidence)}٪ ثقة</Badge></div>
                 <p>{field.value}</p>
+                {field.quote && <blockquote className="bi-quote">«{field.quote}»</blockquote>}
                 <small><FileText size={12} /> {field.source}</small>
               </div>
               <button className={`bi-accept ${field.accepted ? 'on' : ''}`} onClick={() => store.toggleExtract(field.id)}>

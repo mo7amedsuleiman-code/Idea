@@ -31,6 +31,8 @@ import {
 } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType } from '../../data/content'
 import { runJourney } from '../content/shelves'
+import { readDocument } from './extract'
+import { extractFields } from '../../lib/api'
 import { loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
@@ -108,7 +110,7 @@ interface BrandStore {
   addTerms: (marketId: string, terms: Omit<GlossaryTerm, 'id'>[]) => void
   removeTerm: (marketId: string, termId: string) => void
   answerQuestion: (id: string, answer: string) => void
-  addDoc: (name: string) => void
+  addDoc: (file: File) => Promise<void>
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
   approveDiscovery: (reason: string) => DnaVersion | null
@@ -340,17 +342,45 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const answerQuestion = (id: string, answer: string) =>
     setQuestions(current => current.map(q => (q.id === id ? { ...q, answer, state: 'answered' } : q)))
 
-  const addDoc = (name: string) => {
+  // One document, one extraction call. The file is read here in the browser,
+  // the text goes to the worker, and what comes back is fields with the quote
+  // each one came from. Nothing is retried behind the person's back.
+  const addDoc = async (file: File) => {
     const id = `d-${Date.now()}`
-    setDocs(current => [{ id, name, type: name.split('.').pop()?.toUpperCase() ?? 'PDF', size: '١.١ ميجابايت', status: 'processing', fields: 0 }, ...current])
-    window.setTimeout(() => {
-      setDocs(current => current.map(d => (d.id === id ? { ...d, status: 'extracted', fields: 4 } : d)))
+    const type = (file.name.split('.').pop() || '').toUpperCase()
+    const size = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} ميجابايت` : `${Math.max(1, Math.round(file.size / 1024))} كيلوبايت`
+    setDocs(current => [{ id, name: file.name, type, size, status: 'processing', fields: 0 }, ...current])
+    const fail = (message: string) => {
+      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'failed', note: message } : doc)))
+      notify(message)
+    }
+
+    const read = await readDocument(file)
+    if (!read.ok) { fail(read.error); return }
+    if (!session.token) { fail('الاستخراج محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
+
+    try {
+      const result = await extractFields(session.token, read.text, file.name)
+      const rows = result.fields ?? []
+      if (!rows.length) { fail('المحرك مرجّعش حقول من المستند ده. جرّب مستند فيه تفاصيل أكتر.'); return }
       setExtracts(current => [
-        { id: `x-${Date.now()}`, label: 'حقل مستخرج', value: 'راجع الحقل ده واكتب قيمته من المستند قبل الاعتماد.', confidence: 71, source: name, accepted: false },
+        ...rows.map((row, index) => ({
+          id: `x-${Date.now()}-${index}`,
+          label: row.label,
+          value: row.value,
+          confidence: row.confidence,
+          source: file.name,
+          quote: row.quote,
+          accepted: false,
+        })),
         ...current,
       ])
-      notify(`اكتمل استخراج ${name}. راجع الحقول قبل الاعتماد.`)
-    }, 2200)
+      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length } : doc)))
+      notify(`اتقرأ ${file.name}: ${rows.length} حقل مقترح. راجعه قبل الاعتماد.`)
+    } catch (err) {
+      const api = err as { message?: string }
+      fail(api && api.message ? api.message : 'تعذّر استخراج الحقول من المستند.')
+    }
   }
 
   const toggleExtract = (id: string) =>

@@ -285,6 +285,8 @@ export interface ExtractedField {
   value: string
   confidence: number
   source: string
+  /** The sentence in the document this value came from, quoted as it is. */
+  quote?: string
   accepted: boolean
 }
 

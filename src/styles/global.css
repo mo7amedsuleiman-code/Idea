@@ -186,3 +186,7 @@ a.task-row:hover{background:var(--surface-2)}
 .plan-confirm-rows span{color:var(--muted);font-size:11px}
 .plan-confirm-rows strong{font-size:12px}
 .plan-confirm .modal-actions{display:flex;gap:8px;justify-content:flex-start;margin-top:14px}
+
+/* رسالة «لسه مش جاهز» جوه التطبيق، بنفس شكل باقي الرسائل. */
+.header-soon{position:fixed;top:76px;inset-inline-start:50%;transform:translateX(50%);z-index:70;background:#2a2320;color:#fff;font-size:12px;padding:10px 16px;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.18);pointer-events:none}
+@media(max-width:800px){.header-soon{top:70px;max-width:88vw;text-align:center}}

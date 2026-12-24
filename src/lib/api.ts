@@ -83,6 +83,18 @@ export interface CallOptions {
   timeoutMs?: number
 }
 
+export interface ExtractedFieldRow {
+  key: string
+  label: string
+  value: string
+  quote: string
+  confidence: number
+}
+
+/** One document, one extraction call. The worker asks the writer for fields. */
+export const extractFields = (token: string, text: string, name: string) =>
+  apiCall<{ fields?: ExtractedFieldRow[]; clipped?: boolean }>('/api/extract', { text, name }, { token, timeoutMs: 90000 })
+
 export async function apiCall<T>(path: string, body?: unknown, options: CallOptions = {}): Promise<T> {
   const method = options.method ?? 'POST'
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
