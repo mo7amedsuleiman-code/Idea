@@ -82,6 +82,7 @@ export function Markets() {
         </div>
 
         <div className="bi-subhead bi-subhead-spaced"><h3>معجم المصطلحات المحلي</h3><span>· المعتمد يُطبَّق في النص، والبذرة تتبعت للمحرك كإشارة لهجة</span></div>
+        <p className="bi-note">بنك لهجة السوق من بنك «سياق» المشترك — <strong>مولّد وراجعه محمد</strong>، ومش بنك مكتوب بإيد مراجع من السوق. المحرك بياخد منه حتى ٤٨ مصطلح لكل نص حسب الفكرة، ومعاهم ٣–٥ أمثلة من نوع المحتوى{market.id === 'jo' ? '؛ وبنك الأردن هو البنك الشامي' : ''}.</p>
 
         <div className="bi-import">
           <div className="bi-import-actions">
