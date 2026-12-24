@@ -155,6 +155,16 @@ export function Studio() {
   const generate = async () => {
     if (inFlight.current) return
     if (!form.brief.trim()) { setError('اكتب أولًا ما المطلوب من القطعة.'); return }
+    // The dropdown shows a pattern even when none is chosen for the form: a
+    // saved-but-unapproved pattern is not selectable, so the select falls back
+    // to its first line while the form still holds ''. Say why, instead of
+    // stopping with no message at all.
+    if (!form.profileId) {
+      setError(store.profiles.length
+        ? 'نمط الكتابة لازم يكون معتمد الأول — اعتمده من «أنماط الكتابة» وبعدين ولّد.'
+        : 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول.')
+      return
+    }
     setError('')
     inFlight.current = true
     setBusy(true)
@@ -165,6 +175,9 @@ export function Studio() {
         setActiveId(result.piece.id)
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
       }
+    } catch (err) {
+      // A failed request used to disappear here: the button looked dead.
+      setError('حصل خطأ أثناء التوليد: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -267,6 +280,9 @@ export function Studio() {
           </button>
         </div>
         {error && <div className="inline-warn">{error}</div>}
+        {!piece && warnings.length > 0 && <ul className="warn-list">
+          {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
+        </ul>}
         <p className="muted-note studio-note">
           المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق — تُرسل كمواد للمحرك، ويبقى المخزن هو من يعتمد.
         </p>
