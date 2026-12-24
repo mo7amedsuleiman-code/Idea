@@ -27,8 +27,7 @@ import {
   type ExtractedField,
   type GlossaryTerm,
   type Market,
-  type WritingProfile,
-} from '../../data/brand'
+  type WritingProfile, profileTitle, speechOf } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType } from '../../data/content'
 import { runJourney } from '../content/shelves'
 import { readDocument } from './extract'
@@ -520,7 +519,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       channelId: channel.id,
       channelLabel: channel.label,
       profileId: profile.id,
-      profileName: profile.name,
+      profileName: profileTitle(speechOf(profile)),
       marketId: market.id,
       marketName: market.name,
       audienceId: audience.id,
