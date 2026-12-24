@@ -362,7 +362,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       status: 'passed',
       detail: `${registerLabel(register)} · ${styleLine(profile.style)}`,
       changed: [`نمط ${profileTitle(speechOf(profile))}`],
-      rejected: profile.status === 'approved' ? [] : [`النمط «${profile.name}» غير معتمد بعد.`],
+      rejected: profile.status === 'approved' ? [] : [`نمط الكتابة «${profileTitle(speechOf(profile))}» مش معتمد، والاعتماد مطلوب قبل النشر.`],
     },
     {
       id: 'rules',

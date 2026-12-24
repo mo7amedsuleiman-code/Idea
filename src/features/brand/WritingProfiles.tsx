@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDownLeft, Check, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, audienceSegments, dialectLabel, profileTitle, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
@@ -28,6 +28,8 @@ export function WritingProfiles() {
   const [selectedId, setSelectedId] = useState(store.profiles[0]?.id ?? '')
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState<WritingProfile | null>(null)
+  // True right after an approved pattern was edited: it needs approval again.
+  const [reapproved, setReapproved] = useState(false)
   const [sample, setSample] = useState(defaultSample)
   const [creating, setCreating] = useState(false)
 
@@ -37,6 +39,7 @@ export function WritingProfiles() {
   const unsaved = (id: string) => !store.profiles.some(p => p.id === id)
 
   useEffect(() => {
+    setReapproved(false)
     setDraft(selected
       ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] }
       : blankPattern())
@@ -88,13 +91,19 @@ export function WritingProfiles() {
     <div className="bi-profile-layout">
       <aside className="panel bi-profile-list">
         <div className="search-field"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث باللغة أو اللهجة…" /></div>
-        {visible.map(p => <button key={p.id} className={`bi-profile-item ${p.id === selected?.id ? 'active' : ''}`} onClick={() => setSelectedId(p.id)}>
-          <span className="bi-profile-copy">
-            <strong>{profileTitle(p)}</strong>
-            <small>{p.tone ? `النبرة: ${p.tone}` : 'بدون نبرة محددة'}</small>
-          </span>
-          <StatusBadge status={p.status} />
-        </button>)}
+        {visible.map(p => <div key={p.id} className={`bi-profile-item ${p.id === selected?.id ? 'active' : ''}`}>
+          <button className="bi-profile-open" onClick={() => setSelectedId(p.id)}>
+            <span className="bi-profile-copy">
+              <strong>{profileTitle(p)}</strong>
+              <small>{p.tone ? `النبرة: ${p.tone}` : 'بدون نبرة محددة'}</small>
+            </span>
+            <StatusBadge status={p.status} />
+          </button>
+          {/* التعديل متاح لكل نمط، المعتمد زي غيره: الاعتماد مش قفل. */}
+          <button className="icon-button bi-profile-edit" aria-label={`تعديل ${profileTitle(p)}`} title="تعديل النمط" onClick={() => setSelectedId(p.id)}>
+            <Pencil size={14} />
+          </button>
+        </div>)}
         {!visible.length && <div className="bi-list-empty">
           {store.profiles.length
             ? 'مفيش نمط بالاسم ده. جرّب كلمة تانية.'
@@ -110,10 +119,20 @@ export function WritingProfiles() {
           <div className="bi-editor-title">
             <h2 className="bi-title-text">{unsaved(draft.id) ? 'أنشئ نمط الكتابة' : profileTitle(draft)}</h2>
             {!unsaved(draft.id) && <div className="bi-editor-meta"><StatusBadge status={draft.status} /><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>}
+            {reapproved && <p className="bi-editor-note" role="status">اتعدّل — محتاج اعتماد تاني قبل ما يُستخدم في التوليد.</p>}
           </div>
           <div className="bi-editor-actions">
-            <button className="button button-outline" onClick={() => { store.saveProfile(draft); setDraft({ ...draft, status: 'review' }) }}>حفظ النمط</button>
-            <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id) }}><Check size={15} /> اعتماد</button>
+            <button className="button button-outline" onClick={() => {
+              // A pattern that was approved and is now edited is no longer the
+              // pattern that was approved: it goes back for approval, and the
+              // screen says so instead of leaving it approved and changed.
+              const wasApproved = store.profiles.find(p => p.id === draft.id)?.status === 'approved'
+              const next = { ...draft, status: wasApproved ? ('review' as const) : draft.status }
+              store.saveProfile(next)
+              setDraft(next)
+              setReapproved(wasApproved)
+            }}>حفظ النمط</button>
+            <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id); setReapproved(false) }}><Check size={15} /> اعتماد</button>
           </div>
         </div>
 
@@ -145,7 +164,6 @@ export function WritingProfiles() {
             </label>
             <label className="field"><span>الشريحة</span>
               <select value={draft.audienceId} onChange={e => setDraft({ ...draft, audienceId: e.target.value })}>
-                <option value="">بدون شريحة محددة</option>
                 <option value="">بدون شريحة محددة</option>
                 {audienceSegments.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
