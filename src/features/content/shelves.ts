@@ -134,10 +134,32 @@ export const registerFor = (marketId: string, workerType: ContentType['workerTyp
 const registerLabel = (register: 'green' | 'white') =>
   register === 'green' ? 'لهجة محلية' : 'نبرة مؤسسية'
 
-const lexiconEntries = (market: Market): ModelEntry[] =>
-  market.glossary
+// المعجم بيتقص عند ٢٤ في الوركر، فالقص لازم يكون بالأهم مش بأول ما اتكتب.
+// الترتيب: تقاطع المصطلح مع كلمات الطلب، وبعده اللي له ملاحظة إرشاد حقيقية،
+// وبعده الأطول ملاحظة. النتيجة ثابتة لنفس الطلب.
+const RELEVANCE_CAP = 24
+const stem = (word: string) => word.replace(/^(ال|وال|بال|كال|فال)/, '').replace(/[ًٌٍَُِّْ]/g, '')
+
+const lexiconEntries = (market: Market, brief: string): ModelEntry[] => {
+  const wanted = new Set(
+    String(brief ?? '').split(/[^\u0600-\u06FF]+/).map(w => stem(w.trim())).filter(w => w.length > 2),
+  )
+  const score = (term: Market['glossary'][number]) => {
+    const hay = [term.term, term.local, term.note ?? ''].join(' ')
+      .split(/[^\u0600-\u06FF]+/).map(w => stem(w.trim()))
+    let hit = 0
+    hay.forEach(word => { if (wanted.has(word)) hit += 1 })
+    return hit
+  }
+  return market.glossary
     .filter(term => term.term && term.local)
-    .map(term => ({
+    .map(term => ({ term, relevance: score(term) }))
+    .sort((a, b) =>
+      b.relevance - a.relevance ||
+      (b.term.note ?? '').length - (a.term.note ?? '').length ||
+      a.term.term.localeCompare(b.term.term))
+    .slice(0, RELEVANCE_CAP)
+    .map(({ term }) => ({
       original: term.term,
       green: term.local,
       white: term.local,
@@ -148,33 +170,41 @@ const lexiconEntries = (market: Market): ModelEntry[] =>
       contentTypes: ['*'],
       domains: ['*'],
     }))
+}
 
 // The brief the model receives: the warehouse's own material, not a finished
 // document. The model writes from this; nothing here is a sentence to copy.
+// الهوية اللي بتتبعت للمحرك: الحقول المعتمدة بس. الحقل المسودة لسه قرار
+// المستخدم ما اتحسمش، وإرساله بيخلط نصه المعتمد بتعديل ما اعتمدوش.
+const approvedOf = (fields: DnaField[]) => fields.filter(field => field.status === 'approved' && field.value.trim())
+
 const warehouseBrief = (input: JourneyInput) => {
-  const positioning = value(input.fields, 'f-pos')
-  const promise = value(input.fields, 'f-promise')
-  const diff = value(input.fields, 'f-diff')
+  const approved = approvedOf(input.fields)
+  const value = (id: string) => (approved.find(field => field.id === id)?.value ?? '').trim()
+  const positioning = value('f-pos')
+  const promise = value('f-promise')
+  const diff = value('f-diff')
   // الحقول اللي الاستخراج بيجيبها من مستندات العلامة لازم توصل للكاتب، وإلا
   // يبقى بنجمعها وبنسيبها. كل سطر بيتقص عشان البرومبت ما يتضخّمش.
   const clip = (raw: string, max = 220) => (raw.length > max ? raw.slice(0, max).trim() + '…' : raw)
-  const sector = value(input.fields, 'f-sector')
-  const about = value(input.fields, 'f-identity')
-  const vision = value(input.fields, 'f-vision')
-  const mission = value(input.fields, 'f-mission')
-  const messages = value(input.fields, 'f-messages')
-  const tone = value(input.fields, 'f-tone')
-  const preferred = value(input.fields, 'f-preferred')
-  const bannedWords = value(input.fields, 'f-banned')
-  const brandFacts = value(input.fields, 'f-facts')
-  const audienceField = value(input.fields, 'f-audience')
-  const nameField = value(input.fields, 'f-name')
+  const sector = value('f-sector')
+  const about = value('f-identity')
+  const vision = value('f-vision')
+  const mission = value('f-mission')
+  const messages = value('f-messages')
+  const tone = value('f-tone')
+  const preferred = value('f-preferred')
+  const bannedWords = value('f-banned')
+  const brandFacts = value('f-facts')
+  const audienceField = value('f-audience')
+  const nameField = value('f-name')
   // The brand's own product facts travel only when the brief asks for product or
   // service details. Sent with every request they stop being evidence and become
   // the subject: a brief about a discount on candles came back about coffee.
   const wantsDetails = /منتج|منتجات|مواصفات|تفاصيل|مكوّن|مكون|مميزات|ميزات|خام|مقاس|ضمان|سعر|أسعار|كمية|كميات|خدمة|خدمات/i.test(input.brief ?? '')
   const verified = wantsDetails ? facts.filter(f => f.verified && f.kind === 'fact').slice(0, 3) : []
   const name = brandNameOf(input.brandName)
+  const styleBanned = (input.profile?.banned ?? []).map(word => word.trim()).filter(Boolean).join('، ')
   return [
     input.brief ? `المطلوب: ${input.brief}` : 'المطلوب: قطعة تعريفية بالعلامة.',
     name || nameField ? `العلامة: ${name || clip(nameField, 60)}` : 'العلامة: من غير اسم لحد الآن — ما تكتبش اسم علامة ولا هاشتاق باسمها.',
@@ -189,6 +219,9 @@ const warehouseBrief = (input: JourneyInput) => {
     diff ? `ما يميّزها: ${diff}` : '',
     preferred ? `كلمات مفضلة: ${clip(preferred, 120)}` : '',
     bannedWords ? `كلمات ممنوعة: ${clip(bannedWords, 120)}` : '',
+    // كلمات نمط الكتابة الممنوعة كانت بتتفرض بعد التوليد بس، فالموديل ما كانش
+    // شايفها أصلاً. بقت جزء من الطلب، والفحص المحلي بيفضل يتحقق منها بعدين.
+    styleBanned ? `ممنوعة في نمط الكتابة: ${clip(styleBanned, 200)}` : '',
     brandFacts ? `حقائق عن العلامة: ${clip(brandFacts)}` : '',
     input.audience?.name ? `الجمهور: ${input.audience.name}${input.audience.summary ? ' — ' + input.audience.summary : ''}` : audienceField ? `الجمهور: ${clip(audienceField)}` : '',
     input.audience?.needs?.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
@@ -262,7 +295,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   // 1. The fallback is built first: if anything below fails, this is what ships.
   const draft = assemble(input)
 
-  const entries = lexiconEntries(market)
+  const entries = lexiconEntries(market, input.brief ?? '')
   const register = registerFor(market.id, type.workerType)
   const requestText = warehouseBrief(input)
   const supports = modelSupportsMarket(market.id)
@@ -372,7 +405,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       id: 'identity',
       name: 'الهوية',
       status: 'passed',
-      detail: `إصدار ${input.dnaVersionLabel} · ${[value(input.fields, 'f-pos'), value(input.fields, 'f-promise'), value(input.fields, 'f-diff')].filter(Boolean).length} حقول معتمدة`,
+      detail: `إصدار ${input.dnaVersionLabel} · ${[ 'f-pos', 'f-promise', 'f-diff' ].filter(id => (approvedOf(input.fields).find(f => f.id === id)?.value ?? '').trim()).length} حقول معتمدة`,
       changed: [value(input.fields, 'f-pos') ? `التموضع: ${value(input.fields, 'f-pos')}` : '', input.audience?.summary ? `الجمهور: ${input.audience.name}` : ''].filter(Boolean),
       rejected: missingFieldNotes(draft.warnings),
     },

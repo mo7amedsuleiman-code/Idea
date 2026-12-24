@@ -304,6 +304,8 @@ export function Studio() {
   }
 
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
+  // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
+  const draftFields = store.fields.filter(field => field.status !== 'approved' && field.value.trim()).length
 
   return <div className="content-page">
     <div className="welcome-row">
@@ -317,6 +319,9 @@ export function Studio() {
     <div className="studio-grid">
       <section className="panel">
         <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
+        {draftFields > 0 && <p className="muted-note studio-draft-note">
+          {arabicDigits(draftFields)} حقلًا في هوية علامتك لسه مسودة، ومش هيتصدّر للمحرك. اعتمدها من «هوية علامتك التجارية» لو عايز النص يبني عليها.
+        </p>}
         {missing.length > 0 && <div className="form-alert" role="alert">
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
           <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
