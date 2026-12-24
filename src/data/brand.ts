@@ -410,12 +410,44 @@ export const seedGlossaries: Record<string, GlossaryTerm[]> = {
 
 }
 
+// كود لهجة السوق اللي بيتبعت للمحرك: اللهجة المخزّنة لو كانت كود معروف،
+// وإلا هوية السوق نفسها (sa/eg/ae/jo) — الأسواق الأربعة مسماة بلهجاتها.
+// مساحة عمل قديمة مخزّنة «المصرية» أو «الفصحى» بتخرج من هنا بكود، مش باسم.
+const MARKET_IDS = ['sa', 'eg', 'ae', 'jo']
+export const marketDialectCode = (market: Market): string => {
+  if (PROFILE_DIALECTS.ar.some(d => d.id === market.dialect)) return market.dialect
+  if (MARKET_IDS.includes(market.id)) return market.id
+  return marketOf(market).dialect
+}
+
+// اسم المراجع اللي البذرة بتطلب اعتماده: من نفس سوق المصطلح، مش سعودي للكل.
+const SEED_REVIEWERS: Record<string, string> = { sa: 'سعودي', eg: 'مصري', ae: 'إماراتي', jo: 'أردني' }
+export const seedReviewer = (market: Market): string => SEED_REVIEWERS[marketDialectCode(market)] ?? 'من نفس السوق'
+
+const SEED_NOTE_START = 'بذرة غير مراجعة — تحتاج اعتماد مراجع '
+
+// مساحة عمل اتزرعت قبل ما البذرة تبقى باسم سوقها: كل ملاحظاتها بتقول «مراجع
+// سعودي» حتى في مصر والإمارات والأردن. بنصلّح اسم المراجع في بنود البذرة بس
+// (اللي معرّفها seed-)، وملاحظة أي مصطلح كتبه العميل بنسيبها زي ما هي.
+export const relabelSeedNotes = (market: Market): Market => {
+  const reviewer = seedReviewer(market)
+  const isSeed = (note: string) => note.startsWith(SEED_NOTE_START) && note !== SEED_NOTE_START + reviewer
+  if (!market.glossary.some(t => t.id.startsWith('seed-') && isSeed(t.note || ''))) return market
+  return {
+    ...market,
+    glossary: market.glossary.map(t =>
+      t.id.startsWith('seed-') && isSeed(t.note || '')
+        ? { ...t, note: SEED_NOTE_START + reviewer }
+        : t),
+  }
+}
+
 // A market that was never seeded takes its seed the first time it is opened;
 // once it is marked, an emptied glossary stays empty, because that is a choice.
 export const withSeedGlossary = (list: Market[]): Market[] =>
-  list.map(market => market.glossarySeeded
+  list.map(market => relabelSeedNotes(market.glossarySeeded
     ? market
-    : { ...market, glossary: market.glossary.length ? market.glossary : (seedGlossaries[market.id] ?? []), glossarySeeded: true })
+    : { ...market, glossary: market.glossary.length ? market.glossary : (seedGlossaries[market.id] ?? []), glossarySeeded: true }))
 
 const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
   sa: { phrases: [], avoid: [] },

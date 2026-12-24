@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
+import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -263,9 +263,10 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       goal: workerGoalFor(input.objective.id),
       framework: input.frameworkId || null,
       contentType: type.workerType,
-      // لهجة السوق اللي العميل اختاره: الـworker بيبني عليها التعليمات وقائمة
-      // المفردات الممنوعة، فمفيش سقوط صامت للسعودية.
-      dialect: market.dialect,
+      // كود لهجة السوق (eg/sa/ae/jo) مش الاسم المخزّن: مساحة عمل قديمة بتحفظ
+      // اللهجة باسمها («المصرية»، «الخليجية»)، والـworker بيقرا الكود — فكانت
+      // بتسقط على السعودية في صمت. marketOf بيرجّع الكود دايمًا.
+      dialect: marketDialectCode(market),
       domain: 'media',
       tenant: tenantLine(input),
       entries,
