@@ -26,13 +26,20 @@ export function Studio() {
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
 
+  // The pattern and the market come from the active DNA. The first approved
+  // pattern is the brand's default; a market it is linked to wins over the
+  // first market. Changing either by hand keeps the choice for this session.
+  const inheritedProfile = (() => {
+    const approved = store.profiles.filter(p => p.status === 'approved')
+    const firstMarketId = store.markets[0]?.id
+    return approved.find(p => p.marketId && p.marketId !== 'all' && store.markets.some(m => m.id === p.marketId)) ?? approved[0]
+  })()
+
   const [form, setForm] = useState({
     typeId: CONTENT_TYPES[0].id,
     objectiveId: OBJECTIVES[0].id,
     channelId: CHANNELS[0].id,
-    // No default pattern: the person picks one. A remembered choice still shows
-    // up in the list, but the field itself starts empty.
-    profileId: '',
+    profileId: inheritedProfile?.id ?? '',
     // The market is inherited: the active pattern's own market when it still
     // exists, otherwise the first market of the workspace.
     marketId: (() => {
@@ -58,6 +65,10 @@ export function Studio() {
   // closed unless the person asks for them: a shelf that passed has nothing for
   // the reader to do.
   const [shelfOpen, setShelfOpen] = useState(false)
+  // True once the person chose a pattern or a market themselves: an inherited
+  // value follows the DNA, a chosen one stays.
+  const [profilePicked, setProfilePicked] = useState(false)
+  const [marketPicked, setMarketPicked] = useState(false)
   // The execution request: which piece, and the type being chosen.
   const [execFor, setExecFor] = useState<string | null>(null)
   const [execType, setExecType] = useState<ExecutionType>('design')
@@ -216,6 +227,17 @@ export function Studio() {
     }
     return REQUIRED_FIELDS.filter(field => empty[field.key]).map(field => field.key)
   }
+  // A market and a pattern that disagree produce text in the wrong dialect. When
+  // the market moves and the pattern was inherited, the pattern follows it.
+  useEffect(() => {
+    if (profilePicked) return
+    const market = store.markets.find(m => m.id === form.marketId)
+    if (!market) return
+    const match = store.profiles.find(p => p.status === 'approved' && p.dialect === market.dialect)
+    if (match && match.id !== form.profileId) setForm(current => ({ ...current, profileId: match.id }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.marketId])
+
   const gaps = gapsNow()
   const gapLabels = REQUIRED_FIELDS.filter(field => gaps.includes(field.key)).map(field => field.label)
   const fieldClass = (key: string, extra = '') =>
@@ -325,7 +347,7 @@ export function Studio() {
             </select>
           </label>
           <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
-            <select value={form.marketId} onChange={e => set({ marketId: e.target.value })}>
+            <select value={form.marketId} onChange={e => { setMarketPicked(true); set({ marketId: e.target.value }) }}>
               {!chosenMarket && <option value="">اختر…</option>}
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
@@ -338,11 +360,16 @@ export function Studio() {
                 : <span className="muted-note">مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».</span>}
             </div>
           </div>}
-          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة <i className="req">*</i></span>
-            <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
-              <option value="">اختر نمط الكتابة…</option>
+          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة</span>
+            <select value={form.profileId} onChange={e => { setProfilePicked(true); set({ profileId: e.target.value }) }}>
+              {!inheritedProfile && <option value="">اختر نمط الكتابة…</option>}
               {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
+            {inheritedProfile
+              ? <small className="field-note">{profilePicked
+                  ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع للموروث من الهوية</button></>
+                  : 'موروث من إصدار الهوية النشط — غيّره من القائمة وقت ما تحتاج.'}</small>
+              : <small className="field-note">لا يوجد نمط كتابة بعد. <Link className="link-button" to="/writing-profiles">أنشئ نمطًا</Link> ليأخذه التوليد من هوية علامتك.</small>}
           </label>
           <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
