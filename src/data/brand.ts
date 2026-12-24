@@ -288,87 +288,31 @@ export interface ExtractedField {
   accepted: boolean
 }
 
+// No brand is planted. A new workspace starts empty, and the screens invite
+// the person to fill their own identity, markets and voice.
 export const brand: Brand = {
-  id: 'brand-athar',
-  name: 'أثر',
-  tagline: 'قهوة تُترك أثرًا',
-  sector: 'قهوة مختصة',
-  workspace: 'مساحة العمل الرئيسية',
-  description: 'محمصة قهوة مختصة عربية، تبدأ من الرياض وتوسّع في مصر والخليج.',
-  marketIds: ['sa', 'ae', 'eg', 'jo'],
-  activeVersionId: 'v1.4',
-  owner: 'سارة العتيبي',
+  id: 'brand-own',
+  name: '',
+  tagline: '',
+  sector: '',
+  workspace: 'مساحة العمل',
+  description: '',
+  marketIds: [],
+  activeVersionId: '',
+  owner: '',
 }
 
-export const dnaFields: DnaField[] = [
-  { id: 'f-vision', tab: 'identity', label: 'الرؤية', value: 'أن يصبح لكل بيت عربي فنجان يعرف صاحبه باسمه.', source: 'جلسة الاكتشاف · ٢١ يوليو', status: 'approved' },
-  { id: 'f-mission', tab: 'identity', label: 'الرسالة', value: 'نحمّص القهوة على دفعات صغيرة، ونحكي قصة كل محصول بلغة أهله.', source: 'جلسة الاكتشاف · ٢١ يوليو', status: 'approved' },
-  { id: 'f-identity', tab: 'identity', label: 'وصف العلامة', value: 'محمصة مختصة تُباع بقصة محصولها، لا بخصمها. تعمل مع مزارع واحد في كل موسم وتكتب اسمه على الكيس.', source: 'دليل الهوية V1.4', status: 'approved' },
-  { id: 'f-name', tab: 'identity', label: 'الاسم والكتابة المعتمدة', value: 'أثر — تُكتب «أثر» منفردة، وبالإنجليزية ATHAR بحروف كبيرة.', hint: 'لا تُكتب «اثر» بهمزة قطع ناقصة.', source: 'دليل الهوية V1.4', status: 'approved' },
-  { id: 'f-aud-1', tab: 'audience', label: 'الشريحة الأولى', value: 'شاربو القهوة المختصة · ٢٥–٣٨ · المدن الكبرى', source: 'تحليل ٤٢ منشورًا سابقًا', status: 'approved' },
-  { id: 'f-aud-2', tab: 'audience', label: 'الشريحة الثانية', value: 'أصحاب المقاهي والشركاء · ٣٠–٥٠ · قرار شراء بطيء', source: 'ملاحظات فريق المبيعات', status: 'approved' },
-  { id: 'f-aud-3', tab: 'audience', label: 'الشريحة الثالثة', value: 'الباحثون عن هدية · ٢٨–٤٥ · يقررون في المناسبات', status: 'draft' },
-  { id: 'f-pos', tab: 'positioning', label: 'التموضع', value: 'قهوة مختصة عربية تُحمّص على دفعات صغيرة، وتُباع بقصة محصولها لا بخصمها.', source: 'دليل الهوية V1.4', status: 'approved' },
-  { id: 'f-promise', tab: 'positioning', label: 'الوعد', value: 'كل كيس يحمل اسم المزرعة والموسم ودرجة التحميص، مكتوبة بخط واضح.', source: 'دليل الهوية V1.4', status: 'approved' },
-  { id: 'f-diff', tab: 'positioning', label: 'ما يميّزنا', value: 'دفعات لا تزيد عن ١٢ كجم، وتحميص أسبوعي، ومقابلة مع المزارع في كل موسم.', status: 'review' },
-  { id: 'f-persona', tab: 'voice', label: 'شخصية العلامة', value: 'دافئة، واثقة، قريبة. تعرف ما تقوله ولا ترفع صوتها.', source: 'دليل الهوية V1.4', status: 'approved' },
-  { id: 'f-voice', tab: 'voice', label: 'نبرة التواصل', value: 'فصحى مبسطة في المحتوى المكتوب، ولهجة السوق في المحادثات والردود.', source: 'تحديث ١٨ ديسمبر', status: 'review' },
-  { id: 'f-say', tab: 'voice', label: 'ما نقوله دائمًا', value: 'نبدأ بفعل، ونصف النكهة بمقارنة مألوفة: تمر، لوز، عسل.', status: 'approved' },
-  { id: 'f-notsay', tab: 'voice', label: 'ما لا نقوله', value: 'لا «الأفضل في العالم»، ولا أرقام بلا مصدر، ولا «عزيزي العميل».', status: 'approved' },
-  { id: 'f-claim', tab: 'facts', label: 'ادعاء معتمد', value: 'نحمّص في الرياض على دفعات لا تزيد عن ١٢ كجم.', source: 'مقابلة المؤسس · نوفمبر ٢٠٢٦', status: 'approved' },
-  { id: 'f-market', tab: 'facts', label: 'حقيقة عن السوق', value: '٦٨٪ من الطلبات تأتي من الرياض وجدة، والباقي من مصر والإمارات.', source: 'تقرير المبيعات · نوفمبر ٢٠٢٦', status: 'approved' },
-]
+// No fields are planted: the identity file starts empty and says so.
+export const dnaFields: DnaField[] = []
 
-export const audienceSegments: AudienceSegment[] = [
-  {
-    id: 'seg-1',
-    name: 'شاربو القهوة المختصة',
-    age: '٢٥–٣٨',
-    summary: 'يشترون أسبوعيًا، يقرؤون الكيس قبل أن يفتحوه، ويجرّبون محصولًا جديدًا كل شهر.',
-    needs: ['نكهة واضحة ومقارنة مألوفة', 'شفافية المصدر والموسم', 'طقس صباحي بسيط'],
-    objections: ['السعر أعلى من المتجر', 'يخافون من تحضير معقّد'],
-    channels: ['إنستغرام', 'تيك توك', 'نشرة بريدية'],
-  },
-  {
-    id: 'seg-2',
-    name: 'أصحاب المقاهي والشركاء',
-    age: '٣٠–٥٠',
-    summary: 'قرار شراء بطيء، يهمّهم الانتظام والتدريب أكثر من السعر.',
-    needs: ['توريد منتظم بالكميات المتفق عليها', 'تدريب الباريستا', 'هامش ربح واضح'],
-    objections: ['تقلّب السعر بين المواسم', 'الالتزام بالكميات في الذروة'],
-    channels: ['زيارات ميدانية', 'لينكدإن', 'واتساب'],
-  },
-  {
-    id: 'seg-3',
-    name: 'الباحثون عن هدية',
-    age: '٢٨–٤٥',
-    summary: 'يقررون في المناسبات والأعياد، ويهتمون بالتغليف والرسالة أكثر من النكهة.',
-    needs: ['تغليف جاهز للإهداء', 'بطاقة رسالة شخصية', 'توصيل في الموعد'],
-    objections: ['لا يعرفون الفرق بين المحاصيل', 'يخافون أن تصل متأخرة'],
-    channels: ['إنستغرام', 'بحث جوجل', 'متجر الجملة'],
-  },
-]
+// No audience segments are planted: the person writes their own.
+export const audienceSegments: AudienceSegment[] = []
 
-export const toneRules: ToneRule[] = [
-  { id: 'r1', kind: 'do', text: 'نبدأ بفعل، وننتهي بسؤال بسيط.' },
-  { id: 'r2', kind: 'do', text: 'نصف النكهة بمقارنة مألوفة: تمر، لوز، عسل.' },
-  { id: 'r3', kind: 'do', text: 'نكتب اسم المزرعة والموسم في كل مرة.' },
-  { id: 'r4', kind: 'dont', text: 'لا «الأفضل في العالم» ولا أرقام بلا مصدر.' },
-  { id: 'r5', kind: 'dont', text: 'لا نخاطب القارئ بـ«عزيزي العميل».' },
-  { id: 'r6', kind: 'dont', text: 'لا نستخدم أسعارًا في المحتوى التحريري.' },
-]
+// No tone rules are planted.
+export const toneRules: ToneRule[] = []
 
-export const facts: FactRow[] = [
-  { id: 'fa1', kind: 'fact', title: 'دفعات التحميص', detail: 'لا تزيد عن ١٢ كجم للدفعة الواحدة، تحميص أسبوعي.', verified: true },
-  { id: 'fa2', kind: 'fact', title: 'المصدر', detail: 'مزارع واحد لكل موسم، ويُكتب اسمه على الكيس.', verified: true },
-  { id: 'fa3', kind: 'fact', title: 'التوزيع', detail: '٦٨٪ من الطلبات من الرياض وجدة، والباقي مصر والإمارات.', verified: true },
-  { id: 'fa4', kind: 'source', title: 'دليل الهوية V1.4', detail: 'PDF · ٢.٤ ميجابايت · اعتُمد في ١٨ ديسمبر ٢٠٢٦.', verified: true },
-  { id: 'fa5', kind: 'source', title: 'مقابلة المؤسس', detail: 'تسجيل ٣٨ دقيقة · نوفمبر ٢٠٢٦ · استُخرجت منه ٧ حقائق.', verified: true },
-  { id: 'fa6', kind: 'source', title: 'تحليل ٤٢ منشورًا سابقًا', detail: 'CSV · استُخرجت منه أنماط النبرة والمواضيع.', verified: true },
-  { id: 'fa7', kind: 'constraint', title: 'الأسعار', detail: 'لا تُذكر في المحتوى التحريري؛ تُحدّث شهريًا في المتجر فقط.', verified: true },
-  { id: 'fa8', kind: 'constraint', title: 'المحتوى الموجّه لمصر', detail: 'لا تُستخدم مفردات خليجية (دلة، هيل، جلسة) في النص الرئيسي.', verified: false },
-  { id: 'fa9', kind: 'constraint', title: 'الادعاءات الصحية', detail: 'لا ادعاء بفوائد صحية أو طبية لأي محصول.', verified: true },
-]
+// No facts, sources or constraints are planted.
+export const facts: FactRow[] = []
 
 // No patterns are planted. A pattern is what the person made: language and
 // dialect, chosen by them. A new workspace starts with none, and the screen
@@ -376,74 +320,20 @@ export const facts: FactRow[] = [
 export const writingProfiles: WritingProfile[] = []
 
 const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
-  {
-    id: 'sa',
-    name: 'السعودية',
-    code: 'ar-SA',
-    language: 'ar',
-    dialect: 'sa',
-    coverage: 92,
-    status: 'complete',
-    glossary: [
-      { id: 'g1', term: 'إبريق', local: 'دلة', note: 'الكلمة المعتمدة في كل محتوى سعودي.' },
-      { id: 'g2', term: 'كوب', local: 'فنجان', note: 'يُستخدم «كوب» فقط عند الحديث عن أكواب التقطير.' },
-      { id: 'g3', term: 'باردة', local: 'ساقعة', note: 'في المحتوى الصيفي فقط.' },
-    ],
-  },
-  {
-    id: 'ae',
-    name: 'الإمارات',
-    code: 'ar-AE',
-    language: 'ar',
-    dialect: 'ae',
-    coverage: 78,
-    status: 'partial',
-    glossary: [
-      { id: 'g4', term: 'إبريق', local: 'دلة', note: 'نفس الاستخدام السعودي.' },
-      { id: 'g5', term: 'توصيل', local: 'توصيل نفس اليوم', note: 'يُذكر في دبي وأبوظبي فقط.' },
-    ],
-  },
-  {
-    id: 'eg',
-    name: 'مصر',
-    code: 'ar-EG',
-    language: 'ar',
-    dialect: 'eg',
-    coverage: 64,
-    status: 'partial',
-    glossary: [
-      { id: 'g6', term: 'قهوة', local: 'بُن', note: 'في السياق اليومي: «البن عندنا».' },
-      { id: 'g7', term: 'إبريق', local: 'كنكة', note: 'للمحتوى التركي فقط، لا يُستخدم للتحميص.' },
-      { id: 'g8', term: 'باردة', local: 'ساقعة', note: 'مقبولة في المحتوى الصيفي.' },
-    ],
-  },
-  {
-    id: 'jo',
-    name: 'الأردن',
-    code: 'ar-JO',
-    language: 'ar',
-    dialect: 'jo',
-    coverage: 41,
-    status: 'missing',
-    glossary: [{ id: 'g9', term: 'توصيل', local: 'توصيل', note: 'بانتظار مراجعة الشريك المحلي.' }],
-  },
+  // The four markets the app speaks are listed by name and dialect only.
+  // Nothing is planted inside them: the glossary, the phrase pairs and the
+  // forbidden words are what the person adds for their own brand.
+  { id: 'sa', name: 'السعودية', code: 'ar-SA', language: 'ar', dialect: 'sa', coverage: 0, status: 'missing', glossary: [] },
+  { id: 'ae', name: 'الإمارات', code: 'ar-AE', language: 'ar', dialect: 'ae', coverage: 0, status: 'missing', glossary: [] },
+  { id: 'eg', name: 'مصر', code: 'ar-EG', language: 'ar', dialect: 'eg', coverage: 0, status: 'missing', glossary: [] },
+  { id: 'jo', name: 'الأردن', code: 'ar-JO', language: 'ar', dialect: 'jo', coverage: 0, status: 'missing', glossary: [] },
 ]
 
-// Approved phrase pairs and forbidden vocabulary per market. Egypt is the only
-// market with authored pairs so far; the rest carry none, which the piece
-// reports instead of pretending the text was localised.
+// No phrase pairs and no forbidden words are planted for any market.
 const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
   sa: { phrases: [], avoid: [] },
   ae: { phrases: [], avoid: [] },
-  eg: {
-    phrases: [
-      { from: 'قهوة مختصة عربية تُحمّص على دفعات صغيرة، وتُباع بقصة محصولها لا بخصمها', to: 'بن مختص عربي يُحمّص على دفعات صغيرة، ويُباع بقصة محصوله لا بخصمه' },
-      { from: 'قهوة مختصة عربية تُحمّص على دفعات صغيرة', to: 'بن مختص عربي يُحمّص على دفعات صغيرة' },
-      { from: 'قهوة مختصة عربية', to: 'بن مختص عربي' },
-      { from: 'القهوة المختصة', to: 'البن المختص' },
-    ],
-    avoid: ['دلة', 'هيل', 'جلسة'],
-  },
+  eg: { phrases: [], avoid: [] },
   jo: { phrases: [], avoid: [] },
 }
 
@@ -453,110 +343,32 @@ export const markets: Market[] = marketSeeds.map(market => ({
   avoid: marketExtras[market.id]?.avoid ?? [],
 }))
 
-export const dnaVersions: DnaVersion[] = [
-  {
-    id: 'v1.4',
-    label: 'V1.4',
-    createdAt: '١٨ ديسمبر ٢٠٢٦ · ٢:٤٠ م',
-    author: 'سارة العتيبي',
-    reason: 'تحديث نبرة التواصل وإضافة سوق مصر.',
-    status: 'active',
-    contentCount: 42,
-    changes: [
-      { field: 'نبرة التواصل', before: 'فصحى رسمية في كل القنوات.', after: 'فصحى مبسطة في المكتوب، ولهجة السوق في المحادثات.' },
-      { field: 'الأسواق', before: 'السعودية، الإمارات.', after: 'السعودية، الإمارات، مصر.' },
-      { field: 'القيود', before: 'لا توجد قيود إقليمية.', after: 'منع المفردات الخليجية في المحتوى الموجّه لمصر.' },
-    ],
-  },
-  {
-    id: 'v1.3',
-    label: 'V1.3',
-    createdAt: '٢ نوفمبر ٢٠٢٦ · ١١:١٠ ص',
-    author: 'نورة القحطاني',
-    reason: 'إضافة شريحة «الباحثون عن هدية» واعتماد التموضع.',
-    status: 'archived',
-    contentCount: 27,
-    changes: [
-      { field: 'التموضع', before: 'قهوة مختصة تُحمّص أسبوعيًا.', after: 'قهوة مختصة عربية تُباع بقصة محصولها لا بخصمها.' },
-      { field: 'الجمهور', before: 'شريحتان.', after: 'ثلاث شرائح، بإضافة الباحثين عن هدية.' },
-    ],
-  },
-  {
-    id: 'v1.2',
-    label: 'V1.2',
-    createdAt: '١٤ سبتمبر ٢٠٢٦ · ٩:٢٥ ص',
-    author: 'سارة العتيبي',
-    reason: 'تعديل الوعد وإضافة المصادر.',
-    status: 'archived',
-    contentCount: 18,
-    changes: [{ field: 'الوعد', before: 'قهوة طازجة كل أسبوع.', after: 'كل كيس يحمل اسم المزرعة والموسم ودرجة التحميص.' }],
-  },
-  {
-    id: 'v1.1',
-    label: 'V1.1',
-    createdAt: '٣ أغسطس ٢٠٢٦ · ٤:٥٥ م',
-    author: 'أحمد فتحي',
-    reason: 'مراجعة ما لا نقوله بعد ملاحظات الفريق.',
-    status: 'archived',
-    contentCount: 9,
-    changes: [{ field: 'ما لا نقوله', before: 'تجنّب المبالغة.', after: 'منع «الأفضل في العالم» والأرقام بلا مصدر و«عزيزي العميل».' }],
-  },
-  {
-    id: 'v1.0',
-    label: 'V1.0',
-    createdAt: '٢١ يوليو ٢٠٢٦ · ١٢:٠٠ م',
-    author: 'سارة العتيبي',
-    reason: 'الإصدار الأول بعد جلسة الاكتشاف.',
-    status: 'archived',
-    contentCount: 0,
-    changes: [
-      { field: 'الرؤية', before: '—', after: 'أن يصبح لكل بيت عربي فنجان يعرف صاحبه باسمه.' },
-      { field: 'الرسالة', before: '—', after: 'نحمّص القهوة على دفعات صغيرة، ونحكي قصة كل محصول بلغة أهله.' },
-    ],
-  },
-]
+// No versions are planted: the first one is the person's own save.
+export const dnaVersions: DnaVersion[] = []
 
-export const auditLog: AuditEntry[] = [
-  { id: 'a1', at: '١٩ ديسمبر ٢٠٢٦ · ٥:١٢ م', actor: 'أحمد فتحي', action: 'أنشأ مسودة نمط كتابة', target: 'أثر مصر — لهجة مصرية' },
-  { id: 'a2', at: '١٨ ديسمبر ٢٠٢٦ · ٢:٤٠ م', actor: 'سارة العتيبي', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: 'V1.4', versionId: 'v1.4' },
-  { id: 'a3', at: '١٨ ديسمبر ٢٠٢٦ · ٢:١٨ م', actor: 'سارة العتيبي', action: 'عدّل نبرة التواصل', target: 'تبويب النبرة', versionId: 'v1.4' },
-  { id: 'a4', at: '١٧ ديسمبر ٢٠٢٦ · ١٠:٠٥ ص', actor: 'نورة القحطاني', action: 'أضاف معجم مصطلحات', target: 'السعودية · ٣ مصطلحات' },
-  { id: 'a5', at: '١٥ ديسمبر ٢٠٢٦ · ٣:٣٠ م', actor: 'نورة القحطاني', action: 'اعتمد نمط كتابة', target: 'أثر الخليج — لهجة خليجية' },
-  { id: 'a6', at: '٢ نوفمبر ٢٠٢٦ · ١١:١٠ ص', actor: 'نورة القحطاني', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: 'V1.3', versionId: 'v1.3' },
-  { id: 'a7', at: '٣٠ أكتوبر ٢٠٢٦ · ٩:٤٠ ص', actor: 'سارة العتيبي', action: 'رفعت مستندًا', target: 'دليل الهوية V1.3.pdf' },
-  { id: 'a8', at: '٢١ يوليو ٢٠٢٦ · ١٢:٠٠ م', actor: 'سارة العتيبي', action: 'أنشأ ملف العلامة', target: 'V1.0', versionId: 'v1.0' },
-]
+// The log starts empty; every entry is something the person did.
+export const auditLog: AuditEntry[] = []
 
 export const discoveryQuestions: DiscoveryQuestion[] = [
-  { id: 'q1', prompt: 'لماذا بدأت العلامة؟', hint: 'نريد الجملة التي تقولها للمزارع، لا للمستثمر.', answer: 'بدأنا لأن القهوة العربية تُباع بلا اسم مزرعتها. أردنا أن يعرف الشارب من زرع ما يشربه.', state: 'answered' },
-  { id: 'q2', prompt: 'ما الذي يجب أن يشعر به العميل بعد أول فنجان؟', answer: 'أنه عرف شيئًا جديدًا، وأنه يستطيع أن يحكيه لصديق.', state: 'answered' },
-  { id: 'q3', prompt: 'ما الجملة التي لا تقولها العلامة أبدًا؟', answer: '«الأفضل في العالم». لا نستخدم المبالغة، ولا الأرقام بلا مصدر.', state: 'answered' },
-  { id: 'q4', prompt: 'من هو المنافس الذي تحترمه؟ ولماذا؟', answer: 'المحمصات الصغيرة التي تكتب اسم المزرعة. نحترم وضوحها لا حجمها.', state: 'answered' },
+  { id: 'q1', prompt: 'لماذا بدأت العلامة؟', hint: 'الجملة التي تقولها لأقرب شخص، لا للمستثمر.', state: 'open' },
+  { id: 'q2', prompt: 'ما الذي يجب أن يشعر به العميل بعد أول تجربة؟', state: 'open' },
+  { id: 'q3', prompt: 'ما الجملة التي لا تقولها العلامة أبدًا؟', state: 'open' },
+  { id: 'q4', prompt: 'من هو المنافس الذي تحترمه؟ ولماذا؟', state: 'open' },
   {
     id: 'q5',
     prompt: 'هل تختلف النبرة بين السوق السعودي والمصري؟',
     options: ['نعم، تختلف في المفردات فقط', 'نعم، تختلف في المفردات والنبرة', 'لا، نبرة واحدة في كل الأسواق'],
-    answer: 'نعم، تختلف في المفردات فقط',
-    state: 'answered',
+    state: 'open',
   },
   { id: 'q6', prompt: 'ما الحد الذي لا تتجاوزه العلامة في الادعاءات؟', hint: 'صحي؟ سعري؟ منافسة؟', state: 'open' },
   { id: 'q7', prompt: 'لو رفض العميل السعر، ما البديل الذي تقدمه؟', state: 'open', followUpOf: 'q5' },
 ]
 
-export const discoveryDocs: DiscoveryDoc[] = [
-  { id: 'd1', name: 'دليل الهوية V1.4.pdf', type: 'PDF', size: '٢.٤ ميجابايت', status: 'extracted', fields: 11 },
-  { id: 'd2', name: 'تحليل ٤٢ منشورًا سابقًا.csv', type: 'CSV', size: '٣١٢ كيلوبايت', status: 'extracted', fields: 6 },
-  { id: 'd3', name: 'مقابلة المؤسس.docx', type: 'DOCX', size: '٨٩ كيلوبايت', status: 'extracted', fields: 7 },
-]
+// No documents are planted.
+export const discoveryDocs: DiscoveryDoc[] = []
 
-export const extractedFields: ExtractedField[] = [
-  { id: 'x1', label: 'الرؤية', value: 'أن يصبح لكل بيت عربي فنجان يعرف صاحبه باسمه.', confidence: 91, source: 'دليل الهوية V1.4.pdf', accepted: true },
-  { id: 'x2', label: 'الرسالة', value: 'نحمّص القهوة على دفعات صغيرة، ونحكي قصة كل محصول بلغة أهله.', confidence: 88, source: 'دليل الهوية V1.4.pdf', accepted: true },
-  { id: 'x3', label: 'التموضع', value: 'قهوة مختصة عربية تُباع بقصة محصولها لا بخصمها.', confidence: 84, source: 'تحليل ٤٢ منشورًا سابقًا.csv', accepted: true },
-  { id: 'x4', label: 'نبرة التواصل', value: 'فصحى مبسطة، وجُمل قصيرة، بلا مبالغة.', confidence: 76, source: 'تحليل ٤٢ منشورًا سابقًا.csv', accepted: false },
-  { id: 'x5', label: 'حقيقة قابلة للاستخدام', value: 'الدفعة لا تزيد عن ١٢ كجم، وتحميص أسبوعي.', confidence: 93, source: 'مقابلة المؤسس.docx', accepted: true },
-  { id: 'x6', label: 'قيد إقليمي', value: 'منع المفردات الخليجية في المحتوى الموجّه لمصر.', confidence: 62, source: 'مقابلة المؤسس.docx', accepted: false },
-]
+// Nothing is extracted until a document is uploaded.
+export const extractedFields: ExtractedField[] = []
 
 export const arabicDigits = (value: number | string) =>
   String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])

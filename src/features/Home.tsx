@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
-import { markets, toneRules } from '../data/brand'
+import { markets } from '../data/brand'
 import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, planTabs, plansByTab, pricingHead, services, sprint, type MarketId, type PlanTabId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
@@ -51,7 +51,9 @@ const STEPS = [
 
 // One market in depth, read from the app's own data. The rest of the markets
 // are named in one muted line: no dialect grid, no breadth we do not have.
-const home = markets[0]
+// The marketing page carries its own example copy: it never reads the
+// workspace's markets or glossary, which start empty.
+const homeExample = { local: 'دليفري', term: 'توصيل' }
 // The four markets the page speaks for. Name and code only: the lexicon and the
 // tone are what differ per market, and the sample lines for each are the
 // author's to write, so none are invented here.
@@ -61,7 +63,8 @@ const PUB_MARKETS = [
   { name: 'إماراتي', code: 'ar-AE' },
   { name: 'كويتي', code: 'ar-KW' },
 ]
-const toneRule = toneRules.find(r => r.kind === 'dont' && r.text.includes('عزيزي العميل')) ?? toneRules[3]
+// The marketing page's own example rule: never the workspace's data.
+const toneRule = { text: 'لا نخاطب القارئ بـ«عزيزي العميل»' }
 // The marketing page describes the product, not the workspace: this line is its
 // own example copy, so it never reads the person's patterns.
 const tone = 'رصين وواضح'
@@ -223,7 +226,7 @@ export function Home() {
 
           <div className="pub-identity">
             <div className="pub-identity-cells">
-              <div><b>المعجم</b><span>{home.glossary[0].local} لا {home.glossary[0].term}</span></div>
+              <div><b>المعجم</b><span>{homeExample.local} لا {homeExample.term}</span></div>
               <div><b>النبرة</b><span>{tone}</span></div>
               <div><b>القواعد</b><span>لا مبالغة ولا أرقام بلا مصدر</span></div>
             </div>

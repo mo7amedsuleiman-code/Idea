@@ -115,21 +115,23 @@ export function Dashboard() {
 
       <section className="panel brand-health">
         <div className="panel-heading"><div><h3>حالة هوية العلامة</h3><p>{store.brandName} · {store.activeVersion?.label}</p></div></div>
-        <div className="health-score">
-          <div className="donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%, var(--border) ${store.completion}% 100%)` }}>
-            <div><strong>{arabicDigits(store.completion)}٪</strong><small>مكتمل</small></div>
-          </div>
-          <div className="health-copy">
-            <Badge tone={healthTone}>{healthLabel}</Badge>
-            <p>{store.pendingFields.length ? `${fieldCount(store.pendingFields.length)} معدّل بانتظار الاعتماد.` : 'لا تعديلات معلّقة على الهوية.'}</p>
-          </div>
-        </div>
-        <div className="health-list">
+        {store.fields.length === 0
+          ? <p className="muted-note" style={{ paddingTop: 12 }}>ملف العلامة فاضي لسه. ابدأ جلسة اكتشاف، وبعد أول اعتماد هيظهر هنا مكتمل كام في المية.</p>
+          : <div className="health-score">
+            <div className="donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%, var(--border) ${store.completion}% 100%)` }}>
+              <div><strong>{arabicDigits(store.completion)}٪</strong><small>مكتمل</small></div>
+            </div>
+            <div className="health-copy">
+              <Badge tone={healthTone}>{healthLabel}</Badge>
+              <p>{store.pendingFields.length ? `${fieldCount(store.pendingFields.length)} معدّل بانتظار الاعتماد.` : 'لا تعديلات معلّقة على الهوية.'}</p>
+            </div>
+          </div>}
+        {store.fields.length > 0 && <div className="health-list">
           {dnaTabs.map(tab => <div key={tab.id}>
             <span><i className={`health-dot ${tab.done === tab.total ? 'dot-green' : 'dot-amber'}`} /> {tab.label}</span>
             <strong>{tab.done === tab.total ? 'مكتمل' : `${arabicDigits(tab.done)}/${arabicDigits(tab.total)}`}</strong>
           </div>)}
-        </div>
+        </div>}
         <Link className="text-button" to="/brand-intelligence">مراجعة ملف العلامة <ArrowDownLeft size={15} /></Link>
       </section>
     </div>

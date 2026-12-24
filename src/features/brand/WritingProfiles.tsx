@@ -146,6 +146,7 @@ export function WritingProfiles() {
             <label className="field"><span>الشريحة</span>
               <select value={draft.audienceId} onChange={e => setDraft({ ...draft, audienceId: e.target.value })}>
                 <option value="">بدون شريحة محددة</option>
+                <option value="">بدون شريحة محددة</option>
                 {audienceSegments.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </label>

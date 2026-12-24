@@ -49,8 +49,8 @@ export function BrandIntelligence() {
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={4} /></div>
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
-  if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش DNA محفوظ لـ«أثر». ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." action={<Link className="button button-primary" to="/discovery">ابدأ استوديو الاكتشاف <ArrowDownLeft size={16} /></Link>} icon={<FileText size={20} />} />
+  if (state === 'empty' || store.fields.length === 0) return <div className="brand-page">{head}
+    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش DNA محفوظ. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." action={<Link className="button button-primary" to="/discovery">ابدأ استوديو الاكتشاف <ArrowDownLeft size={16} /></Link>} icon={<FileText size={20} />} />
   </div>
 
   return <div className="brand-page">
@@ -72,51 +72,22 @@ export function BrandIntelligence() {
           </div>
 
           {tab === 'audience' && <div className="bi-segments">
-            <div className="bi-subhead"><h3>شرائح الجمهور</h3><span>٣ شرائح معتمدة في الـDNA</span></div>
-            <div className="bi-segment-grid">
-              {[
-                { name: 'شاربو القهوة المختصة', age: '٢٥–٣٨', need: 'نكهة واضحة وشفافية مصدر', obj: 'السعر أعلى من المتجر', ch: 'إنستغرام · تيك توك' },
-                { name: 'أصحاب المقاهي والشركاء', age: '٣٠–٥٠', need: 'توريد منتظم وتدريب', obj: 'تقلّب السعر بين المواسم', ch: 'لينكدإن · زيارات' },
-                { name: 'الباحثون عن هدية', age: '٢٨–٤٥', need: 'تغليف وبطاقة رسالة', obj: 'لا يعرفون الفرق بين المحاصيل', ch: 'بحث جوجل · متجر' },
-              ].map(seg => <div className="bi-segment" key={seg.name}>
-                <div className="bi-segment-head"><strong>{seg.name}</strong><Badge tone="info">{seg.age}</Badge></div>
-                <p><span>يحتاج:</span> {seg.need}</p>
-                <p><span>يعترض:</span> {seg.obj}</p>
-                <p className="bi-segment-channels"><Users size={13} /> {seg.ch}</p>
-              </div>)}
-            </div>
+            <div className="bi-subhead"><h3>شرائح الجمهور</h3><span>{store.fields.filter(f => f.tab === 'audience').length ? `${arabicDigits(store.fields.filter(f => f.tab === 'audience').length)} شريحة في الملف` : 'مفيش شرائح بعد'}</span></div>
+            {store.fields.some(f => f.tab === 'audience')
+              ? <p className="muted-note">الشرائح مكتوبة فوق في حقول «الجمهور المستهدف». تُستخدم كما هي في كل توليد.</p>
+              : <p className="muted-note">لسه مفيش شرائح جمهور في ملف العلامة. ابدأ جلسة اكتشاف، والمنصة تستخرجها معاك.</p>}
           </div>}
 
           {tab === 'voice' && <div className="bi-rules">
             <div className="bi-subhead"><h3>قواعد النبرة</h3><Link className="text-button" to="/writing-profiles">أنماط الكتابة <ArrowDownLeft size={14} /></Link></div>
-            <div className="bi-rule-cols">
-              <div className="bi-rule-col">
-                <h4><CheckCircle2 size={15} /> نقول</h4>
-                <ul><li>نبدأ بفعل، وننتهي بسؤال بسيط.</li><li>نصف النكهة بمقارنة مألوفة: تمر، لوز، عسل.</li><li>نكتب اسم المزرعة والموسم في كل مرة.</li></ul>
-              </div>
-              <div className="bi-rule-col dont">
-                <h4><ShieldCheck size={15} /> لا نقول</h4>
-                <ul><li>لا «الأفضل في العالم» ولا أرقام بلا مصدر.</li><li>لا نخاطب القارئ بـ«عزيزي العميل».</li><li>لا أسعار في المحتوى التحريري.</li></ul>
-              </div>
-            </div>
+            <p className="muted-note">قواعد النبرة بقت جوه نمط الكتابة نفسه: افتح «أنماط الكتابة» واكتب «نقول» و«لا نقول» في النمط اللي بتستخدمه.</p>
           </div>}
 
           {tab === 'facts' && <div className="bi-facts">
-            <div className="bi-subhead"><h3>الحقائق والمصادر والقيود</h3><span>٩ بنود · ٧ موثّقة</span></div>
-            <div className="responsive-table">
-              <table>
-                <thead><tr><th>البند</th><th>النوع</th><th>التفصيل</th><th>الحالة</th></tr></thead>
-                <tbody>
-                  {[
-                    { kind: 'حقيقة', title: 'دفعات التحميص', detail: 'لا تزيد عن ١٢ كجم للدفعة، تحميص أسبوعي.', ok: true },
-                    { kind: 'حقيقة', title: 'المصدر', detail: 'مزارع واحد لكل موسم، ويُكتب اسمه على الكيس.', ok: true },
-                    { kind: 'مصدر', title: 'دليل الهوية V1.4', detail: 'PDF · اعتُمد في ١٨ ديسمبر ٢٠٢٦.', ok: true },
-                    { kind: 'قيد', title: 'الأسعار', detail: 'لا تُذكر في المحتوى التحريري؛ تُحدّث شهريًا في المتجر.', ok: true },
-                    { kind: 'قيد', title: 'المحتوى الموجّه لمصر', detail: 'لا مفردات خليجية في النص الرئيسي.', ok: false },
-                  ].map(row => <tr key={row.title}><td>{row.title}</td><td>{row.kind}</td><td className="bi-cell-wrap">{row.detail}</td><td><Badge tone={row.ok ? 'success' : 'warning'}>{row.ok ? 'موثّق' : 'يحتاج تأكيد'}</Badge></td></tr>)}
-                </tbody>
-              </table>
-            </div>
+            <div className="bi-subhead"><h3>الحقائق والمصادر والقيود</h3><span>{arabicDigits(store.extracts.length)} مستخرج من المستندات</span></div>
+            {store.extracts.length
+              ? <p className="muted-note">المستخرجات بانتظار قبولك في «استوديو الاكتشاف».</p>
+              : <p className="muted-note">مفيش حقائق أو مصادر أو قيود مسجّلة. ارفع مستندًا في «استوديو الاكتشاف» والمنصة تستخرج منه.</p>}
           </div>}
         </div>
       </div>
@@ -125,7 +96,7 @@ export function BrandIntelligence() {
         <section className="panel bi-completion">
           <div className="bi-completion-top">
             <div>
-              <Badge tone="success">الإصدار النشط {store.activeVersion.label}</Badge>
+              <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
               <h3>اكتمال الـDNA</h3>
               <p>{arabicDigits(store.fields.filter(f => f.status === 'approved').length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
             </div>

@@ -10,7 +10,7 @@ export function DnaVersions() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
   const [fromId, setFromId] = useState(store.versions[1]?.id ?? store.versions[0]?.id ?? '')
-  const [toId, setToId] = useState(store.activeVersion.id)
+  const [toId, setToId] = useState(store.activeVersion?.id ?? '')
   const [reverting, setReverting] = useState<string | null>(null)
 
   const from = store.versions.find(v => v.id === fromId) ?? store.versions[0]
@@ -22,7 +22,7 @@ export function DnaVersions() {
     title="إصدارات الـDNA وسجل التعديلات"
     subtitle="كل تغيير في الـDNA بيتسجل، وكل محتوى قديم بيفضل مربوط بالإصدار اللي اتولد عليه."
     actions={<>
-      <Badge tone="success">الإصدار النشط {store.activeVersion.label}</Badge>
+      <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
       <Link className="button button-outline" to="/brand-intelligence">ذكاء العلامة <ArrowDownLeft size={16} /></Link>
     </>}
   />
@@ -30,7 +30,7 @@ export function DnaVersions() {
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={3} /></div>
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
-  if (state === 'empty') return <div className="brand-page">{head}
+  if (state === 'empty' || store.versions.length === 0) return <div className="brand-page">{head}
     <EmptyState title="مفيش إصدارات مسجلة" text="أول اعتماد للـDNA بينشئ الإصدار V1.0، وبعده كل تعديل بيتسجل باسم صاحبه وسببه." action={<Link className="button button-primary" to="/brand-intelligence">ارجع لذكاء العلامة <ArrowDownLeft size={16} /></Link>} icon={<History size={20} />} />
   </div>
 
@@ -56,7 +56,7 @@ export function DnaVersions() {
               <span>· {arabicDigits(v.changes.length)} تغييرات</span>
             </div>
             <div className="bi-version-actions">
-              <button className="text-button" onClick={() => { setFromId(v.id); setToId(store.activeVersion.id) }}><GitCompare size={14} /> قارن بالنشط</button>
+              <button className="text-button" onClick={() => { setFromId(v.id); setToId(store.activeVersion?.id ?? '') }}><GitCompare size={14} /> قارن بالنشط</button>
               {v.status !== 'active' && <button className="text-button" onClick={() => setReverting(v.id)}><RotateCcw size={14} /> رجوع لهذا الإصدار</button>}
             </div>
           </li>)}
