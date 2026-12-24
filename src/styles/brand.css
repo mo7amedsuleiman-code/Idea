@@ -264,7 +264,7 @@
 .bi-modal p{font-size:11px;color:var(--muted);line-height:1.9;margin:14px 0 16px}
 
 @media(max-width:1100px){
-  .bi-layout,.bi-version-layout,.bi-profile-layout{grid-template-columns:1fr}
+  .bi-layout,.bi-version-layout{grid-template-columns:1fr}
   .bi-aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}
   .bi-segment-grid{grid-template-columns:1fr}
   .bi-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -339,9 +339,8 @@
 .bi-editor-grid .field{min-width:0}
 .bi-editor-grid .field input,.bi-editor-grid .field select{max-width:100%;min-width:0}
 .bi-editor-grid .field-note{overflow-wrap:anywhere}
-@media(max-width:1300px){
+@media(max-width:899px){
   .bi-profile-layout{grid-template-columns:minmax(0,1fr)}
   .bi-profile-list{max-height:none}
-  .bi-editor-grid{grid-template-columns:minmax(0,1fr)}
 }
 .bi-title-text{font-size:16px;font-weight:700;margin:0;color:var(--text)}
