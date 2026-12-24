@@ -78,7 +78,7 @@ export const isManagedPlan = (id?: string | null): boolean =>
  * قايمة الحسابات عند الأدمن، والسطر اللي تحتها في مكان اللي فيه مساحة،
  * كلهم بيقروا من هنا.
  */
-export const MANAGED_BADGE_LABEL = 'فريق سياق'
+export const MANAGED_BADGE_LABEL = 'باقة التنفيذ الكامل'
 export const MANAGED_BADGE_NOTE = 'يراجعها فريق سياق وتصلك جاهزة للتسليم'
 
 export type PlanUsage = {
