@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
+import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -68,27 +68,32 @@ export const tenantLine = (input: {
   }
   const profile = input.profile
   if (profile) {
-    const language = profile.language
+    // The list names a pattern by its language and dialect (profileTitle), so
+    // the request names it the same way. The stored `name` field is older and
+    // can carry a dialect the person has since changed, and then the engine
+    // writes in a register the screen never showed.
+    const shown = speechOf(profile)
+    const language = shown.language
     const languageLabel = PROFILE_LANGUAGES.find(l => l.id === language)?.label
     // A profile stored before the band existed has no language of its own, but
     // an Arabic dialect label is proof of one.
     const implied: 'ar' | null = language ? null : (LEGACY_DIALECTS[profile.dialect] ? 'ar' : null)
     const spoken = language ?? implied
     if (spoken) add('اللغة', languageLabel ?? PROFILE_LANGUAGES.find(l => l.id === spoken)?.label)
-    const dialectId = profile.dialect && PROFILE_DIALECTS[spoken ?? 'ar'].some(d => d.id === profile.dialect)
-      ? profile.dialect
-      : LEGACY_DIALECTS[profile.dialect]
+    const dialectId = shown.dialect && PROFILE_DIALECTS[spoken ?? 'ar'].some(d => d.id === shown.dialect)
+      ? shown.dialect
+      : LEGACY_DIALECTS[shown.dialect]
     if (spoken && dialectId && PROFILE_DIALECTS[spoken].some(d => d.id === dialectId)) {
       add('اللهجة', dialectLabel(spoken, dialectId))
     }
-    add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === profile.formality)?.label)
-    add('النبرة', profile.tone)
+    add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === shown.formality)?.label)
+    add('النبرة', shown.tone)
   }
   add('قطاع', input.sector)
   add('السوق', input.market?.name)
   add('الشريحة', input.audience?.name)
   add('القناة', input.channelLabel)
-  add('نمط الكتابة', profile?.name)
+  add('نمط الكتابة', profile ? profileTitle(speechOf(profile)) : undefined)
   const name = input.brandName.trim()
   return parts.length ? `${name} (${parts.join('، ')})` : name
 }
@@ -328,7 +333,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       name: 'النبرة',
       status: 'passed',
       detail: `${registerLabel(register)} · ${styleLine(profile.style)}`,
-      changed: [`نمط ${profile.name}`],
+      changed: [`نمط ${profileTitle(speechOf(profile))}`],
       rejected: profile.status === 'approved' ? [] : [`النمط «${profile.name}» غير معتمد بعد.`],
     },
     {
