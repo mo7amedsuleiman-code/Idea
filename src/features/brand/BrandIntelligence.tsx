@@ -98,7 +98,7 @@ export function BrandIntelligence() {
             <div>
               <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
               <h3>اكتمال الـDNA</h3>
-              <p>{arabicDigits(store.fields.filter(f => f.status === 'approved').length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
+              <p>{arabicDigits(store.fields.filter(f => f.status === 'approved' && f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
             </div>
             <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
               <div><strong>{arabicDigits(store.completion)}٪</strong></div>
@@ -107,7 +107,7 @@ export function BrandIntelligence() {
           <div className="bi-completion-list">
             {tabs.map(t => {
               const total = store.fields.filter(f => f.tab === t.id).length
-              const ok = store.fields.filter(f => f.tab === t.id && f.status === 'approved').length
+              const ok = store.fields.filter(f => f.tab === t.id && f.status === 'approved' && f.value.trim().length > 0).length
               return <button key={t.id} className="bi-completion-row" onClick={() => setTab(t.id)}>
                 <span>{sectionLabels[t.id]}</span>
                 <span className="bi-completion-value">{arabicDigits(ok)}/{arabicDigits(total)}</span>

@@ -448,7 +448,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return version
   }
 
-  const completion = Math.round((fields.filter(f => f.value.trim().length > 0).length / fields.length) * 100)
+  // The circle counts the fields the DNA actually carries: a field that was
+  // filled but never approved is not part of the approved identity, and a
+  // circle that said 100% over lists reading 14 من 17 contradicted itself.
+  const approvedFieldCount = fields.filter(f => f.status === 'approved' && f.value.trim().length > 0).length
+  const completion = fields.length ? Math.round((approvedFieldCount / fields.length) * 100) : 0
   const activeVersion = versions.find(v => v.status === 'active') ?? versions[0]
   const pendingFields = fields.filter(f => f.value !== baseline[f.id])
 
