@@ -113,6 +113,7 @@ interface BrandStore {
   acceptAllExtracts: () => void
   approveDiscovery: (reason: string) => DnaVersion | null
   notify: (message: string) => void
+  saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
   regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
@@ -215,9 +216,21 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       current.map(f => (f.id === id ? { ...f, value, status: f.value === value ? f.status : 'draft' } : f)),
     )
 
+  // The screens that say «حفظ» write the whole workspace right now and say
+  // when, instead of only showing a toast over work that was already saved.
+  const saveNow = (label?: string) => {
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    syncRef.current.markDirty(envelope)
+    const at = new Intl.DateTimeFormat('ar-EG-u-nu-arab', { hour: 'numeric', minute: '2-digit' }).format(new Date())
+    notify(label ? `اتحفظ ${label} في مساحة العمل · ${at}.` : `اتحفظت مساحة العمل · ${at}.`)
+  }
+
   const saveDraft = () => {
+    const changed = fields.filter(f => f.value !== baseline[f.id])
     setFields(current => current.map(f => (f.value !== baseline[f.id] ? { ...f, status: 'draft' } : f)))
-    notify('تم حفظ التغييرات كمسودة. لا يظهر أي تعديل في الـDNA المعتمد قبل الاعتماد.')
+    notify(changed.length
+      ? `اتحفظ ${changed.length} تعديلًا كمسودة. ما بيظهرش في الـDNA المعتمد قبل الاعتماد.`
+      : 'مفيش تعديلات جديدة تحفظها. الـDNA المعتمد زي ما هو.')
   }
 
   const approve = (reason: string) => {
@@ -628,7 +641,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, saveDraft, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
+    setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
     sync: sync.info,

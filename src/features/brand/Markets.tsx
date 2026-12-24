@@ -174,7 +174,7 @@ export function Markets() {
           </div>
         </div>}
 
-        <div className="bi-step-actions"><span className="muted-note">التغييرات هنا تُحدّث تغطية السوق مباشرة.</span><button className="button button-primary" onClick={() => store.notify(`تم حفظ إعدادات سوق ${market.name}.`)}><Save size={15} /> حفظ إعدادات السوق</button></div>
+        <div className="bi-step-actions"><span className="muted-note">التغييرات هنا تُحدّث تغطية السوق مباشرة، والزرار بيثبّتها في مساحة العمل.</span><button className="button button-primary" onClick={() => store.saveNow(`إعدادات سوق ${market.name}`)}><Save size={15} /> حفظ إعدادات السوق</button></div>
       </section>
 
       <aside className="bi-aside">
