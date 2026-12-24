@@ -16,6 +16,9 @@ export function GenericPage({title,path}:{title:string;path:string}){
  const [query,setQuery]=useState('')
  const [showModal,setShowModal]=useState(false)
  const [notice,setNotice]=useState('')
+ // A plan is money: the change waits for one screen that names the price, the
+ // monthly limit, and the date it takes effect.
+ const [pending,setPending]=useState<string|null>(null)
  const store=useBrandData()
  const {plan,usage,setPlan}=store
  const isCreate=path.includes('content-studio')
@@ -27,9 +30,23 @@ export function GenericPage({title,path}:{title:string;path:string}){
    {!isBilling&&<div className="quick-stats"><div className="mini-stat"><span>إجمالي العناصر</span><strong>{isBrand?'3':'24'}</strong></div><div className="mini-stat"><span>نشطة</span><strong>{isBrand?'2':'16'}</strong></div><div className="mini-stat"><span>تحتاج إجراء</span><strong>{isBrand?'1':'4'}</strong></div></div>}
    {isBrand&&<div className="panel dna-overview"><div className="dna-heading"><div><Badge tone="success">الإصدار النشط V1.4</Badge><h3>العلامة الرئيسية</h3><p>ملف الهوية والاستراتيجية ونبرة التواصل.</p></div><div className="dna-progress"><strong>86%</strong><span>اكتمال البيانات</span></div></div><div className="dna-sections"><div><span>الهوية والتموضع</span><Badge tone="success">مكتمل</Badge></div><div><span>الجمهور المستهدف</span><Badge tone="success">مكتمل</Badge></div><div><span>نبرة التواصل</span><Badge tone="warning">يحتاج مراجعة</Badge></div><div><span>الرسائل والادعاءات</span><Badge tone="info">قيد المراجعة</Badge></div></div></div>}
    {isBilling&&<><div className="billing-cards"><div className="panel plan-card"><span className="muted-note">الباقة الحالية</span><h2>{plan.label}</h2><Badge tone="success">نشطة</Badge><p>{plan.limit===null?'بلا حد أعلى للقطع':'{0} قطعة شهريًا'.replace('{0}',arabicDigits(plan.limit))} · {plan.price}</p></div><div className="panel usage-card"><span className="muted-note">استهلاك الشهر الحالي</span><h2>{arabicDigits(usage.percentUsed)}٪</h2>{usage.limit!==null&&<div className="usage-track large"><i style={{width:`${usage.percentUsed}%`}}/></div>}<p>{usage.limit===null?`${arabicDigits(usage.used)} قطعة هذا الشهر، والباقة بلا حد أعلى.`:`${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} قطعة · متاح ${arabicDigits(usage.percentAvailable)}٪ حتى نهاية الشهر.`}</p></div></div>
-   <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد القطع التي يمكن إنشاؤها كل شهر، وتُحسب من القطع الفعلية."/><div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}><strong>{p.label}</strong><span>{p.limit===null?'بلا حد أعلى للقطع':'{0} قطعة شهريًا'.replace('{0}',arabicDigits(p.limit))}</span><span>{p.price}</span><button className="button button-outline button-small" onClick={()=>setPlan(p.id)} disabled={p.id===plan.id}>{p.id===plan.id?'باقتك الحالية':'اختيار الباقة'}</button></div>)}</div></section></>}
+   <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد القطع التي يمكن إنشاؤها كل شهر، وتُحسب من القطع الفعلية."/><div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}><strong>{p.label}</strong><span>{p.limit===null?'بلا حد أعلى للقطع':'{0} قطعة شهريًا'.replace('{0}',arabicDigits(p.limit))}</span><span>{p.price}</span><button className="button button-outline button-small" onClick={()=>setPending(p.id)} disabled={p.id===plan.id}>{p.id===plan.id?'باقتك الحالية':'اختيار الباقة'}</button></div>)}</div></section></>}
    {!isBilling&&<section className="panel table-panel"><SectionTitle title="أحدث العناصر" subtitle="قائمة تجريبية لتوضيح شكل البيانات وإجراءاتها." action={<button className="button button-outline button-small"><SlidersHorizontal size={15}/> تخصيص العرض</button>}/><div className="table-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث في العناصر..."/></div><button className="button button-outline button-small"><Filter size={15}/> تصفية</button></div><div className="responsive-table"><table><thead><tr><th>الاسم</th><th>النوع</th><th>المسؤول</th><th>آخر تحديث</th><th>الحالة</th><th></th></tr></thead><tbody>{rows.filter(r=>r.name.includes(query)||r.type.includes(query)).map((r,i)=><tr key={i}><td><div className="table-name"><span className="table-file-icon"><FileText size={16}/></span><strong>{r.name}</strong></div></td><td>{r.type}</td><td>{r.owner}</td><td>{r.date}</td><td><Badge tone={r.tone}>{r.status}</Badge></td><td><button className="icon-button"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table></div><div className="table-footer"><span>عرض {rows.length} من 24 عنصرًا</span><div><button disabled>السابق</button><button className="current-page">1</button><button>2</button><button>3</button><button>التالي</button></div></div></section>}
   </>}
+  {pending&&(()=>{const next=APP_PLANS.find(p=>p.id===pending); if(!next) return null; return <div className="modal-backdrop" onClick={()=>setPending(null)}><div className="modal-card plan-confirm" onClick={e=>e.stopPropagation()}>
+    <div className="modal-head"><h3>تأكيد تغيير الباقة</h3><button className="icon-button" onClick={()=>setPending(null)}>×</button></div>
+    <p>الباقة بتتغير فورًا، والحد الشهري بيبدأ يتحسب من الشهر الجاري.</p>
+    <div className="plan-confirm-rows">
+      <div><span>الباقة الحالية</span><strong>{plan.label}</strong></div>
+      <div><span>الباقة الجديدة</span><strong>{next.label}</strong></div>
+      <div><span>السعر</span><strong>{next.price}</strong></div>
+      <div><span>الحد الشهري</span><strong>{next.limit===null?'بلا حد أعلى للقطع':`${arabicDigits(next.limit)} قطعة في الشهر`}</strong></div>
+    </div>
+    <div className="modal-actions">
+      <button className="button button-outline" onClick={()=>setPending(null)}>إلغاء</button>
+      <button className="button button-primary" onClick={()=>{setPlan(next.id); setPending(null); setNotice(`باقتك بقت ${next.label} · ${next.price}`)}}>تأكيد التغيير</button>
+    </div>
+  </div></div>})()}
   {showModal&&<div className="modal-backdrop" onClick={()=>setShowModal(false)}><div className="modal-card" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{isCreate?'إنشاء طلب محتوى':'إضافة عنصر جديد'}</h3><button className="icon-button" onClick={()=>setShowModal(false)}>×</button></div><p>هذه نافذة تجريبية. سيتم توصيل الإجراء بالبيانات الفعلية عند استكمال خدمات التطبيق.</p><button className="button button-primary" onClick={()=>setShowModal(false)}>حسنًا</button></div></div>}
  </div>
 }
