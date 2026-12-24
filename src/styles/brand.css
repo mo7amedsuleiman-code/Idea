@@ -344,3 +344,4 @@
   .bi-profile-list{max-height:none}
   .bi-editor-grid{grid-template-columns:minmax(0,1fr)}
 }
+.bi-title-text{font-size:16px;font-weight:700;margin:0;color:var(--text)}

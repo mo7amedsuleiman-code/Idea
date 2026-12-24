@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownLeft, Check, Eye, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, audienceSegments, dialectLabel, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
+import { arabicDigits, audienceSegments, dialectLabel, profileTitle, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
 
@@ -12,10 +12,10 @@ export function WritingProfiles() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
   const [selectedId, setSelectedId] = useState(store.profiles[0]?.id ?? '')
+  const [query, setQuery] = useState('')
   const [draft, setDraft] = useState<WritingProfile | null>(null)
   const [sample, setSample] = useState(defaultSample)
   const [creating, setCreating] = useState(false)
-  const [newName, setNewName] = useState('')
 
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
 
@@ -23,8 +23,7 @@ export function WritingProfiles() {
     setDraft(selected ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] } : null)
   }, [selectedId, store.profiles.length])
 
-  // The whole list, with no search box: a handful of patterns does not need one.
-  const visible = store.profiles.map(speechOf)
+  const visible = store.profiles.map(speechOf).filter(p => profileTitle(p).includes(query) || p.tone.includes(query))
   const violations = useMemo(() => {
     if (!draft) return []
     return draft.banned.filter(word => word && sample.includes(word))
@@ -33,7 +32,7 @@ export function WritingProfiles() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="أنماط الكتابة"
-    subtitle="قوالب صوت ونبرة جاهزة للتوليد، مبنية على الـDNA ومقاسة على لهجة السوق."
+    subtitle="نمطك هو لغتك ولهجتك: اختارهم، وحطّ النبرة تحتها. مفيش أنماط جاهزة من عندنا."
     actions={<>
       <Badge tone="info">{arabicDigits(store.profiles.filter(p => p.status === 'approved').length)} أنماط معتمدة</Badge>
       <Link className="button button-outline" to="/markets">الأسواق واللهجات <ArrowDownLeft size={16} /></Link>
@@ -41,11 +40,27 @@ export function WritingProfiles() {
     </>}
   />
 
+  const newPatternModal = () => (
+      creating && <Modal title="نمط كتابة جديد" onClose={() => setCreating(false)} footer={<>
+        <button className="button button-outline" onClick={() => setCreating(false)}>إلغاء</button>
+        <button className="button button-primary" onClick={() => {
+          const id = `p-${Date.now()}`
+          const language: ProfileLanguage = 'ar'
+          const dialect = PROFILE_DIALECTS[language][0].id
+          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`, marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
+          setSelectedId(id); setCreating(false)
+        }}>إنشاء</button>
+      </>}>
+        <p>النمط الجديد يبدأ فاضي وبحالة مسودة، ويحتاج اعتماد قبل استخدامه في التوليد. اسمه بيتبني من اختياراتك: اللغة واللهجة.</p>
+      </Modal>
+  )
+
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={3} /></div>
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
-  if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="مفيش أنماط كتابة" text="أول نمط بيتبني من الـDNA المعتمد: أمثلة من محتواك، قواعد النبرة، والكلمات الممنوعة." action={<button className="button button-primary" onClick={retry}>أنشئ نمطًا جديدًا <Plus size={16} /></button>} />
+  if (state === 'empty' || !store.profiles.length) return <div className="brand-page">{head}
+    <EmptyState title="مفيش أنماط كتابة" text="النمط هو لغتك ولهجتك: اختار عربي ومصري، أو إنجليزي وأمريكان، وابدأ من الـDNA المعتمد." action={<button className="button button-primary" onClick={() => setCreating(true)}>أنشئ نمطًا جديدًا <Plus size={16} /></button>} />
+    {newPatternModal()}
   </div>
 
   return <div className="brand-page">
@@ -53,20 +68,21 @@ export function WritingProfiles() {
     <Toast message={store.notice} />
     <div className="bi-profile-layout">
       <aside className="panel bi-profile-list">
+        <div className="search-field"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث باللغة أو اللهجة…" /></div>
         {visible.map(p => <button key={p.id} className={`bi-profile-item ${p.id === selected?.id ? 'active' : ''}`} onClick={() => setSelectedId(p.id)}>
           <span className="bi-profile-copy">
-            <strong>{p.name}</strong>
+            <strong>{profileTitle(p)}</strong>
             <small>{p.tone ? `النبرة: ${p.tone}` : 'بدون نبرة محددة'}</small>
           </span>
           <StatusBadge status={p.status} />
         </button>)}
-        {!visible.length && <div className="bi-list-empty">مفيش أنماط لسه. اعمل نمطًا جديدًا وابدأ من الـDNA المعتمد.</div>}
+        {!visible.length && <div className="bi-list-empty">{store.profiles.length ? 'مفيش نمط بالاسم ده. جرّب كلمة تانية.' : 'مفيش أنماط لسه. اعمل نمطًا جديدًا وابدأ من الـDNA المعتمد.'}</div>}
       </aside>
 
       {draft && <section className="panel bi-profile-editor">
         <div className="bi-editor-head">
           <div className="bi-editor-title">
-            <input className="bi-title-input" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} aria-label="اسم النمط" />
+            <h2 className="bi-title-text">{profileTitle(draft)}</h2>
             <div className="bi-editor-meta"><StatusBadge status={draft.status} /><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>
           </div>
           <div className="bi-editor-actions">
@@ -161,16 +177,6 @@ export function WritingProfiles() {
       </section>}
     </div>
 
-    {creating && <Modal title="نمط كتابة جديد" onClose={() => setCreating(false)} footer={<>
-      <button className="button button-outline" onClick={() => setCreating(false)}>إلغاء</button>
-      <button className="button button-primary" disabled={!newName.trim()} onClick={() => {
-        const id = `p-${Date.now()}`
-        store.saveProfile({ id, name: newName, marketId: 'all', language: 'ar', dialect: PROFILE_DIALECTS.ar[0].id, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
-        setSelectedId(id); setCreating(false); setNewName('')
-      }}>إنشاء</button>
-    </>}>
-      <p>النمط الجديد يبدأ فاضي وبحالة مسودة، ويحتاج اعتماد قبل استخدامه في التوليد.</p>
-      <label className="field"><span>اسم النمط</span><input value={newName} onChange={e => setNewName(e.target.value)} placeholder="مثال: أثر الشام — فصحى قريبة" /></label>
-    </Modal>}
+    {newPatternModal()}
   </div>
 }

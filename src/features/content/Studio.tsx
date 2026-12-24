@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sp
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
-import { dialectName } from '../../data/brand'
+import { dialectName, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -244,7 +244,7 @@ export function Studio() {
           </label>
           <label className="field full-field"><span>نمط الكتابة</span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
-              {store.profiles.map(p => <option key={p.id} value={p.id}>{p.name} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
+              {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
           </label>
           <label className="field full-field"><span>وصف المطلوب</span>

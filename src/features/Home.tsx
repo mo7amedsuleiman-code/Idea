@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
-import { markets, toneRules, writingProfiles } from '../data/brand'
+import { markets, toneRules } from '../data/brand'
 import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, planTabs, plansByTab, pricingHead, services, sprint, type MarketId, type PlanTabId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
@@ -62,7 +62,9 @@ const PUB_MARKETS = [
   { name: 'كويتي', code: 'ar-KW' },
 ]
 const toneRule = toneRules.find(r => r.kind === 'dont' && r.text.includes('عزيزي العميل')) ?? toneRules[3]
-const tone = writingProfiles[0].name.split('—').pop()!.trim()
+// The marketing page describes the product, not the workspace: this line is its
+// own example copy, so it never reads the person's patterns.
+const tone = 'رصين وواضح'
 
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {

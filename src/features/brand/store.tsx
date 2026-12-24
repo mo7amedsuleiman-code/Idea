@@ -263,7 +263,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   }
 
   const saveProfile = (profile: WritingProfile) => {
-    setProfiles(current => current.map(p => (p.id === profile.id ? { ...profile, status: profile.status === 'approved' ? 'approved' : 'review' } : p)))
+    // A pattern the person just made is added; one that already exists is
+    // updated in place. Saving never leaves the list unchanged.
+    setProfiles(current => current.some(p => p.id === profile.id)
+      ? current.map(p => (p.id === profile.id ? { ...profile, status: profile.status === 'approved' ? 'approved' : 'review' } : p))
+      : [...current, profile])
     notify('تم حفظ نمط الكتابة. النمط بانتظار الاعتماد قبل استخدامه في التوليد.')
   }
 

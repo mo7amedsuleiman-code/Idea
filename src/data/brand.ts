@@ -97,7 +97,7 @@ export type SpeechFormality = 'fusha' | 'medium' | 'local'
 
 export const PROFILE_LANGUAGES: { id: ProfileLanguage; label: string }[] = [
   { id: 'ar', label: 'عربي' },
-  { id: 'en', label: 'إنجليزي' },
+  { id: 'en', label: 'English' },
 ]
 
 // Egypt first: the workspace's own market leads the list.
@@ -110,8 +110,8 @@ export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: stri
     { id: 'other', label: 'سوق آخر' },
   ],
   en: [
-    { id: 'us', label: 'أمريكان' },
-    { id: 'uk', label: 'بريتش' },
+    { id: 'us', label: 'American' },
+    { id: 'uk', label: 'British' },
   ],
 }
 
@@ -140,6 +140,14 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
     tone: profile.tone ?? '',
     audienceId: profile.audienceId ?? '',
   }
+}
+
+// The pattern's name is not invented: it is the language and the dialect the
+// person chose, in their own words. English keeps its Latin letters even when
+// the screen is Arabic.
+export const profileTitle = (profile: WritingProfile): string => {
+  const language = PROFILE_LANGUAGES.find(l => l.id === (profile.language ?? 'ar'))?.label ?? 'عربي'
+  return `${language} / ${dialectName(profile.dialect)}`
 }
 
 export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
@@ -362,76 +370,10 @@ export const facts: FactRow[] = [
   { id: 'fa9', kind: 'constraint', title: 'الادعاءات الصحية', detail: 'لا ادعاء بفوائد صحية أو طبية لأي محصول.', verified: true },
 ]
 
-const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
-  {
-    id: 'p-msa',
-    name: 'فصحى بسيطة',
-    marketId: 'all',
-    language: 'ar',
-    dialect: 'sa',
-    formality: 'fusha',
-    tone: 'رصين وواضح',
-    audienceId: 'seg-1',
-    status: 'approved',
-    updatedAt: '١٨ ديسمبر ٢٠٢٦',
-    owner: 'سارة العتيبي',
-    examples: [
-      { id: 'e1', text: 'نحمّص هذا المحصول أسبوعيًا على دفعات صغيرة. ستجد في الكوب تمرًا في البداية، ثم عسلًا في النهاية.', note: 'منشور إطلاق محصول نوفمبر' },
-      { id: 'e2', text: 'اسأل نفسك: متى آخر مرة شربت قهوة عرفت اسمها؟', note: 'منشور إنستغرام · ٣ ديسمبر' },
-    ],
-    rules: toneRules.slice(0, 5),
-    banned: ['الأفضل في العالم', 'عزيزي العميل', 'روعة', 'مذهل', 'لا يفوتك'],
-  },
-  {
-    id: 'p-gulf',
-    name: 'خليجي عامي',
-    marketId: 'sa',
-    language: 'ar',
-    dialect: 'sa',
-    formality: 'medium',
-    tone: 'ودود وقريب',
-    audienceId: 'seg-1',
-    status: 'approved',
-    updatedAt: '١٥ ديسمبر ٢٠٢٦',
-    owner: 'نورة القحطاني',
-    examples: [
-      { id: 'e3', text: 'قهوتنا تتحمّص كل أسبوع، والدلة تفرق معك من أول فنجان.', note: 'منشور سعودي · ٩ ديسمبر' },
-    ],
-    rules: [toneRules[0], toneRules[2], toneRules[3], toneRules[5]],
-    banned: ['عزيزي العميل', 'الأفضل في العالم', 'كوب', 'ساقعة'],
-  },
-  {
-    id: 'p-eg',
-    name: 'مصري عامي',
-    marketId: 'eg',
-    language: 'ar',
-    dialect: 'eg',
-    formality: 'local',
-    tone: 'خفيف وقريب',
-    audienceId: 'seg-1',
-    status: 'draft',
-    updatedAt: '١٩ ديسمبر ٢٠٢٦',
-    owner: 'أحمد فتحي',
-    examples: [
-      { id: 'e4', text: 'البن عندنا بيتحمّص كل أسبوع، عشان الفنجان يطلع على مزاجك.', note: 'مسودة منشور · ١٩ ديسمبر' },
-    ],
-    rules: [toneRules[1], toneRules[2], toneRules[4], toneRules[5]],
-    banned: ['دلة', 'هيل', 'جلسة', 'عزيزي العميل'],
-  },
-]
-
-// The executable part of each approach. Different values must produce visibly
-// different bodies for the same brand, type and objective.
-const profileStyles: Record<string, ProfileStyle> = {
-  'p-msa': { opener: 'statement', sentence: 'medium', formality: 'literary', address: 'plural', closer: 'question', order: 'audience-first', depth: 'full' },
-  'p-gulf': { opener: 'question', sentence: 'short', formality: 'plain', address: 'singular', closer: 'invitation', order: 'proof-first', depth: 'tight' },
-  'p-eg': { opener: 'scene', sentence: 'short', formality: 'plain', address: 'plural', closer: 'question', order: 'claim-first', depth: 'tight' },
-}
-
-export const writingProfiles: WritingProfile[] = writingProfileSeeds.map(profile => ({
-  ...profile,
-  style: profileStyles[profile.id] ?? DEFAULT_STYLE,
-}))
+// No patterns are planted. A pattern is what the person made: language and
+// dialect, chosen by them. A new workspace starts with none, and the screen
+// invites them to make the first one.
+export const writingProfiles: WritingProfile[] = []
 
 const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
   {
