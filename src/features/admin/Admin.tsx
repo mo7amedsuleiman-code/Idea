@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Copy, MessageCircle, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { ApiError, apiCall, messageFor } from '../../lib/api'
+import { ApiError, adminIdentityRequests, adminIdentityUpdate, apiCall, messageFor, type AdminIdentityRequest } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { formatWhen } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
@@ -88,6 +88,9 @@ interface AdminPlanRequest {
   createdAt: string | null
   updatedAt: string | null
 }
+
+const identityStateLabel = (state: string) =>
+  ({ new: 'جديد', in_progress: 'بيتشتغل عليه', done: 'خلص' } as Record<string, string>)[state] || state
 
 const planRequestStateLabel: Record<AdminPlanRequest['state'], string> = {
   new: 'جديد',
@@ -268,6 +271,42 @@ export function Admin() {
   }, [token])
 
   useEffect(() => { void loadQueue() }, [loadQueue])
+
+  // طلبات مساعدة الهوية: طابور لوحده جانب طابور التنفيذ، بنفس الشكل.
+  const [identityRequests, setIdentityRequests] = useState<AdminIdentityRequest[]>([])
+  const [identityLoading, setIdentityLoading] = useState(true)
+  const [identityError, setIdentityError] = useState('')
+  const [identityBusy, setIdentityBusy] = useState('')
+
+  const loadIdentity = useCallback(async () => {
+    if (!token) return
+    setIdentityLoading(true)
+    setIdentityError('')
+    try {
+      const res = await adminIdentityRequests(token)
+      setIdentityRequests(Array.isArray(res.requests) ? res.requests : [])
+    } catch {
+      setIdentityError('تعذّر قراءة طلبات مساعدة الهوية. جرّب تحديث تاني.')
+      setIdentityRequests([])
+    } finally {
+      setIdentityLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { void loadIdentity() }, [loadIdentity])
+
+  const setIdentityState = async (id: string, state: string) => {
+    if (!token) return
+    setIdentityBusy(id)
+    try {
+      await adminIdentityUpdate(token, id, state)
+      await loadIdentity()
+    } catch {
+      setIdentityError('الحالة ما اتغيرتش. جرّب تاني.')
+    } finally {
+      setIdentityBusy('')
+    }
+  }
 
   const loadPlanRequests = useCallback(async () => {
     if (!token) return
@@ -733,6 +772,41 @@ export function Admin() {
           </div>
         </div>
       })()}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="طلبات مساعدة الهوية"
+        subtitle={identityLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(identityRequests.length)} طلب · ${arabicDigits(identityRequests.filter(r => r.state !== 'done').length)} لسه مفتوح`}
+        action={<button className="button button-outline button-small" disabled={identityLoading} onClick={() => void loadIdentity()}>
+          <RefreshCw size={14} /> تحديث
+        </button>}
+      />
+      {identityError && <div className="inline-warn">{identityError}</div>}
+      {!identityLoading && identityRequests.length === 0 && !identityError
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات مساعدة لسه.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead><tr><th>العلامة</th><th>الحساب</th><th>ملاحظة</th><th>الحالة</th><th>اتطلب</th><th>غيّر الحالة</th></tr></thead>
+            <tbody>
+              {identityRequests.map(row => <tr key={row.id}>
+                <td><strong>{row.brandName || '—'}</strong></td>
+                <td><small className="muted-note">{row.email || row.ownerName || '—'}</small></td>
+                <td>{row.note || '—'}</td>
+                <td><Badge tone={row.state === 'done' ? 'success' : row.state === 'in_progress' ? 'warning' : 'info'}>{identityStateLabel(row.state)}</Badge></td>
+                <td>{row.requestedAt ? formatWhen(row.requestedAt) : '—'}</td>
+                <td>
+                  <div className="piece-actions">
+                    {(['new', 'in_progress', 'done'] as const).map(state => <button key={state}
+                      className={`button button-small ${row.state === state ? 'button-primary' : 'button-outline'}`}
+                      disabled={identityBusy === row.id || row.state === state}
+                      onClick={() => void setIdentityState(row.id, state)}>{identityStateLabel(state)}</button>)}
+                  </div>
+                </td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
     </section>
 
     <section className="panel table-panel">

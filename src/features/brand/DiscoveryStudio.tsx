@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, LoadingInline, Modal, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
+
+// تمبلت مستند العلامة: ملف ثابت في أصول الموقع نفسه (public/)، فالنزول بيشتغل
+// من غير أي هوس خارجي. الرابط بيتبني من base الموقع عشان يشتغل تحت /Idea/.
+const TEMPLATE_DOC = `${import.meta.env.BASE_URL}siyaq-brand-document-template.docx`
+const TEMPLATE_PREVIEW = `${import.meta.env.BASE_URL}siyaq-brand-document-template.png`
+
 
 const steps = [
   { id: 1, label: 'الأسئلة', icon: MessageSquareText },
@@ -88,6 +94,15 @@ export function DiscoveryStudio() {
           <div className="bi-subhead"><h3>ارفع ملفات علامتك</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
           <p className="bi-note">الملف بيتقرأ، وبنسحب منه حقول الهوية: الاسم والقطاع والوصف والنبرة، والرؤية والرسالة والرسائل الأساسية، والتموضع والوعد وما يميّزها، والجمهور، والكلمات المفضلة والممنوعة، والحقائق. كل حقل بيوصلك ومعاه الجملة اللي جه منها في الملف.</p>
           <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
+          <div className="bi-template">
+            <a className="bi-template-shot" href={TEMPLATE_PREVIEW} target="_blank" rel="noreferrer" aria-label="افتح معاينة مستند العلامة بحجم كامل">
+              <img src={TEMPLATE_PREVIEW} alt="الصفحة الأولى من مستند العلامة" loading="lazy" />
+            </a>
+            <div className="bi-template-copy">
+              <a className="button button-outline" href={TEMPLATE_DOC} download="مستند العلامة — تمبلت.docx"><Download size={15} /> مستند العلامة — تمبلت</a>
+              <p>نزّله، املا اللي تعرفه، وارفعُه هنا. اللي مش متأكد منه سيبه فاضي — والأمثلة اللي جوّاه أمثلة بس، امحيها واكتب بتاعك.</p>
+            </div>
+          </div>
           <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
             <FileUp size={26} />
             <strong>اسحب ملف هنا أو اضغط للاختيار</strong>
@@ -111,6 +126,7 @@ export function DiscoveryStudio() {
         {step === 3 && <section className="panel">
           <div className="bi-subhead"><h3>الحقول اللي طلعت من ملفاتك</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
           <p className="bi-note">كل حقل جنبه الملف اللي جه منه ونسبة ثقة: النسبة معناها قد إيه الملف بيدعم الحقل. أقل من ٧٥٪ راجعه بنفسك قبل الاعتماد.</p>
+          {store.docs.some(doc => doc.examples) && <p className="bi-note"><strong>المستند اللي رفعته فيه أمثلة التمبلت زي ما هي</strong>، فبعض الحقول اللي تحت أمثلة مش بيانات علامتك. عدّلها أو شيلها قبل الاعتماد.</p>}
           <div className="bi-extracts">
             {store.extracts.map(field => <div className={`bi-extract ${field.accepted ? 'accepted' : ''}`} key={field.id}>
               <div className="bi-extract-main">

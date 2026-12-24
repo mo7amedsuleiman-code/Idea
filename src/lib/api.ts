@@ -95,6 +95,32 @@ export interface ExtractedFieldRow {
 export const extractFields = (token: string, text: string, name: string) =>
   apiCall<{ fields?: ExtractedFieldRow[]; clipped?: boolean }>('/api/extract', { text, name }, { token, timeoutMs: 90000 })
 
+/**
+ * طلب مساعدة في هوية العلامة. مش اشتراك ومش تنفيذ محتوى: طلب لوحده بيدخل طابور
+ * الأدمن، ومعه اسم العلامة والحساب، والأدمن بيوصله تنبيه بالبريد. مفيش سعر ولا
+ * مدة هنا — دول بيتقالوا للمستخدم في المكالمة.
+ */
+export const requestIdentityHelp = (token: string, workspaceId: string, note: string) =>
+  apiCall<{ ok?: boolean; state?: string; brand?: string }>('/api/identity/request', { workspaceId, note }, { token, timeoutMs: 30000 })
+
+export interface AdminIdentityRequest {
+  id: string
+  workspaceId: string
+  brandName: string
+  email: string | null
+  ownerName: string | null
+  note: string
+  state: 'new' | 'in_progress' | 'done' | string
+  requestedAt: string | null
+  updatedAt: string | null
+}
+
+export const adminIdentityRequests = (token: string) =>
+  apiCall<{ requests?: AdminIdentityRequest[]; count?: number }>('/api/admin/identity-requests', undefined, { token, method: 'GET' })
+
+export const adminIdentityUpdate = (token: string, id: string, state: string) =>
+  apiCall<{ ok?: boolean }>('/api/admin/identity/update', { id, state }, { token })
+
 export async function apiCall<T>(path: string, body?: unknown, options: CallOptions = {}): Promise<T> {
   const method = options.method ?? 'POST'
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }

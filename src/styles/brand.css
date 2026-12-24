@@ -364,3 +364,18 @@
 .setup-banner-copy strong{font-size:12px}
 .setup-banner-copy small{font-size:10px;color:var(--muted);line-height:1.7}
 .setup-banner-count{font-size:10px;color:var(--subtle);white-space:nowrap}
+
+/* تمبلت مستند العلامة: صورة صغيرة جانب زرار النزول، تنفع على الموبايل. */
+.bi-template{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.bi-template-shot{flex:0 0 auto;width:56px;height:74px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--surface);display:block}
+.bi-template-shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.bi-template-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bi-template-copy p{margin:0;font-size:11.5px;line-height:1.7;color:var(--muted)}
+@media (max-width:520px){.bi-template{align-items:flex-start}.bi-template-shot{width:48px;height:64px}}
+
+/* زرارين الهوية: البناء الأساسي والمساعدة الاختيارية، في صف واحد بيبانوا قُرّة. */
+.bi-identity-pair{margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.bi-identity-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.bi-identity-pair p{margin:8px 0 0;font-size:11.5px;line-height:1.7;color:var(--muted)}
+.bi-identity-sent{margin:6px 0 0;font-size:11.5px;color:var(--primary);font-weight:600}
+@media (max-width:520px){.bi-identity-buttons{flex-direction:column}.bi-identity-buttons .button{width:100%;justify-content:center}}

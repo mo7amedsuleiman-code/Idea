@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, Plus, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, type DnaTabId } from '../../data/brand'
 import { useBrandData } from './store'
+import { useSession } from '../../lib/session'
+import { requestIdentityHelp } from '../../lib/api'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Tabs, Toast, useScreenState } from './parts'
 
 const tabs: { id: DnaTabId; label: string }[] = [
@@ -28,7 +30,27 @@ export function BrandIntelligence() {
   const [tab, setTab] = useState<DnaTabId>('identity')
   const [approving, setApproving] = useState(false)
   const [reason, setReason] = useState('')
+  // طلب مساعدة سياق: اختياري بالكامل، ومفيش سعر ولا مدة في الكود.
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpNote, setHelpNote] = useState('')
+  const [helpBusy, setHelpBusy] = useState(false)
+  const [helpError, setHelpError] = useState('')
+  const [helpSent, setHelpSent] = useState(false)
+  const session = useSession()
   const navigate = useNavigate()
+
+  const sendHelp = async () => {
+    if (helpBusy) return
+    const workspaceId = session.workspaces[0]?.id
+    if (!session.token || !workspaceId) { setHelpError('الطلب محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
+    setHelpBusy(true); setHelpError('')
+    try {
+      await requestIdentityHelp(session.token, workspaceId, helpNote)
+      setHelpSent(true); setHelpOpen(false); setHelpNote('')
+    } catch {
+      setHelpError('الطلب ما وصلش. جرّب تاني بعد شوية.')
+    } finally { setHelpBusy(false) }
+  }
 
   const tabFields = store.fields.filter(f => f.tab === tab)
   const pendingInTab = (id: DnaTabId) => store.fields.filter(f => f.tab === id && f.status !== 'approved').length
@@ -38,7 +60,6 @@ export function BrandIntelligence() {
     title="ذكاء العلامة"
     subtitle="المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في إصدار واحد."
     actions={<>
-      <Link className="button button-outline" to="/discovery"><Sparkles size={16} /> استوديو الاكتشاف</Link>
       <button className="button button-outline" onClick={store.saveDraft}><Save size={16} /> حفظ كمسودة</button>
       <button className="button button-primary" disabled={!store.pendingFields.length} onClick={() => setApproving(true)}>
         <ShieldCheck size={16} /> اعتماد التغييرات
@@ -46,15 +67,41 @@ export function BrandIntelligence() {
     </>}
   />
 
+  // الزرارين قُرّة واحدة: بناء الهوية هو الطريق الأساسي، والمساعدة المدفوعة
+  // اختيار جانبه — السطر تحتهم بيقول ده صريح.
+  const identityActions = <div className="bi-identity-pair">
+    <div className="bi-identity-buttons">
+      <Link className="button button-primary" to="/discovery"><Sparkles size={16} /> ابني هوية (DNA) العلامة</Link>
+      <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة سياق (مقابل رمزي)</button>
+    </div>
+    <p>البناء ذاتي ومجاني: الأسئلة والملفات والاعتماد في إيدك. المساعدة اختيارية لو عايز حد يبنيها معاك.</p>
+    {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق سياق هيتواصل معاك.</p>}
+  </div>
+
+  const helpModal = helpOpen && <Modal title="اطلب مساعدة سياق (مقابل رمزي)" onClose={() => setHelpOpen(false)} footer={<>
+    <button className="button button-outline" onClick={() => setHelpOpen(false)}>إلغاء</button>
+    <button className="button button-primary" disabled={helpBusy} onClick={() => void sendHelp()}>{helpBusy ? 'بيبعت…' : 'ابعت الطلب'}</button>
+  </>}>
+    <p>هنبني هوية علامتك معاك: نقرا ملفاتك، ونسألك اللي ناقص، ونطلع نسخة معتمدة جاهزة للاستخدام. التفاصيل والسعر بنتفق عليهم في المكالمة.</p>
+    <label className="field"><span>حاجة تحب تقولها قبل ما نكلمك؟ (اختياري)</span>
+      <textarea rows={3} value={helpNote} onChange={e => setHelpNote(e.target.value)} placeholder="مثال: عندنا دليل هوية قديم ومحتاجين نحدّثه" />
+    </label>
+    {helpError && <div className="inline-warn">{helpError}</div>}
+  </Modal>
+
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={4} /></div>
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty' || store.fields.length === 0) return <div className="brand-page">{head}
-    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش هوية محفوظة. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." action={<Link className="button button-primary" to="/discovery">ابدأ استوديو الاكتشاف <ArrowDownLeft size={16} /></Link>} icon={<FileText size={20} />} />
+    {identityActions}
+    {helpModal}
+    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش هوية محفوظة. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." icon={<FileText size={20} />} />
   </div>
 
   return <div className="brand-page">
     {head}
+    {identityActions}
+    {helpModal}
     <Toast message={store.notice} />
     <div className="bi-layout">
       <div className="bi-main">

@@ -382,6 +382,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
     const read = await readDocument(file)
     if (!read.ok) { fail(read.error); return }
+    // تمبلت مستند العلامة فيه أمثلة جاهزة تحت كل حقل. لو المستخدم رفعه زي ما
+    // هو، الأمثلة دي هتتقرا كأنها محتواه — ما بنمنعوش، بس بنقول له.
+    const templateExamples = /التمبلت اللي ترفعه في استوديو اكتشاف العلامة/.test(read.text) || (read.text.match(/مثال:/g) || []).length >= 3
     if (!session.token) { fail('الاستخراج محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
 
     try {
@@ -401,7 +404,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
         })),
         ...current,
       ])
-      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length } : doc)))
+      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length, examples: templateExamples } : doc)))
       notify(`اتقرأ ${file.name}: ${rows.length} حقل مقترح. راجعه قبل الاعتماد.`)
     } catch (err) {
       const api = err as { message?: string }

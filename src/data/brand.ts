@@ -282,6 +282,8 @@ export interface DiscoveryDoc {
   size: string
   status: 'extracted' | 'processing' | 'failed'
   fields: number
+  /** الملف لسه فيه أمثلة التمبلت زي ما هي: الحقول الجاية منها أمثلة مش بيانات. */
+  examples?: boolean
 }
 
 export interface ExtractedField {
