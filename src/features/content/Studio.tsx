@@ -510,13 +510,13 @@ export function Studio() {
 
           {edit && <details className="edit-box">
             <summary>تعديل قبل الاعتماد</summary>
-            <label className="field"><span>الخطّاف</span>
+            <label className="field"><span>Hook</span>
               <input type="text" value={edit.title} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, title: e.target.value })} />
             </label>
             <label className="field"><span>النص</span>
               <textarea ref={bodyRef} className="piece-body" rows={6} value={edit.body} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, body: e.target.value })} />
             </label>
-            <label className="field"><span>النداء</span>
+            <label className="field"><span>Call to Action</span>
               <input type="text" value={edit.cta} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, cta: e.target.value })} />
             </label>
           </details>}

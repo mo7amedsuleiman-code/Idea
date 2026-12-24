@@ -21,8 +21,8 @@ export interface ContentType extends Choice {
 }
 
 export const CONTENT_TYPES: ContentType[] = [
-  { id: 'social', label: 'منشور سوشيال', hint: 'خطّاف، ثلاثة أسطر، ونداء', workerType: 'social', shape: 'خطّاف · متن قصير · نداء', maxChars: 620, ctaExpected: true },
-  { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة ونداء', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true },
+  { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true },
+  { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true },
   { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true },
   { id: 'corporate', label: 'بيان مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false },
   { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false },

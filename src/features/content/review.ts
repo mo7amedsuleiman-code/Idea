@@ -133,15 +133,15 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
   const contentLines = lines.filter(l => !l.startsWith('#'))
   const hasCta = contentLines.length > 1 && CTA_WORDS.some(w => contentLines[contentLines.length - 1].includes(w))
   if (options.ctaExpected && !hasCta) findings.push({
-    severity: 'medium', match: 'آخر سطر',
-    why: 'لا يوجد نداء واضح في آخر النص، والقارئ لا يعرف الخطوة التالية.',
-    suggestion: 'أضف فعلًا واحدًا: جرّب، شوف، قل لنا.',
+    severity: 'medium', match: 'Call to Action',
+    why: 'مفيش Call to Action في آخر النص، والقارئ ما بيعرفش الخطوة الجاية.',
+    suggestion: 'أضف فعلًا واحدًا في آخر سطر: جرّب، شوف، تعال.',
   })
 
   if (hook.length > 90) findings.push({
-    severity: 'low', match: `${hook.length} حرفًا في الخطّاف`,
-    why: 'الخطّاف طويل، وأول سطر هو ما يظهر قبل «اقرأ المزيد».',
-    suggestion: 'اقصر الخطّاف إلى جملة واحدة.',
+    severity: 'low', match: `Hook · ${hook.length} حرفًا`,
+    why: 'Hook طويل: أول سطر هو اللي بيظهر قبل «اقرأ المزيد».',
+    suggestion: 'اقصره لجملة واحدة.',
   })
 
   const bangs = (body.match(/!/g) ?? []).length
