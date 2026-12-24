@@ -50,7 +50,7 @@ export function BrandIntelligence() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty' || store.fields.length === 0) return <div className="brand-page">{head}
-    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش DNA محفوظ. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." action={<Link className="button button-primary" to="/discovery">ابدأ استوديو الاكتشاف <ArrowDownLeft size={16} /></Link>} icon={<FileText size={20} />} />
+    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش هوية محفوظة. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." action={<Link className="button button-primary" to="/discovery">ابدأ استوديو الاكتشاف <ArrowDownLeft size={16} /></Link>} icon={<FileText size={20} />} />
   </div>
 
   return <div className="brand-page">
@@ -97,7 +97,7 @@ export function BrandIntelligence() {
           <div className="bi-completion-top">
             <div>
               <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
-              <h3>اكتمال الـDNA</h3>
+              <h3>اكتمال الهوية</h3>
               <p>{arabicDigits(store.fields.filter(f => f.status === 'approved' && f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
             </div>
             <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
@@ -130,13 +130,13 @@ export function BrandIntelligence() {
 
         {store.pendingFields.length > 0 && <section className="panel bi-side-card bi-pending">
           <h3>تغييرات غير معتمدة</h3>
-          <p>{arabicDigits(store.pendingFields.length)} حقلًا اتغيّر ومحتاج اعتماد قبل ما يدخل الـDNA.</p>
+          <p>{arabicDigits(store.pendingFields.length)} حقلًا اتغيّر ومحتاج اعتماد قبل ما يدخل الهوية.</p>
           <ul>{store.pendingFields.slice(0, 3).map(f => <li key={f.id}>{f.label}</li>)}</ul>
         </section>}
       </aside>
     </div>
 
-    {approving && <Modal title="اعتماد إصدار جديد من الـDNA" onClose={() => setApproving(false)} footer={<>
+    {approving && <Modal title="اعتماد إصدار جديد من الهوية" onClose={() => setApproving(false)} footer={<>
       <button className="button button-outline" onClick={() => setApproving(false)}>إلغاء</button>
       <button className="button button-primary" onClick={() => { store.approve(reason); setApproving(false); setReason(''); navigate('/dna-versions') }}>اعتماد ونشر</button>
     </>}>

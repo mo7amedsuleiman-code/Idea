@@ -14,6 +14,6 @@ export const navGroups: NavGroup[] = [
     {id:'discovery',label:'استوديو اكتشاف العلامة',path:'/discovery',icon:MessageSquareText},
     {id:'profiles',label:'أنماط الكتابة',path:'/writing-profiles',icon:PenTool},
     {id:'markets',label:'الأسواق واللهجات',path:'/markets',icon:Languages},
-    {id:'versions',label:'إصدارات الـDNA',path:'/dna-versions',icon:History},
+    {id:'versions',label:'إصدارات الهوية',path:'/dna-versions',icon:History},
   ]},
 ]

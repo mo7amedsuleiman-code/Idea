@@ -138,6 +138,19 @@ interface BrandStore {
   syncKeepMine: () => void
 }
 
+// الاستبيان اتغيّر بعد ما ناس ردّت عليه: بنقرا نسخة البذرة الجديدة، وبنحافظ على
+// إجابة قديمة بس لو سؤالها ما اتغيرش وخياراته لسه فيها. إجابة على سؤال اتغير
+// ما بتنفعش تتساب، لأنها هتفضل معلّقة على سؤال مش موجود.
+const mergeQuestions = (stored: DiscoveryQuestion[]): DiscoveryQuestion[] =>
+  seedQuestions.map(seed => {
+    const old = stored.find(q => q.id === seed.id)
+    if (!old) return seed
+    const sameOptions = (old.options ?? []).join('|') === (seed.options ?? []).join('|')
+    const answerStillValid = !seed.options || seed.options.includes(old.answer ?? '')
+    const keep = old.state === 'answered' && sameOptions && answerStillValid && !!old.answer
+    return keep ? { ...seed, state: 'answered' as const, answer: old.answer } : seed
+  })
+
 const Ctx = createContext<BrandStore | null>(null)
 
 export function BrandDataProvider({ children }: { children: ReactNode }) {
@@ -157,7 +170,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return hasEgypt || base.some(p => p.id === EGYPT_PROFILE.id) ? base : [...base, EGYPT_PROFILE]
   })
   const [markets, setMarkets] = useState<Market[]>(withSeedGlossary(persisted?.markets ?? seedMarkets))
-  const [questions, setQuestions] = useState<DiscoveryQuestion[]>(persisted?.questions ?? seedQuestions)
+  const [questions, setQuestions] = useState<DiscoveryQuestion[]>(() => mergeQuestions(persisted?.questions ?? seedQuestions))
   const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
@@ -242,8 +255,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const changed = fields.filter(f => f.value !== baseline[f.id])
     setFields(current => current.map(f => (f.value !== baseline[f.id] ? { ...f, status: 'draft' } : f)))
     notify(changed.length
-      ? `اتحفظ ${changed.length} تعديلًا كمسودة. ما بيظهرش في الـDNA المعتمد قبل الاعتماد.`
-      : 'مفيش تعديلات جديدة تحفظها. الـDNA المعتمد زي ما هو.')
+      ? `اتحفظ ${changed.length} تعديلًا كمسودة. ما بيظهرش في الهوية المعتمدة قبل الاعتماد.`
+      : 'مفيش تعديلات جديدة تحفظها. الهوية المعتمدة زي ما هو.')
   }
 
   const approve = (reason: string) => {
@@ -262,7 +275,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setFields(current => current.map(f => ({ ...f, status: 'approved' as const })))
     setBaseline(valuesOf(fields))
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الهوية', target: version.label, versionId: version.id },
       ...current,
     ])
     notify(`تم اعتماد ${version.label} ونشره. المحتوى الجديد سيستخدم هذا الإصدار.`)
@@ -408,7 +421,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const approveDiscovery = (reason: string) => {
     const accepted = extracts.filter(extract => extract.accepted && extract.value.trim())
     if (!accepted.length) {
-      notify('مفيش حقول مقبولة تتضاف للـDNA. اقبل حقلًا واحدًا على الأقل الأول.')
+      notify('مفيش حقول مقبولة تتضاف للهوية. اقبل حقلًا واحدًا على الأقل الأول.')
       return null
     }
     const tabOf = (label: string): DnaTabId => {
@@ -451,7 +464,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setBaseline(valuesOf(merged))
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الهوية', target: version.label, versionId: version.id },
       ...current,
     ])
     setExtracts(current => current.map(extract => ({ ...extract, accepted: true })))

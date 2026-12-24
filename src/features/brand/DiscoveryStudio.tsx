@@ -39,7 +39,7 @@ export function DiscoveryStudio() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="مفيش جلسة اكتشاف مفتوحة" text="ابدأ جلسة جديدة: المنصة تسأل أسئلة متفرعة، تقرأ مستنداتك، وتستخرج حقول الـDNA وتوريك ثقة كل حقل قبل الاعتماد." action={<button className="button button-primary" onClick={retry}>ابدأ جلسة جديدة <Sparkles size={16} /></button>} icon={<MessageSquareText size={20} />} />
+    <EmptyState title="مفيش جلسة اكتشاف مفتوحة" text="ابدأ جلسة جديدة: المنصة تسأل أسئلة متفرعة، تقرأ مستنداتك، وتستخرج حقول الهوية وتوريك ثقة كل حقل قبل الاعتماد." action={<button className="button button-primary" onClick={retry}>ابدأ جلسة جديدة <Sparkles size={16} /></button>} icon={<MessageSquareText size={20} />} />
   </div>
 
   return <div className="brand-page">
@@ -131,8 +131,8 @@ export function DiscoveryStudio() {
         </section>}
 
         {step === 4 && <section className="panel">
-          <div className="bi-subhead"><h3>مراجعة واعتماد الـDNA</h3><Badge tone="success">{arabicDigits(accepted)} حقلًا جاهزًا</Badge></div>
-          <p className="bi-note">الاعتماد بينشئ إصدارًا جديدًا من الـDNA. الحقول المقبولة بس هي اللي هتدخل، والباقي يفضل مسودة في الاستوديو.</p>
+          <div className="bi-subhead"><h3>مراجعة واعتماد الهوية</h3><Badge tone="success">{arabicDigits(accepted)} حقلًا جاهزًا</Badge></div>
+          <p className="bi-note">الاعتماد بينشئ إصدارًا جديدًا من الهوية. الحقول المقبولة بس هي اللي هتدخل، والباقي يفضل مسودة في الاستوديو.</p>
           <div className="bi-review-list">
             {store.extracts.filter(x => x.accepted).map(x => <div className="bi-review-row" key={x.id}>
               <CheckCircle2 size={15} />
@@ -142,7 +142,7 @@ export function DiscoveryStudio() {
           {accepted === 0 && <div className="bi-inline-warning">مفيش حقول مقبولة. ارجع للاستخراج واقبل حقلًا واحدًا على الأقل.</div>}
           <div className="bi-step-actions">
             <button className="button button-outline" onClick={() => setStep(3)}>السابق</button>
-            <button className="button button-primary" disabled={accepted === 0} onClick={() => setConfirming(true)}><ShieldCheck size={16} /> اعتماد وإضافة إلى الـDNA</button>
+            <button className="button button-primary" disabled={accepted === 0} onClick={() => setConfirming(true)}><ShieldCheck size={16} /> اعتماد وإضافة إلى الهوية</button>
           </div>
         </section>}
       </div>
@@ -165,11 +165,11 @@ export function DiscoveryStudio() {
       </aside>
     </div>
 
-    {confirming && <Modal title="اعتماد الـDNA من الاستوديو" onClose={() => setConfirming(false)} footer={<>
+    {confirming && <Modal title="اعتماد الهوية من الاستوديو" onClose={() => setConfirming(false)} footer={<>
       <button className="button button-outline" onClick={() => setConfirming(false)}>إلغاء</button>
       <button className="button button-primary" onClick={() => { const version = store.approveDiscovery('اعتماد من استوديو الاكتشاف'); setConfirming(false); if (version) navigate('/dna-versions') }}>اعتماد ونشر</button>
     </>}>
-      <p>هيتعمل إصدار جديد من الـDNA بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion?.label ?? '—'} هيفضل متاحًا في السجل.</p>
+      <p>هيتعمل إصدار جديد من الهوية بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion?.label ?? '—'} هيفضل متاحًا في السجل.</p>
     </Modal>}
   </div>
 }

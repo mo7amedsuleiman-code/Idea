@@ -19,7 +19,7 @@ export function DnaVersions() {
 
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
-    title="إصدارات الـDNA وسجل التعديلات"
+    title="إصدارات الهوية وسجل التعديلات"
     subtitle="يُوثَّق كل تعديل على هوية العلامة تلقائياً، ويبقى كل محتوى مرتبطاً بالإصدار الذي صيغ بناءً عليه."
     actions={<>
       <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
@@ -31,7 +31,7 @@ export function DnaVersions() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty' || store.versions.length === 0) return <div className="brand-page">{head}
-    <EmptyState title="مفيش إصدارات مسجلة" text="أول اعتماد للـDNA بينشئ الإصدار V1.0، وبعده كل تعديل بيتسجل باسم صاحبه وسببه." action={<Link className="button button-primary" to="/brand-intelligence">ارجع لذكاء العلامة <ArrowDownLeft size={16} /></Link>} icon={<History size={20} />} />
+    <EmptyState title="مفيش إصدارات مسجلة" text="أول اعتماد للهوية بينشئ الإصدار V1.0، وبعده كل تعديل بيتسجل باسم صاحبه وسببه." action={<Link className="button button-primary" to="/brand-intelligence">ارجع لذكاء العلامة <ArrowDownLeft size={16} /></Link>} icon={<History size={20} />} />
   </div>
 
   return <div className="brand-page">
