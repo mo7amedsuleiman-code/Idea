@@ -49,3 +49,9 @@
 .inline-success .invite-code{margin-inline-start:4px}
 @media(max-width:900px){.admin-invite-form{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.admin-invite-form{grid-template-columns:1fr}}
+
+/* طابور التنفيذ: فلتر الحالة فوق الجدول، وتفاصيل الطلب تحته */
+.queue-filters{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.queue-detail{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.queue-detail .bi-subhead{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.queue-detail .piece-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

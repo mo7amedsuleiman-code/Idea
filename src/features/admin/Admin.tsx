@@ -52,6 +52,32 @@ const inviteStatusLabel: Record<AdminInvite['status'], string> = {
   expired: 'منتهي',
 }
 
+// طابور التنفيذ: طلبات كل العلامات في مكان واحد. السيرفر بيرجّع صفًا لكل طلب
+// من فهرسه، والفهرس بيتبني من مستندات المساحات نفسها.
+interface AdminExecutionRequest {
+  workspaceId: string
+  workspaceName: string
+  email: string | null
+  ownerName: string | null
+  pieceId: string
+  title: string
+  kind: string
+  state: 'requested' | 'in_progress' | 'delivered'
+  requestedAt: string | null
+  deliverableName: string | null
+  updatedAt: string | null
+}
+
+const executionKindLabel: Record<string, string> = { design: 'تصميم', motion: 'تحريك', publish: 'نشر' }
+const executionStateLabel: Record<AdminExecutionRequest['state'], string> = {
+  requested: 'بانتظار البدء',
+  in_progress: 'قيد التنفيذ',
+  delivered: 'تم التسليم',
+}
+const executionTone = (state: string) =>
+  state === 'delivered' ? 'success' : state === 'in_progress' ? 'info' : 'warning'
+const requestKey = (request: AdminExecutionRequest) => `${request.workspaceId}::${request.pieceId}`
+
 const inviteTone = (status: AdminInvite['status']) =>
   status === 'active' ? 'success' : status === 'used' ? 'info' : status === 'expired' ? 'warning' : 'danger'
 
@@ -79,6 +105,13 @@ export function Admin() {
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<string[]>([])
   const [copied, setCopied] = useState('')
+  const [queue, setQueue] = useState<AdminExecutionRequest[]>([])
+  const [queueLoading, setQueueLoading] = useState(true)
+  const [queueError, setQueueError] = useState('')
+  const [queueNotice, setQueueNotice] = useState('')
+  const [queueFilter, setQueueFilter] = useState<'all' | AdminExecutionRequest['state']>('all')
+  const [openRequest, setOpenRequest] = useState('')
+  const [queueBusy, setQueueBusy] = useState('')
 
   const load = useCallback(async () => {
     if (!token) return
@@ -130,6 +163,77 @@ export function Admin() {
   }, [token])
 
   useEffect(() => { void loadInvites() }, [loadInvites])
+
+  // A worker that does not have the queue route answers 404, and that is said
+  // plainly instead of showing an empty queue that looks like "no requests".
+  const queueMessage = (err: unknown) => {
+    const api = asApiError(err)
+    if (!api) return messageFor('unknown')
+    if (api.status === 404) return 'مسار الطابور لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
+    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف طابور التنفيذ.'
+    return api.message
+  }
+
+  const loadQueue = useCallback(async () => {
+    if (!token) return
+    setQueueLoading(true)
+    setQueueError('')
+    try {
+      const res = await apiCall<{ requests?: AdminExecutionRequest[] }>('/api/admin/execution-queue', undefined, { token, method: 'GET' })
+      setQueue(Array.isArray(res.requests) ? res.requests : [])
+    } catch (err) {
+      setQueueError(queueMessage(err))
+      setQueue([])
+    } finally {
+      setQueueLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { void loadQueue() }, [loadQueue])
+
+  const setRequestState = async (request: AdminExecutionRequest, state: AdminExecutionRequest['state']) => {
+    if (!token) return
+    setQueueBusy(requestKey(request))
+    setQueueError('')
+    setQueueNotice('')
+    try {
+      await apiCall('/api/admin/execution/update', { workspaceId: request.workspaceId, pieceId: request.pieceId, state }, { token })
+      setQueue(current => current.map(row => requestKey(row) === requestKey(request) ? { ...row, state } : row))
+      setQueueNotice(`«${request.title || 'المنشور'}» بقت ${executionStateLabel[state]}.`)
+    } catch (err) {
+      setQueueError(queueMessage(err))
+    } finally {
+      setQueueBusy('')
+    }
+  }
+
+  // The file goes to the brand's own library: the worker writes it into that
+  // workspace's document, so it shows up there exactly like a file they made.
+  const uploadDeliverable = async (request: AdminExecutionRequest, file: File) => {
+    if (!token) return
+    if (file.size > 1024 * 1024) {
+      setQueueError('الحد الأقصى للمخرج ١ ميجابايت. اضغط الملف أو ارفع نسخة أصغر.')
+      return
+    }
+    setQueueBusy(requestKey(request))
+    setQueueError('')
+    setQueueNotice('')
+    try {
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = () => reject(new Error('unreadable'))
+        reader.readAsDataURL(file)
+      })
+      await apiCall('/api/admin/execution/update', { workspaceId: request.workspaceId, pieceId: request.pieceId, deliverable: { name: file.name, url } }, { token })
+      setQueue(current => current.map(row => requestKey(row) === requestKey(request) ? { ...row, state: 'delivered', deliverableName: file.name } : row))
+      setQueueNotice(`تم تسليم «${file.name}» — ظاهر في مكتبة ${request.workspaceName}.`)
+    } catch (err) {
+      setQueueError(queueMessage(err))
+    } finally {
+      setQueueBusy('')
+    }
+  }
 
   const createInvites = async () => {
     if (!token) return
@@ -215,7 +319,7 @@ export function Admin() {
       </div>
     </header>
     <main className="admin-main">{body}</main>
-    <div className="admin-foot">الحسابات والباقات · المحتوى مش جزء من الصفحة دي</div>
+    <div className="admin-foot">الحسابات والباقات وطابور التنفيذ · المحتوى مش جزء من الصفحة دي</div>
   </div>
 
   if (forbidden) {
@@ -229,13 +333,17 @@ export function Admin() {
   }
 
   const active = accounts.filter(a => !a.disabled).length
+  const visibleRequests = queueFilter === 'all' ? queue : queue.filter(row => row.state === queueFilter)
+  const openCount = queue.filter(row => row.state !== 'delivered').length
+  const opened = queue.find(row => requestKey(row) === openRequest) || null
+  const stateOrder: AdminExecutionRequest['state'][] = ['requested', 'in_progress', 'delivered']
 
   return shell(<>
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><ShieldCheck size={14} /> إدارة المنصة</div>
         <h1>الحسابات والباقات</h1>
-        <p>كل حساب، ومساحته، وباقته، وحالته. المحتوى نفسه مش هنا: الوصول ليه بييجي من طلب تعديل صاحبه.</p>
+        <p>كل حساب، ومساحته، وباقته، وحالته، وطابور طلبات التنفيذ اللي جاية من كل العلامات. المحتوى نفسه مش هنا: الوصول ليه بييجي من طلب تعديل صاحبه.</p>
       </div>
       <button className="button button-outline" disabled={loading} onClick={() => void load()}>
         <RefreshCw size={15} /> {loading ? 'بيحدّث…' : 'تحديث'}
@@ -365,6 +473,87 @@ export function Admin() {
             </tbody>
           </table>
         </div>}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="طابور التنفيذ"
+        subtitle={queueLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(queue.length)} طلب · ${arabicDigits(openCount)} لسه مفتوحين`}
+        action={<button className="button button-outline button-small" disabled={queueLoading} onClick={() => void loadQueue()}>
+          <RefreshCw size={14} /> تحديث
+        </button>}
+      />
+      {queueError && <div className="inline-warn">{queueError}</div>}
+      {queueNotice && <div className="inline-success">{queueNotice}</div>}
+
+      <div className="queue-filters">
+        {([['all', 'الكل'], ['requested', 'بانتظار البدء'], ['in_progress', 'قيد التنفيذ'], ['delivered', 'تم التسليم']] as const).map(([id, label]) =>
+          <button key={id} className={`button button-small ${queueFilter === id ? 'button-primary' : 'button-outline'}`} onClick={() => setQueueFilter(id)}>
+            {label}{id === 'all' ? ` (${arabicDigits(queue.length)})` : ` (${arabicDigits(queue.filter(row => row.state === id).length)})`}
+          </button>)}
+      </div>
+
+      {!queueLoading && visibleRequests.length === 0 && !queueError
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات في الفلتر ده.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead>
+              <tr><th>العلامة</th><th>الطلب</th><th>النوع</th><th>الحالة</th><th>اتطلب</th><th></th></tr>
+            </thead>
+            <tbody>
+              {visibleRequests.map(request => <tr key={requestKey(request)}>
+                <td>
+                  <strong>{request.workspaceName || '—'}</strong>
+                  <br /><small className="muted-note">{request.email || request.ownerName || '—'}</small>
+                </td>
+                <td>{request.title || 'بدون عنوان'}</td>
+                <td>{executionKindLabel[request.kind] || request.kind || '—'}</td>
+                <td>
+                  <Badge tone={executionTone(request.state)}>{executionStateLabel[request.state] || request.state}</Badge>
+                  {request.deliverableName && <><br /><small className="muted-note">{request.deliverableName}</small></>}
+                </td>
+                <td>{request.requestedAt ? formatWhen(request.requestedAt) : '—'}</td>
+                <td>
+                  <button className="button button-outline button-small" onClick={() => setOpenRequest(openRequest === requestKey(request) ? '' : requestKey(request))}>
+                    {openRequest === requestKey(request) ? 'إغلاق' : 'افتح'}
+                  </button>
+                </td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+
+      {opened && <div className="queue-detail">
+        <div className="bi-subhead">
+          <h3>{opened.title || 'بدون عنوان'}</h3>
+          <Badge tone={executionTone(opened.state)}>{executionStateLabel[opened.state]}</Badge>
+        </div>
+        <p className="muted-note">
+          {opened.workspaceName} · {opened.email || opened.ownerName || '—'} · {executionKindLabel[opened.kind] || opened.kind || '—'}
+          {opened.requestedAt ? ` · اتطلب ${formatWhen(opened.requestedAt)}` : ''}
+        </p>
+        <div className="piece-actions">
+          {stateOrder.map(state => <button
+            key={state}
+            className={`button button-small ${opened.state === state ? 'button-primary' : 'button-outline'}`}
+            disabled={queueBusy === requestKey(opened) || opened.state === state}
+            onClick={() => void setRequestState(opened, state)}
+          >{executionStateLabel[state]}</button>)}
+          <label className="button button-outline button-small file-button">
+            رفع المخرج
+            <input
+              type="file"
+              hidden
+              onChange={event => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void uploadDeliverable(opened, file)
+              }}
+            />
+          </label>
+        </div>
+        {opened.deliverableName && <p className="muted-note">المخرج الحالي: {opened.deliverableName}</p>}
+      </div>}
     </section>
   </>)
 }
