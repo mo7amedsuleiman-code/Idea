@@ -115,7 +115,7 @@ export function Library() {
 
           {selected.status === 'approved' && <p className="piece-approved">اعتُمد في {formatWhen(selected.approvedAt)} بواسطة {selected.approvedBy}.</p>}
           {selected.status === 'draft' && <div className="piece-actions">
-            <Link className="button button-outline" to="/content-studio">فتح في الاستوديو</Link>
+            <Link className="button button-outline" to={`/content-studio/${selected.id}`}>فتح في الاستوديو</Link>
           </div>}
 
           <div className="piece-foot">
