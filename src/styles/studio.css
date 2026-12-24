@@ -99,3 +99,9 @@
 @media(max-width:1100px){
   .piece-panel.has-piece{order:-1}
 }
+
+/* طلبات التنفيذ: المتاح في الباقة تحت اختيار النوع */
+.exec-allowance{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.exec-allowance li{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:7px 10px;border-radius:9px;background:var(--surface-2,#faf7f4);border:1px solid var(--border,#eadfd6)}
+.exec-allowance li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.exec-allowance li.is-off{opacity:.55}

@@ -44,6 +44,8 @@ export interface RemoteDoc {
   savedAt: string | null
   updatedBy: string | null
   data: unknown
+  /** الباقة المفعّلة على السيرفر: الأدمن بيفعّلها، والتطبيق بيعرضها وبيقيّد بيها. */
+  plan?: string | null
 }
 
 export interface SyncMeta {
@@ -177,6 +179,8 @@ export interface SyncOptions {
   token: string | null
   workspaceId: string | null
   applyShape(shape: StoredShape, savedAt: string | null): void
+  /** الباقة اللي السيرفر بيقولها، عشان تفعيل الأدمن يوصل للتطبيق. */
+  onPlan?(plan: string | null): void
 }
 
 export interface SyncApi {
@@ -312,6 +316,8 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
         failure = err instanceof ApiError ? err.message : messageFor('network')
       }
       if (cancelled) return
+
+      if (remote && options.onPlan) options.onPlan(remote.plan ?? null)
 
       if (!remote) {
         baseRev.current = meta?.rev ?? 1

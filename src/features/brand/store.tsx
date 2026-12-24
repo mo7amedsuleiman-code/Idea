@@ -39,7 +39,7 @@ import { extractFields } from '../../lib/api'
 import { loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
-import { DEFAULT_PLAN_ID, planById, usageOf, type AppPlan, type PlanUsage } from '../plan'
+import { ALL_PLANS, DEFAULT_PLAN_ID, executionLeft, planById, usageOf, type AppPlan, type ExecutionKind, type ExecutionLeft, type PlanUsage } from '../plan'
 import { EMPTY_PROFILE, UNNAMED_BRAND, announceProfile, type BrandLinks, type BrandProfile } from './profile'
 
 type FieldValues = Record<string, string>
@@ -89,6 +89,8 @@ interface BrandStore {
   setMarketingExpert: (value: boolean) => void
   /** What this month has used of that plan, counted from the pieces themselves. */
   usage: PlanUsage
+  /** طلبات التنفيذ: اللي الباقة بتسمح بيه، والمستخدم منه هذا الشهر. */
+  executionLeft: (kind: ExecutionKind) => ExecutionLeft
   /** The brand's logo and account links. */
   profile: BrandProfile
   setLogo: (logo: string | undefined) => void
@@ -232,6 +234,12 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     token: session.token,
     workspaceId,
     applyShape,
+    // الباقة اللي الأدمن فعّلها على السيرفر هي اللي بتشتغل في التطبيق: من غير كده
+    // حساب «تنفيذ كامل» بيفضل شايف باقة المنصة القديمة.
+    onPlan: (plan: string | null) => {
+      if (!plan || !ALL_PLANS.some(candidate => candidate.id === plan)) return
+      setPlanId(plan)
+    },
   })
   const syncRef = useRef(sync)
   syncRef.current = sync
@@ -684,6 +692,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // The plan is the workspace's own state, so it syncs with everything else.
   // Its allowance is read from the pricing catalogue, and what has been used is
   // counted from the pieces this month: no stored counter to drift.
+  // الباقة جزء من الشاشات اللي بره المزوّد (شارة الحساب في الهيدر): بنعلن
+  // التغيير بعد ما المستند يتكتب، عشان اللي بيقرا من التخزين يلاقي القيمة الجديدة.
+  useEffect(() => { window.dispatchEvent(new Event('siyaq:plan')) }, [planId])
+
   const plan = planById(planId)
   const usage = usageOf(pieces, plan)
 
@@ -768,6 +780,14 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const requestExecution = (id: string, type: import('../../data/content').ExecutionType) => {
     const now = new Date().toISOString()
     const label = executionLabel(type)
+    // الباقة هي اللي بتحدد: طلب بره الباقة ما بيتسجلش، والرسالة بتقول السبب.
+    const allowance = executionLeft(plan, pieces, type)
+    if (!allowance.canRequest) {
+      notify(allowance.limit === null
+        ? `طلبات التنفيذ (${label}) جزء من باقة «المنصة + تنفيذ كامل»، وباقتك الحالية (${plan.label}) مش شاملة.`
+        : `خلص حد ${label} في باقتك (${plan.label}): ${allowance.used} من ${allowance.limit} هذا الشهر.`)
+      return
+    }
     // A new request replaces the old one, so the old delivered file is named in
     // the history before it goes: nothing leaves the record without a trace.
     setPieces(current => current.map(p => {
@@ -777,7 +797,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       return { ...p, execution: { type, at: now, by: 'أنت', state: 'requested' as const }, updatedAt: now, history: [entry, ...p.history] }
     }))
     setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `طلب تنفيذ: ${label}`, target: pieces.find(p => p.id === id)?.title || id }, ...current])
-    notify(`تم تسجيل طلب التنفيذ (${label}). الطلب ظاهر في «المهام المطلوبة».`)
+    notify(`تم تسجيل طلب التنفيذ (${label}). ظاهر في «طلبات التنفيذ» عند الفريق.`)
   }
 
   // The queue moves: a request starts, then a file is delivered, and the person
@@ -858,7 +878,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const value: BrandStore = {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
-    plan, usage, setPlan: changePlan,
+    plan, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
     marketingExpert, setMarketingExpert,
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,

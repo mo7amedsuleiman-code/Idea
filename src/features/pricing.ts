@@ -174,8 +174,8 @@ export type MasterFeature = {
 export const masterFeatures: MasterFeature[] = [
   { id: 'brands', label: 'عدد العلامات التجارية', group: 'الحجم' },
   { id: 'posts', label: 'منشورات شهريًا', group: 'الحجم' },
-  { id: 'designs', label: 'تصميمات شهريًا', group: 'الحجم' },
-  { id: 'reels', label: '\u2068Reels\u2069 مونتاج شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
+  { id: 'designs', label: 'طلبات تصميم شهريًا', group: 'الحجم' },
+  { id: 'reels', label: 'طلبات مونتاج \u2068Reels\u2069 شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
   { id: 'lexicon', label: 'معجم علامتك ونبرتها على كل نص', group: 'العلامة والمراجعة' },
   { id: 'tone', label: 'اختيار نبرة السوق', group: 'العلامة والمراجعة' },
   { id: 'review', label: 'مراجعة سياق لكل نص قبل الاعتماد', group: 'العلامة والمراجعة' },

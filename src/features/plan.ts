@@ -6,7 +6,17 @@
 // read before signing up. A plan whose row is not a number («30+») carries no
 // hard cap here rather than a number invented to make the maths work.
 
-import { formatMarketPrice, plansByTab, type Plan } from './pricing'
+import { formatMarketPrice, plansByTab, type Plan, type PlanTabId } from './pricing'
+
+export type ExecutionKind = 'design' | 'motion' | 'publish'
+
+/**
+ * What a plan includes of each execution kind:
+ *  - a number: that many requests a month,
+ *  - 'open': included with no monthly cap,
+ *  - null: not part of this plan, so the request is not offered at all.
+ */
+export type ExecutionAllowance = { design: number | null; motion: number | null; publish: 'open' | null }
 
 export type AppPlan = {
   id: string
@@ -17,11 +27,24 @@ export type AppPlan = {
   volume: string
   /** The price line, in the market the account is priced in. */
   price: string
+  /** Which catalogue tab the plan sits on. */
+  tab: PlanTabId
+  /** «المنصة + تنفيذ كامل»: the team does the design, motion and publishing. */
+  managed: boolean
+  execution: ExecutionAllowance
 }
 
 const PRICED_IN = 'eg' as const
 
-export const APP_PLANS: AppPlan[] = plansByTab.platform.map((plan: Plan) => {
+// سطر التنفيذ في الباقة: عدد التصميمات، عدد المونتاج، والنشر.
+// النشر جزء من باقات «تنفيذ كامل» بلا حد، ومش ضمن باقات المنصة.
+const executionOf = (plan: Plan, tab: PlanTabId): ExecutionAllowance => ({
+  design: typeof plan.features.designs === 'number' ? plan.features.designs : null,
+  motion: typeof plan.features.reels === 'number' ? plan.features.reels : null,
+  publish: tab === 'managed' ? 'open' : null,
+})
+
+const toAppPlan = (plan: Plan, tab: PlanTabId): AppPlan => {
   const posts = plan.features.posts
   return {
     id: plan.id,
@@ -29,14 +52,34 @@ export const APP_PLANS: AppPlan[] = plansByTab.platform.map((plan: Plan) => {
     limit: typeof posts === 'number' ? posts : null,
     volume: typeof posts === 'number' ? `${posts}` : String(posts),
     price: formatMarketPrice(plan.prices[PRICED_IN], PRICED_IN),
+    tab,
+    managed: tab === 'managed',
+    execution: executionOf(plan, tab),
   }
-})
+}
+
+/** باقات المنصة: اللي شاشة الاشتراك بتعرضها للطلب الذاتي. */
+export const APP_PLANS: AppPlan[] = plansByTab.platform.map((plan: Plan) => toAppPlan(plan, 'platform'))
+/** باقات «المنصة + تنفيذ كامل»: الفريق بيبيعها ويفعّلها، والتطبيق بيعرضها وبيقيّد بيها. */
+export const MANAGED_PLANS: AppPlan[] = plansByTab.managed.map((plan: Plan) => toAppPlan(plan, 'managed'))
+export const ALL_PLANS: AppPlan[] = [...APP_PLANS, ...MANAGED_PLANS]
 
 /** Every account starts on the entry plan of the catalogue. */
 export const DEFAULT_PLAN_ID = APP_PLANS[0].id
 
 export const planById = (id?: string | null): AppPlan =>
-  APP_PLANS.find(plan => plan.id === id) ?? APP_PLANS[0]
+  ALL_PLANS.find(plan => plan.id === id) ?? APP_PLANS[0]
+
+export const isManagedPlan = (id?: string | null): boolean =>
+  MANAGED_PLANS.some(plan => plan.id === id)
+
+/**
+ * شارة حساب «المنصة + تنفيذ كامل». الكلمة في مكان واحد: الشارة في الهيدر وفي
+ * قايمة الحسابات عند الأدمن، والسطر اللي تحتها في مكان اللي فيه مساحة،
+ * كلهم بيقروا من هنا.
+ */
+export const MANAGED_BADGE_LABEL = 'فريق سياق'
+export const MANAGED_BADGE_NOTE = 'يراجعها فريق سياق وتصلك جاهزة للتسليم'
 
 export type PlanUsage = {
   used: number
@@ -71,4 +114,48 @@ export function usageOf(pieces: { createdAt: string }[], plan: AppPlan): PlanUsa
   const remaining = Math.max(0, limit - used)
   const percentUsed = limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100))
   return { used, limit, remaining, percentUsed, percentAvailable: 100 - percentUsed, reached: remaining === 0 }
+}
+
+/* ------------------------------ طلبات التنفيذ ------------------------------ */
+
+export type ExecutionLeft = {
+  kind: ExecutionKind
+  /** الحد الشهري، أو 'open'، أو null لو النوع مش ضمن الباقة. */
+  limit: number | 'open' | null
+  used: number
+  /** الباقي هذا الشهر: رقم، أو null لو مش ضمن الباقة أو بلا حد. */
+  remaining: number | null
+  /** تقدر تطلب النوع ده الآن؟ */
+  canRequest: boolean
+}
+
+/** طلبات التنفيذ المحسوبة من المنشورات نفسها: النوع والتاريخ، من غير عدّاد منفصل. */
+export function executionUsedThisMonth(
+  pieces: { execution?: { type: ExecutionKind; at: string } | null }[],
+  kind: ExecutionKind,
+  now: Date = new Date(),
+): number {
+  const month = monthOf(now.toISOString())
+  return pieces.filter(piece => piece.execution && piece.execution.type === kind && monthOf(piece.execution.at) === month).length
+}
+
+export function executionLeft(
+  plan: AppPlan,
+  pieces: { execution?: { type: ExecutionKind; at: string } | null }[],
+  kind: ExecutionKind,
+  now: Date = new Date(),
+): ExecutionLeft {
+  const limit = plan.execution[kind]
+  const used = executionUsedThisMonth(pieces, kind, now)
+  if (limit === null) return { kind, limit: null, used, remaining: null, canRequest: false }
+  if (limit === 'open') return { kind, limit: 'open', used, remaining: null, canRequest: true }
+  const remaining = Math.max(0, limit - used)
+  return { kind, limit, used, remaining, canRequest: remaining > 0 }
+}
+
+/** ملخّص الباقة لسطر واحد في الشاشة: «متبقي ٣ من ١٢ طلب تصميم هذا الشهر». */
+export function executionLeftLabel(left: ExecutionLeft): string {
+  if (left.limit === null) return 'مش ضمن الباقة'
+  if (left.limit === 'open') return 'بلا حد'
+  return `متبقي ${left.remaining} من ${left.limit} هذا الشهر`
 }

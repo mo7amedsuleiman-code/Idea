@@ -7,7 +7,7 @@ import { ApiError, adminIdentityRequests, adminIdentityUpdate, apiCall, messageF
 import { useSession } from '../../lib/session'
 import { formatWhen } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
-import { APP_PLANS, planById } from '../plan'
+import { ALL_PLANS, APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_PLANS, isManagedPlan, planById } from '../plan'
 
 // One page, for the platform owner only: every account, its workspace, its
 // plan, its state. The worker decides who may open it (a session whose email is
@@ -53,7 +53,7 @@ const inviteStatusLabel: Record<AdminInvite['status'], string> = {
   expired: 'منتهي',
 }
 
-// طابور التنفيذ: طلبات كل العلامات في مكان واحد. السيرفر بيرجّع صفًا لكل طلب
+// قيد مراجعة سياق (كان «طابور التنفيذ»): طلبات كل العلامات في مكان واحد. السيرفر بيرجّع صفًا لكل طلب
 // من فهرسه، والفهرس بيتبني من مستندات المساحات نفسها.
 interface AdminExecutionRequest {
   workspaceId: string
@@ -251,7 +251,7 @@ export function Admin() {
     const api = asApiError(err)
     if (!api) return messageFor('unknown')
     if (api.status === 404) return 'مسار الطابور لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
-    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف طابور التنفيذ.'
+    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف «قيد مراجعة سياق».'
     return api.message
   }
 
@@ -272,7 +272,7 @@ export function Admin() {
 
   useEffect(() => { void loadQueue() }, [loadQueue])
 
-  // طلبات مساعدة الهوية: طابور لوحده جانب طابور التنفيذ، بنفس الشكل.
+  // طلبات مساعدة الهوية: طابور لوحده جانب «قيد مراجعة سياق»، بنفس الشكل.
   const [identityRequests, setIdentityRequests] = useState<AdminIdentityRequest[]>([])
   const [identityLoading, setIdentityLoading] = useState(true)
   const [identityError, setIdentityError] = useState('')
@@ -506,7 +506,7 @@ export function Admin() {
       </div>
     </header>
     <main className="admin-main">{body}</main>
-    <div className="admin-foot">الحسابات والباقات وطابور التنفيذ · المحتوى مش جزء من الصفحة دي</div>
+    <div className="admin-foot">الحسابات والباقات وقيد مراجعة سياق · المحتوى مش جزء من الصفحة دي</div>
   </div>
 
   if (forbidden) {
@@ -555,13 +555,15 @@ export function Admin() {
             </thead>
             <tbody>
               {accounts.map(account => {
-                const known = APP_PLANS.some(p => p.id === account.plan)
+                const known = ALL_PLANS.some(p => p.id === account.plan)
+                const managedAccount = isManagedPlan(account.plan) || account.accountKind === 'managed'
                 const busy = busyId === account.workspaceId
                 return <tr key={account.workspaceId}>
                   <td>
                     <div className="table-name">
                       <span className="table-file-icon"><Users size={16} /></span>
                       <strong>{account.email || account.ownerName || '—'}</strong>
+                      {managedAccount && <span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}
                       <PhoneActions phone={account.phone} onCopied={copyPhone} />
                       {copiedPhone && copiedPhone === account.phone && <small className="muted-note">اتنسخ</small>}
                     </div>
@@ -575,7 +577,12 @@ export function Admin() {
                       onChange={e => void changePlan(account, e.target.value)}
                     >
                       {!known && account.plan && <option value={account.plan}>{account.plan}</option>}
-                      {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                      <optgroup label="المنصة فقط">
+                        {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                      </optgroup>
+                      <optgroup label="المنصة + تنفيذ كامل">
+                        {MANAGED_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                      </optgroup>
                     </select>
                   </td>
                   <td>{kindLabel(account.accountKind)}</td>
@@ -812,7 +819,7 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="طابور التنفيذ"
+        title="قيد مراجعة سياق"
         subtitle={queueLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(queue.length)} طلب · ${arabicDigits(openCount)} لسه مفتوحين`}
         action={<button className="button button-outline button-small" disabled={queueLoading} onClick={() => void loadQueue()}>
           <RefreshCw size={14} /> تحديث

@@ -303,6 +303,13 @@ export function Studio() {
 
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
   // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
+  // طلبات التنفيذ: الباقة بتحدد المتاح، والحد بيتحسب من المنشورات نفسها.
+  const execAllowances = EXECUTION_TYPES.map(type => store.executionLeft(type.id))
+  const execIncluded = execAllowances.some(allowance => allowance.limit !== null)
+  const execOpen = execAllowances.some(allowance => allowance.canRequest)
+  const firstOpenKind = (EXECUTION_TYPES.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
+  const execExhaustedNote = `خلص حد طلبات التنفيذ في باقتك (${store.plan.label}) هذا الشهر. بيتجدد مع الشهر الجديد، أو رقّي الباقة من «الاشتراك والاستهلاك».`
+  const chosenLeft = store.executionLeft(execType)
   const draftFields = store.fields.filter(field => field.status !== 'approved' && field.value.trim()).length
   // الحقول اللي بتتبعت أطول من سقفها: الشاشة بتقولها قبل الإرسال، بدل ما القص يحصل في السر.
   const trimmedFields = tooLongFields(store.fields)
@@ -557,8 +564,12 @@ export function Studio() {
             {piece.status === 'draft' && <button className="button button-outline" disabled={dirty} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
             {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {/* A piece that was approved can be handed to the team for design,
-                motion or publishing. The request names the approved text. */}
-            {piece.status === 'approved' && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && <button className="button button-primary" onClick={() => { setExecFor(piece.id); setExecType('design') }}><Send size={15} /> {piece.execution ? 'اطلب تنفيذ جديد' : 'اطلب تنفيذ'}</button>}
+                motion or publishing. The request names the approved text, and
+                the plan decides whether it is offered and how much is left. */}
+            {piece.status === 'approved' && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
+              ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
+              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
+            {piece.status === 'approved' && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
             {piece.execution && <>
               <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
               {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
@@ -590,16 +601,33 @@ export function Studio() {
       </section>
     </div>
 
-    {execFor && <Modal title="اطلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
+    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
-      <button className="button button-primary" onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
+      <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
     </>}>
-      <p className="muted-note">يُسجَّل الطلب من النص المعتمد ويظهر عند الأدمن في «المهام المطلوبة».</p>
+      <p className="muted-note">يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ». الباقة الحالية: {store.plan.label}.</p>
       <div className="field"><span>نوع التنفيذ</span>
         <div className="seg-control">
-          {EXECUTION_TYPES.map(t => <button key={t.id} type="button" className={`seg-option ${execType === t.id ? 'is-active' : ''}`} onClick={() => setExecType(t.id)}>{t.label}</button>)}
+          {EXECUTION_TYPES.map(t => {
+            const left = store.executionLeft(t.id)
+            return <button key={t.id} type="button" className={`seg-option ${execType === t.id ? 'is-active' : ''}`} disabled={!left.canRequest}
+              onClick={() => setExecType(t.id)}>{t.label}</button>
+          })}
         </div>
       </div>
+      <ul className="exec-allowance">
+        {EXECUTION_TYPES.map(t => {
+          const left = store.executionLeft(t.id)
+          return <li key={t.id} className={left.canRequest ? '' : 'is-off'}>
+            <span>{t.label}</span>
+            <span>{left.limit === null
+              ? 'مش ضمن الباقة'
+              : left.limit === 'open'
+                ? 'بلا حد'
+                : `متبقي ${arabicDigits(left.remaining ?? 0)} من ${arabicDigits(left.limit)} هذا الشهر`}</span>
+          </li>
+        })}
+      </ul>
     </Modal>}
   </div>
 }

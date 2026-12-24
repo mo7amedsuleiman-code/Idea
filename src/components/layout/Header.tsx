@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../../lib/session'
 import { readStoredProfile } from '../../features/brand/profile'
+import { MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, isManagedPlan } from '../../features/plan'
+import { readStoredPlanId } from '../../features/content/persist'
 import { Bell, ChevronDown, CircleHelp, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
@@ -25,6 +27,9 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   // the data provider, so it reads the saved profile and listens for changes.
   const [logo,setLogo]=useState<string|undefined>(()=>readStoredProfile().logo)
   useEffect(()=>{const sync=()=>setLogo(readStoredProfile().logo);window.addEventListener('siyaq:profile',sync);return()=>window.removeEventListener('siyaq:profile',sync)},[])
+  // شارة «تنفيذ كامل» جانب اسم الحساب لما تكون الباقة من كتالوج التنفيذ الكامل.
+  const [managed,setManaged]=useState<boolean>(()=>isManagedPlan(readStoredPlanId()))
+  useEffect(()=>{const sync=()=>setManaged(isManagedPlan(readStoredPlanId()));window.addEventListener('siyaq:workspace',sync);window.addEventListener('siyaq:plan',sync);return()=>{window.removeEventListener('siyaq:workspace',sync);window.removeEventListener('siyaq:plan',sync)}},[])
   return <header className="topbar">
     <div className="topbar-start">
       <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
@@ -34,7 +39,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
       
       <button className={`icon-button notification-trigger ${noticeOpen?'selected':''}`} onClick={()=>setNoticeOpen(!noticeOpen)} aria-label="التنبيهات"><Bell size={19}/><i/></button>
       <button className="icon-button help-button" aria-label="المساعدة" onClick={() => soon('المساعدة')}><CircleHelp size={19}/></button>
-      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span><ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small></div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); soon('الملف الشخصي') }}>الملف الشخصي</button><button onClick={() => { setProfileOpen(false); soon('التفضيلات') }}>التفضيلات</button><button onClick={() => { setProfileOpen(false); soon('إعدادات الحساب') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
+      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span>{managed&&<span className="managed-badge" title="باقة المنصة + تنفيذ كامل">{MANAGED_BADGE_LABEL}</span>}<ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small>{managed&&<><span className="managed-badge">{MANAGED_BADGE_LABEL}</span><small className="managed-note">{MANAGED_BADGE_NOTE}</small></>}</div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); soon('الملف الشخصي') }}>الملف الشخصي</button><button onClick={() => { setProfileOpen(false); soon('التفضيلات') }}>التفضيلات</button><button onClick={() => { setProfileOpen(false); soon('إعدادات الحساب') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
     </div>
     
     {soonNote&&<div className="header-soon" role="status">{soonNote}</div>}

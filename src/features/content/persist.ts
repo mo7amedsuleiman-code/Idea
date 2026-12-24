@@ -188,6 +188,14 @@ const backup = (version: number, raw: string) => {
   try { localStorage.setItem(`${STORE_KEY}.backup.v${version}`, raw) } catch { /* storage full or blocked */ }
 }
 
+/** الباقة المحفوظة في مساحة العمل: للشاشات اللي بره مزوّد البيانات (الهيدر). */
+export function readStoredPlanId(): string {
+  try {
+    const shape = loadStore()
+    return shape?.planId ?? DEFAULT_PLAN_ID
+  } catch { return DEFAULT_PLAN_ID }
+}
+
 export function loadStore(): StoredShape | null {
   try {
     const raw = localStorage.getItem(STORE_KEY)
