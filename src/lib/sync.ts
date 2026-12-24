@@ -140,22 +140,30 @@ export type BootDecision =
 export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Envelope | null, owner: string | null = null): BootDecision {
   const rev = Number(remote.rev) || 1
   const mine = local && hasUserWork(local.data) ? local : null
+  // A copy on this device belongs to the workspace that wrote it. Only that
+  // workspace may take it; for every other account it is treated as if it were
+  // not here at all. Nothing is ever uploaded into a workspace it did not come
+  // from, and that includes a pending push left behind by another account.
+  const owned = !!mine && !!owner && owner === remote.workspaceId
+  const ownerless = !!mine && !owner
 
   if (remote.data == null) {
     if (!mine) return { kind: 'empty', rev }
-    // A copy on this device belongs to the workspace that wrote it. When that is
-    // this workspace (or nothing recorded it), it is this account's first save.
-    // When it belongs to another workspace — another account signing in on the
-    // same browser — it is never uploaded here: that would move one customer's
-    // work into another customer's workspace.
-    if (!owner || owner === remote.workspaceId) return { kind: 'push-local', rev }
+    if (owned) return { kind: 'push-local', rev }
+    // Work typed before there was an account is offered, never taken.
+    if (ownerless) return { kind: 'import', shape: mine.data, rev, savedAt: null, pieces: piecesIn(mine.data) }
     return { kind: 'foreign-local', rev }
   }
 
   const shape = shapeFromEnvelope(remote.data)
   if (!shape) return { kind: 'blocked', rev }
 
-  if (meta && meta.dirty && mine) return { kind: 'push-local', rev }
+  if (meta && meta.dirty && owned) return { kind: 'push-local', rev }
+  // Someone else's copy on this device is never kept over the account's own
+  // copy: the screen opens on the server's shape either way.
+  if (mine && !owned) {
+    return { kind: 'remote', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
+  }
   if (!meta || Number(meta.rev) < rev) {
     return { kind: 'remote', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
   }
@@ -317,6 +325,9 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       const decision = decideBoot(remote, meta, local, readOwner())
 
       if (decision.kind === 'remote') {
+        // Replacing a copy that belongs to another workspace: keep it aside
+        // first, so nothing of it is lost by opening this account.
+        if (local && hasUserWork(local.data) && readOwner() && readOwner() !== workspaceId) backupLocalRaw()
         applyRef.current(decision.shape, remote.savedAt)
         writeOwner(workspaceId)
         settle(decision.rev, remote.savedAt)
@@ -391,6 +402,7 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
     pushable.current = true
     void flush('import-local').then(ok => {
       if (!ok) return
+      writeOwner(workspaceId)
       setInfo(current => ({
         ...current,
         status: 'synced',
