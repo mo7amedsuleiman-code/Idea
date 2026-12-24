@@ -39,6 +39,8 @@ export function Studio() {
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
   const [edit, setEdit] = useState<Edit | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
+  // The keys of the fields that are still empty, so the screen can point at them.
+  const [missing, setMissing] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One call at a time: a second click while the writer is still working would
@@ -152,19 +154,50 @@ export function Studio() {
 
   const set = (patch: Partial<typeof form>) => setForm(current => ({ ...current, ...patch }))
 
+  // Every field the store needs before it can build a piece. The list lives
+  // here so an empty field is pointed at, never a button that looks dead.
+  const REQUIRED_FIELDS: { key: string; label: string }[] = [
+    { key: 'type', label: 'نوع المحتوى' },
+    { key: 'objective', label: 'الهدف' },
+    { key: 'channel', label: 'القناة' },
+    { key: 'market', label: 'السوق' },
+    { key: 'profile', label: 'نمط الكتابة' },
+    { key: 'audience', label: 'الشريحة' },
+    { key: 'brief', label: 'وصف المطلوب' },
+  ]
+  const gapsNow = () => {
+    const empty: Record<string, boolean> = {
+      type: !form.typeId,
+      objective: !form.objectiveId,
+      channel: !form.channelId,
+      market: !form.marketId,
+      profile: !form.profileId,
+      audience: !form.audienceName.trim(),
+      brief: !form.brief.trim(),
+    }
+    return REQUIRED_FIELDS.filter(field => empty[field.key]).map(field => field.key)
+  }
+  const gaps = gapsNow()
+  const gapLabels = REQUIRED_FIELDS.filter(field => gaps.includes(field.key)).map(field => field.label)
+  const fieldClass = (key: string, extra = '') =>
+    `field${extra ? ` ${extra}` : ''}${missing.includes(key) ? ' is-missing' : ''}`
+
   const generate = async () => {
     if (inFlight.current) return
-    if (!form.brief.trim()) { setError('اكتب أولًا ما المطلوب من القطعة.'); return }
-    // The dropdown shows a pattern even when none is chosen for the form: a
-    // saved-but-unapproved pattern is not selectable, so the select falls back
-    // to its first line while the form still holds ''. Say why, instead of
-    // stopping with no message at all.
-    if (!form.profileId) {
-      setError(store.profiles.length
-        ? 'نمط الكتابة لازم يكون معتمد الأول — اعتمده من «أنماط الكتابة» وبعدين ولّد.'
-        : 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول.')
+    if (gaps.length) {
+      setMissing(gaps)
+      setError(!store.profiles.length && gaps.includes('profile')
+        ? 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول، وبعدين ولّد.'
+        : `لسه ناقص: ${gapLabels.join('، ')}.`)
+      const first = document.querySelector(`[data-missing="${gaps[0]}"]`)
+      if (first) {
+        first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        const input = first.querySelector('input,select,textarea') as HTMLElement | null
+        if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 350)
+      }
       return
     }
+    setMissing([])
     setError('')
     inFlight.current = true
     setBusy(true)
@@ -211,11 +244,15 @@ export function Studio() {
     <div className="studio-grid">
       <section className="panel">
         <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
+        {missing.length > 0 && <div className="form-alert" role="alert">
+          <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
+          <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
+        </div>}
         <div className="form-grid">
           <label className="field"><span>العلامة التجارية</span>
             <select value={store.brandName} disabled><option>{store.brandName}</option></select>
           </label>
-          <label className="field"><span>نوع المحتوى</span>
+          <label className={fieldClass('type')} data-missing="type"><span>نوع المحتوى <i className="req">*</i></span>
             <select value={form.typeId} onChange={e => set({ typeId: e.target.value })}>
               {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
@@ -227,7 +264,7 @@ export function Studio() {
             </div>
             <small className="field-note">بيتحفظ مع مساحة العمل، وبيحدد إذا كانت أسماء الإطارات تظهرلك.</small>
           </div>
-          <label className="field"><span>الهدف</span>
+          <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
               {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
@@ -241,26 +278,26 @@ export function Studio() {
               : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : 'مفيش إطارات لهذا الهدف.'}</p>}
             {frameworks.length > 0 && <small className="field-note">لو سبتها تلقائي، الكود يختار الإطار المناسب للهدف ونوع المحتوى.</small>}
           </div>}
-          <label className="field"><span>القناة</span>
+          <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
               {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
-          <label className="field"><span>السوق</span>
+          <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
             <select value={form.marketId} onChange={e => set({ marketId: e.target.value })}>
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
           </label>
-          <label className="field"><span>الشريحة</span>
+          <label className={fieldClass('audience')} data-missing="audience"><span>الشريحة <i className="req">*</i></span>
             <input value={form.audienceName} onChange={e => set({ audienceName: e.target.value })} placeholder="مثال: أمهات ٢٥–٤٠ في المدن، بيشتروا أونلاين" />
-            <small className="field-note">اكتب الشريحة بكلماتك: عمرية، أو ديموغرافية، أو سلوكية، أو خليط منهم.</small>
+            <small className="field-note">مطلوبة: اكتب الشريحة بكلماتك — عمرية، أو ديموغرافية، أو سلوكية، أو خليط منهم.</small>
           </label>
-          <label className="field full-field"><span>نمط الكتابة</span>
+          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة <i className="req">*</i></span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
               {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
           </label>
-          <label className="field full-field"><span>وصف المطلوب</span>
+          <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>وصف المطلوب <i className="req">*</i></span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء هذه القطعة؟ اكتب الفكرة أو المناسبة." />
             <small className="field-note">
               {modelReady
@@ -274,7 +311,7 @@ export function Studio() {
           <span>التوليد يرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، وتبقى المسودة في متصفحك.</span>
         </p>
         <div className="form-actions">
-          <span className="muted-note">{type?.shape}</span>
+          <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
           <button className="button button-primary" disabled={busy} onClick={generate}>
             <Sparkles size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
           </button>

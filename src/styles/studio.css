@@ -34,3 +34,18 @@
 @media (max-width:640px){
   .seg-pair{flex-direction:column}
 }
+
+/* An empty required field is pointed at: the label turns red, the control gets
+   a ring, and the panel carries one loud line naming what is still missing.
+   The button stays pressable, because a dead button explains nothing. */
+.req{color:#b42318;font-style:normal;margin-inline-start:2px}
+.field.is-missing>span{color:#b42318}
+.field.is-missing input,.field.is-missing select,.field.is-missing textarea{
+  border-color:#d92d20;box-shadow:0 0 0 3px rgba(217,45,32,.12)
+}
+.form-alert{
+  display:flex;flex-direction:column;gap:4px;margin:0 0 14px;padding:11px 13px;
+  border-radius:10px;background:#fef3f2;border:1px solid #fda29b;color:#912018;
+  font-size:11px;line-height:1.8
+}
+.form-alert strong{display:flex;align-items:center;gap:6px;font-size:11.5px}
