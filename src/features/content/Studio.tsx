@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, RefreshCw, S
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
-import { dialectName, profileTitle } from '../../data/brand'
+import { arabicDigits, dialectName, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -47,6 +47,10 @@ export function Studio() {
   // The engine's own message when it failed. No piece is built then, and no
   // substitute text stands in for the engine's answer.
   const [failure, setFailure] = useState<string | null>(null)
+  // The five shelves are the evidence behind the one status line. They stay
+  // closed unless the person asks for them: a shelf that passed has nothing for
+  // the reader to do.
+  const [shelfOpen, setShelfOpen] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One call at a time: a second click while the writer is still working would
@@ -64,6 +68,13 @@ export function Studio() {
   const piece = activeId ? store.pieceById(activeId) : undefined
   const type = CONTENT_TYPES.find(t => t.id === form.typeId)
   const shelves = piece?.shelves ?? []
+  // What failed, in one list: the shelf's own rejected lines plus the run's
+  // warnings. Everything else is a pass and stays out of the way.
+  const flags = [...new Set([
+    ...shelves.flatMap(shelf => shelf.rejected),
+    ...(piece?.warnings ?? []),
+  ])].filter(Boolean)
+  const twoPasses = (shelves.find(shelf => shelf.id === 'review')?.changed.length ?? 0) > 0
   const modelReady = modelSupportsMarket(form.marketId)
   // The owner always sees the framework; everyone else only when they say they
   // work in marketing. In every other case no framework name reaches the screen.
@@ -357,7 +368,7 @@ export function Studio() {
         </p>
       </section>
 
-      <section className="panel piece-panel">
+      <section className={`panel piece-panel${piece ? ' has-piece' : ''}`}>
         {/* A failed run says so whether or not a piece is open: on the piece
             page the button is «إعادة التوليد», and a failure that only renders
             when no piece exists made that button look dead. */}
@@ -410,34 +421,53 @@ export function Studio() {
             </div>}
           </div>}
 
-          <div className={`engine-chip engine-${piece.engine ?? 'assembler'}`}>
-            <b>{engineLabel(piece.engine)}</b>
-            <span>{piece.engineNote}</span>
-            {typeof piece.reviewScore === 'number' && <i>درجة المراجعة {piece.reviewScore}</i>}
-          </div>
-
           {busy && <div className="journey-busy"><span className="journey-dot" /> تمرّ القطعة على الأرفف…</div>}
 
-          {shelves.length > 0 && <ol className="shelves">
-            {shelves.slice(0, revealed).map(shelf => <li key={shelf.id} className={`shelf shelf-${shelf.status}`}>
-              <span className="shelf-mark"><CircleDot size={13} /></span>
-              <div className="shelf-body">
-                <div className="shelf-top">
-                  <strong>{shelf.name}</strong>
-                  <Badge tone={shelfTone(shelf.status)}>
-                    {shelf.status === 'rejected' ? 'رفض' : shelf.status === 'changed' ? 'غيّر' : 'مرّ'}
-                  </Badge>
+          {shelves.length > 0 && <>
+            {/* One line above the text. Everything that passed is summarised
+                here; only what failed is spelled out below it. */}
+            <div className={`piece-status ${flags.length ? 'has-flags' : 'is-clean'}`} role="status">
+              {flags.length ? <TriangleAlert size={15} /> : <CheckCircle2 size={15} />}
+              <span>
+                {flags.length ? `${arabicDigits(flags.length)} ملاحظة محتاجة نظرك` : 'عدّت كل الفحوصات'}
+                {typeof piece.reviewScore === 'number' ? ` · درجة ${arabicDigits(piece.reviewScore)}` : ''}
+                {twoPasses ? ' · مروران على المحرك' : ''}
+                {piece.engine === 'assembler' ? ' · من قواعد التطبيق' : ''}
+              </span>
+              <button type="button" className="status-toggle" aria-expanded={shelfOpen} onClick={() => setShelfOpen(open => !open)}>
+                {shelfOpen ? 'إخفاء التفاصيل' : 'التفاصيل'}
+              </button>
+            </div>
+
+            {flags.length > 0 && <ul className="piece-flags">
+              {flags.slice(0, 4).map(item => <li key={item}><TriangleAlert size={12} /> {item}</li>)}
+              {flags.length > 4 && <li className="piece-flags-more">
+                <button type="button" className="link-button" onClick={() => setShelfOpen(true)}>و{arabicDigits(flags.length - 4)} كمان — افتح التفاصيل</button>
+              </li>}
+            </ul>}
+
+            {shelfOpen && piece.engineNote && <p className="muted-note piece-engine-note">{piece.engineNote}</p>}
+            {shelfOpen && <ol className="shelves">
+              {shelves.slice(0, revealed).map(shelf => <li key={shelf.id} className={`shelf shelf-${shelf.status}`}>
+                <span className="shelf-mark"><CircleDot size={13} /></span>
+                <div className="shelf-body">
+                  <div className="shelf-top">
+                    <strong>{shelf.name}</strong>
+                    <Badge tone={shelfTone(shelf.status)}>
+                      {shelf.status === 'rejected' ? 'محتاج مراجعة' : shelf.status === 'changed' ? 'عدّل حاجة' : 'تمام'}
+                    </Badge>
+                  </div>
+                  <span className="shelf-detail">{shelf.detail}</span>
+                  {shelf.changed.length > 0 && <ul className="shelf-list changed">
+                    {shelf.changed.map(item => <li key={item}>{item}</li>)}
+                  </ul>}
+                  {shelf.rejected.length > 0 && <ul className="shelf-list rejected">
+                    {shelf.rejected.map(item => <li key={item}>{item}</li>)}
+                  </ul>}
                 </div>
-                <span className="shelf-detail">{shelf.detail}</span>
-                {shelf.changed.length > 0 && <ul className="shelf-list changed">
-                  {shelf.changed.map(item => <li key={item}>{item}</li>)}
-                </ul>}
-                {shelf.rejected.length > 0 && <ul className="shelf-list rejected">
-                  {shelf.rejected.map(item => <li key={item}>{item}</li>)}
-                </ul>}
-              </div>
-            </li>)}
-          </ol>}
+              </li>)}
+            </ol>}
+          </>}
 
           <div className="post-card">
             <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
@@ -459,9 +489,6 @@ export function Studio() {
             </label>
           </details>}
 
-          {(warnings.length > 0 || piece.warnings.length > 0) && <ul className="warn-list">
-            {(warnings.length ? warnings : piece.warnings).map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
-          </ul>}
 
           <div className="piece-actions">
             {piece.status !== 'approved' && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}

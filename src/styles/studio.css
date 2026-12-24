@@ -63,3 +63,34 @@
 
 .quota-block.engine-fail{background:#fdecea;border-color:#f3b4ab;color:#7c2318}
 .quota-block.engine-fail small{color:#8f382c}
+
+/* سطر حالة واحد فوق النص، والخمس أرفف تفضل مقفولة لحد ما تُطلب */
+.piece-status{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:10px;margin-bottom:10px;
+  font-size:12px;font-weight:600;line-height:1.7
+}
+.piece-status span{flex:1;min-width:180px}
+.piece-status.is-clean{background:#eef7ef;border:1px solid #bfe0c6;color:#1f6b33}
+.piece-status.has-flags{background:var(--warning-tint);border:1px solid #f5c68a;color:#7a4e10}
+.status-toggle{
+  background:none;border:1px solid currentColor;border-radius:8px;
+  padding:3px 10px;font:inherit;font-size:11px;color:inherit;cursor:pointer;opacity:.85
+}
+.status-toggle:hover{opacity:1}
+.piece-flags{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.piece-flags li{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#8a3a20;line-height:1.8}
+.piece-flags-more .link-button{
+  background:none;border:0;padding:0;font:inherit;color:#8a3a20;
+  text-decoration:underline;cursor:pointer
+}
+.piece-engine-note{margin:0 0 8px;font-size:11px}
+@media(max-width:800px){
+  .piece-status{align-items:flex-start}
+  .piece-status span{min-width:0;width:100%}
+}
+
+/* على الموبايل القطعة تيجي الأول: هي النتيجة، والفورم طويل */
+@media(max-width:1100px){
+  .piece-panel.has-piece{order:-1}
+}
