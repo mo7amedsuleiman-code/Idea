@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { Copy, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { ApiError, apiCall, messageFor } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { formatWhen } from '../../data/content'
+import { arabicDigits } from '../../data/brand'
 import { APP_PLANS, planById } from '../plan'
 
 // One page, for the platform owner only: every account, its workspace, its
@@ -33,6 +34,27 @@ interface AdminAccount {
 
 const kindLabel = (kind: string) => (kind === 'managed' ? 'مُدار' : 'مستقل')
 
+interface AdminInvite {
+  code: string
+  uses: number
+  maxUses: number
+  disabled: boolean
+  expiresAt: string | null
+  note: string
+  createdAt: string | null
+  status: 'active' | 'used' | 'disabled' | 'expired'
+}
+
+const inviteStatusLabel: Record<AdminInvite['status'], string> = {
+  active: 'شغال',
+  used: 'مستخدم',
+  disabled: 'متوقف',
+  expired: 'منتهي',
+}
+
+const inviteTone = (status: AdminInvite['status']) =>
+  status === 'active' ? 'success' : status === 'used' ? 'info' : status === 'expired' ? 'warning' : 'danger'
+
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : null)
 
 export function Admin() {
@@ -44,6 +66,19 @@ export function Admin() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState('')
+  // Invite codes: the other half of the invite-gated signup. The worker makes
+  // them; this screen is the only place that asks it to.
+  const [invites, setInvites] = useState<AdminInvite[]>([])
+  const [invitesLoading, setInvitesLoading] = useState(true)
+  const [invitesError, setInvitesError] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const [count, setCount] = useState('1')
+  const [maxUses, setMaxUses] = useState('1')
+  const [expires, setExpires] = useState('')
+  const [note, setNote] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState<string[]>([])
+  const [copied, setCopied] = useState('')
 
   const load = useCallback(async () => {
     if (!token) return
@@ -67,6 +102,70 @@ export function Admin() {
   }, [token])
 
   useEffect(() => { void load() }, [load])
+
+  // A worker without the invites route answers 404, and one without the table
+  // answers 503: both are said in the person's own words, not as a raw code.
+  const invitesMessage = (err: unknown) => {
+    const api = asApiError(err)
+    if (!api) return messageFor('unknown')
+    if (api.code === 'invites_table_missing') return 'جدول الدعوات لسه مش موجود — نفّذ siyaq-invites.sql في D1.'
+    if (api.status === 404) return 'مسار الدعوات لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
+    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يعمل أكواد دعوة.'
+    return api.message
+  }
+
+  const loadInvites = useCallback(async () => {
+    if (!token) return
+    setInvitesLoading(true)
+    setInvitesError('')
+    try {
+      const res = await apiCall<{ invites?: AdminInvite[] }>('/api/admin/invites', undefined, { token, method: 'GET' })
+      setInvites(Array.isArray(res.invites) ? res.invites : [])
+    } catch (err) {
+      setInvitesError(invitesMessage(err))
+      setInvites([])
+    } finally {
+      setInvitesLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { void loadInvites() }, [loadInvites])
+
+  const createInvites = async () => {
+    if (!token) return
+    setCreating(true)
+    setInvitesError('')
+    setCreated([])
+    try {
+      const res = await apiCall<{ invites?: AdminInvite[] }>('/api/admin/invites', {
+        count: Number(count) || 1,
+        maxUses: Number(maxUses) || 1,
+        expiresAt: expires.trim(),
+        note: note.trim(),
+      }, { token })
+      const fresh = Array.isArray(res.invites) ? res.invites : []
+      setCreated(fresh.map(invite => invite.code))
+      setFormOpen(false)
+      setNote('')
+      setExpires('')
+      await loadInvites()
+    } catch (err) {
+      setInvitesError(invitesMessage(err))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const copyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(code)
+      window.setTimeout(() => setCopied(current => (current === code ? '' : current)), 2000)
+    } catch (err) {
+      setCopied('')
+      setInvitesError('المتصفح منع النسخ. حدّد الكود وانسخه بإيدك.')
+    }
+  }
 
   const changePlan = async (account: AdminAccount, plan: string) => {
     if (!token || !plan || plan === account.plan) return
@@ -196,6 +295,73 @@ export function Admin() {
                   </td>
                 </tr>
               })}
+            </tbody>
+          </table>
+        </div>}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="أكواد الدعوة"
+        subtitle={invitesLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(invites.length)} كود · ${arabicDigits(invites.filter(invite => invite.status === 'active').length)} شغال`}
+        action={<div className="admin-invite-actions">
+          <button className="button button-outline button-small" disabled={invitesLoading} onClick={() => void loadInvites()}>
+            <RefreshCw size={14} /> تحديث
+          </button>
+          <button className="button button-primary button-small" onClick={() => { setFormOpen(open => !open); setCreated([]) }}>
+            <Plus size={15} /> كود جديد
+          </button>
+        </div>}
+      />
+
+      {invitesError && <div className="inline-warn">{invitesError}</div>}
+      {created.length > 0 && <div className="inline-success">
+        <Ticket size={14} /> اتعمل {arabicDigits(created.length)} كود: <span className="invite-code">{created.join(' · ')}</span>
+      </div>}
+
+      {formOpen && <div className="admin-invite-form">
+        <label className="field"><span>عدد الأكواد</span>
+          <input type="number" min={1} max={50} value={count} onChange={e => setCount(e.target.value)} />
+        </label>
+        <label className="field"><span>أقصى استخدامات للكود</span>
+          <input type="number" min={1} max={1000} value={maxUses} onChange={e => setMaxUses(e.target.value)} />
+        </label>
+        <label className="field"><span>تاريخ الانتهاء (اختياري)</span>
+          <input type="date" value={expires} onChange={e => setExpires(e.target.value)} />
+        </label>
+        <label className="field"><span>ملاحظة (اختياري)</span>
+          <input value={note} onChange={e => setNote(e.target.value)} placeholder="مثال: حساب QA" />
+        </label>
+        <div className="admin-invite-form-actions">
+          <button className="button button-primary" disabled={creating} onClick={() => void createInvites()}>
+            {creating ? 'بيعمل…' : 'أنشئ الأكواد'}
+          </button>
+          <button className="button button-outline" disabled={creating} onClick={() => setFormOpen(false)}>إلغاء</button>
+        </div>
+      </div>}
+
+      {invitesError
+        ? null
+        : !invitesLoading && invites.length === 0
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش أكواد دعوة لسه. اضغط «كود جديد».</p>
+        : <div className="responsive-table">
+          <table>
+            <thead>
+              <tr><th>الكود</th><th>الحالة</th><th>الاستخدامات</th><th>الانتهاء</th><th>الملاحظة</th><th></th></tr>
+            </thead>
+            <tbody>
+              {invites.map(invite => <tr key={invite.code}>
+                <td><strong className="invite-code">{invite.code}</strong></td>
+                <td><Badge tone={inviteTone(invite.status)}>{inviteStatusLabel[invite.status]}</Badge></td>
+                <td>{arabicDigits(invite.uses)} / {arabicDigits(invite.maxUses)}</td>
+                <td>{invite.expiresAt ? formatWhen(invite.expiresAt) : 'بدون'}</td>
+                <td>{invite.note || '—'}</td>
+                <td>
+                  <button className="button button-outline button-small" onClick={() => void copyCode(invite.code)}>
+                    <Copy size={13} /> {copied === invite.code ? 'اتنسخ' : 'انسخ'}
+                  </button>
+                </td>
+              </tr>)}
             </tbody>
           </table>
         </div>}

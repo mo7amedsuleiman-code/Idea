@@ -36,3 +36,16 @@
   .admin-main .responsive-table td:nth-child(7) .button{width:100%}
   .admin-main .admin-plan{max-width:none;width:100%}
 }
+
+/* أكواد الدعوة: نفس شكل جدول الحسابات، والفورم بيدخل في صف واحد فوقه. */
+.admin-invite-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-invite-form{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+  padding:14px;margin:12px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)
+}
+.admin-invite-form .field{min-width:0}
+.admin-invite-form-actions{grid-column:1/-1;display:flex;gap:8px}
+.invite-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.6px;font-size:12px;direction:ltr;display:inline-block}
+.inline-success .invite-code{margin-inline-start:4px}
+@media(max-width:900px){.admin-invite-form{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.admin-invite-form{grid-template-columns:1fr}}
