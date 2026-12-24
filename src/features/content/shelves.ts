@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
+import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -34,10 +34,11 @@ export interface Journey {
   /** The framework the writer named, when it names one. */
   framework?: PieceFramework | null
   engine: 'model' | 'assembler'
-  /** The engine's quota is spent: there is no piece, and the screen says when it returns. */
+  /** The engine's quota is spent: the text comes from the app's own rules, and
+   *  the screen says so and offers a retry that keeps what the person typed. */
   quota?: boolean
-  /** The engine failed. There is no piece and no substitute text: the screen
-   *  shows this message, the engine's own words, exactly as it does for quota. */
+  /** The engine failed: the text comes from the app's own rules, and the screen
+   *  shows the engine's own words beside it. */
   failure?: string
   engineNote: string
   shelves: ShelfResult[]
@@ -49,6 +50,43 @@ export interface Journey {
 }
 
 const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)?.value ?? '').trim()
+
+// سقف الإرسال لكل حقل. الحد مش سري: الشاشة بتقول للمستخدم أي حقل أطول من كده،
+// والقيمة اللي بتتبعت بتتقص عند آخر جملة كاملة — مش في نص جملة.
+export const DEFAULT_FIELD_LIMIT = DEFAULT_FIELD_MAX
+export const FIELD_SEND_LIMITS = FIELD_MAX_CHARS
+export const limitOf = fieldMax
+
+/** الحقول المعتمدة اللي أطول من السقف اللي بتتبعت بيه، عشان الشاشة تقولها بدل ما تقص في السر. */
+export const tooLongFields = (fields: DnaField[]) =>
+  fields
+    .filter(field => field.status === 'approved' && field.value.trim())
+    .map(field => {
+      const limit = limitOf(field.id)
+      return { id: field.id, label: field.label, length: field.value.trim().length, limit }
+    })
+    .filter((item): item is { id: string; label: string; length: number; limit: number } =>
+      typeof item.limit === 'number' && item.length > item.limit)
+
+/**
+ * القص عند آخر جملة كاملة تدخل في الحد. لو مفيش جملة كاملة، بنقص عند آخر كلمة
+ * كاملة ونعلّم بالـ«…» — النص ما يوصلش للمحرك نص جملة من غير علامة.
+ */
+export const trimToSentence = (raw: string, max: number) => {
+  const text = raw.trim()
+  if (text.length <= max) return text
+  const sentences = text.split(/(?<=[.!؟])\s+/)
+  let out = ''
+  for (const sentence of sentences) {
+    const next = out ? `${out} ${sentence}` : sentence
+    if (next.length > max) break
+    out = next
+  }
+  if (out.length >= 40) return out
+  const head = text.slice(0, max)
+  const space = head.lastIndexOf(' ')
+  return `${(space >= 40 ? head.slice(0, space) : head).trim()}…`
+}
 
 // Who the writer writes for. The worker shows `tenant` in its system message as
 // «الجهة: …», so the brand's own line travels there: the name and only the
@@ -186,7 +224,7 @@ const warehouseBrief = (input: JourneyInput) => {
   const diff = value('f-diff')
   // الحقول اللي الاستخراج بيجيبها من مستندات العلامة لازم توصل للكاتب، وإلا
   // يبقى بنجمعها وبنسيبها. كل سطر بيتقص عشان البرومبت ما يتضخّمش.
-  const clip = (raw: string, max = 220) => (raw.length > max ? raw.slice(0, max).trim() + '…' : raw)
+  const clip = (raw: string, max = DEFAULT_FIELD_LIMIT) => trimToSentence(raw, max)
   const sector = value('f-sector')
   const about = value('f-identity')
   const vision = value('f-vision')
@@ -214,11 +252,12 @@ const warehouseBrief = (input: JourneyInput) => {
     mission ? `الرسالة: ${clip(mission)}` : '',
     messages ? `رسائل أساسية: ${clip(messages)}` : '',
     tone ? `النبرة: ${clip(tone, 120)}` : '',
-    positioning || input.tagline ? `التموضع: ${positioning || input.tagline}` : '',
-    promise ? `الوعد: ${promise}` : '',
-    diff ? `ما يميّزها: ${diff}` : '',
-    preferred ? `كلمات مفضلة: ${clip(preferred, 120)}` : '',
-    bannedWords ? `كلمات ممنوعة: ${clip(bannedWords, 120)}` : '',
+    positioning || input.tagline ? `التموضع: ${clip(positioning || input.tagline)}` : '',
+    promise ? `الوعد: ${clip(promise)}` : '',
+    diff ? `ما يميّزها: ${clip(diff)}` : '',
+    // القوائم بتتبعت كاملة: قائمة العلامة الممنوعة بتطول، وقصّها بيقطعها في نصها.
+    preferred ? `كلمات مفضلة: ${preferred}` : '',
+    bannedWords ? `كلمات ممنوعة: ${bannedWords}` : '',
     // كلمات نمط الكتابة الممنوعة كانت بتتفرض بعد التوليد بس، فالموديل ما كانش
     // شايفها أصلاً. بقت جزء من الطلب، والفحص المحلي بيفضل يتحقق منها بعدين.
     styleBanned ? `ممنوعة في نمط الكتابة: ${clip(styleBanned, 200)}` : '',
@@ -309,6 +348,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   let passes = 1
   let modelScore: number | null = null
   let framework: PieceFramework | null = null
+  // المحرك فشل أو حصته خلصت: النص البديل بيتسلّم، والحالتين بيتقالوا في الشاشة.
+  let quota = false
+  let failure: string | undefined
 
   if (supports) {
     const request = {
@@ -341,23 +383,23 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       passes = call.reply.review.passes
       modelScore = call.reply.review.score
       framework = frameworkFromMeta(call.reply.meta)
-    } else if (call.quota) {
-      // Nothing is built when the engine's quota is gone: the app's own text is
-      // never handed over as the engine's, and the screen names the reset hour.
-      return {
-        title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
-        shelves: [], warnings: [], trace: [], score: 0, ms: Date.now() - started, requestText, quota: true,
-      }
     } else {
-      // A failed engine is not a result. The app's own rules are not the
-      // engine's answer, and a piece built from them reads as one — a ٨٩ score
-      // over a title copied from the body. Nothing is built; the screen shows
-      // the engine's own words, the same way it does when the quota is gone.
-      return {
-        title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
-        shelves: [], warnings: [], trace: [], score: 0, ms: Date.now() - started, requestText,
-        failure: call.error ?? 'خطأ غير معروف',
+      // المحرك ما كتبش: النص اللي المُجمِّع حسبه في الأول هو اللي بيتسلّم،
+      // ومكتوب عليه إنه من قواعد التطبيق مش من المحرك. البديل بيتحسب أصلًا،
+      // فرميه كان معناه إن المستخدم يطلع من غير أي نص.
+      const engineText = call.quota ? 'حصة المحرك خلصت' : `المحرك رجّع خطأ (${call.error ?? 'غير معروف'})`
+      engineNote = `${engineText}، فالنص ده اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك. راجعه قبل الاعتماد، وأعد التوليد لما المحرك يرجع.`
+      quota = call.quota === true
+      failure = call.quota ? undefined : (call.error ?? 'خطأ غير معروف')
+      if (!draft.ready || !draft.body.trim()) {
+        // المُجمِّع نفسه مش لاقي مادة كافية: هنا مفيش نص نسلّمه، والرسالة بتقولها.
+        return {
+          title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+          shelves: [], warnings: draft.warnings, trace: [], score: 0, ms: Date.now() - started, requestText,
+          quota, failure,
+        }
       }
+      text = draft.body
     }
   } else {
     engineNote = `السوق ده مش من الأربعة اللي المحرك بيكتب لها. هذا النص بُني بقواعد التطبيق لسوق ${market.name}.`
@@ -490,5 +532,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     score,
     ms: Date.now() - started,
     requestText,
+    // النص ده من قواعد التطبيق لما المحرك ما يكتبش: الحالة بتوصل للشاشة مع النص،
+    // مش بدلًا منه.
+    ...(quota ? { quota: true } : {}),
+    ...(failure ? { failure } : {}),
   }
 }

@@ -31,7 +31,7 @@ import {
   type ExtractedField,
   type GlossaryTerm,
   type Market,
-  type WritingProfile, profileTitle, speechOf } from '../../data/brand'
+  type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { runJourney } from '../content/shelves'
 import { readDocument } from './extract'
@@ -255,10 +255,14 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // written to storage, which the effect above does first.
   useEffect(() => { announceProfile() }, [brandProfile])
 
-  const setField = (id: string, value: string) =>
+  // الشاشات بتمنع الزيادة عن السقف (maxLength وعدّاد)، والسطر ده شبكة أمان
+  // لو حقل اتكتب من مسار تاني: القيمة ما بتتخزنش أطول من اللي بيتبعت.
+  const setField = (id: string, value: string) => {
+    const capped = value.slice(0, fieldMax(id))
     setFields(current =>
-      current.map(f => (f.id === id ? { ...f, value, status: f.value === value ? f.status : 'draft' } : f)),
+      current.map(f => (f.id === id ? { ...f, value: capped, status: f.value === capped ? f.status : 'draft' } : f)),
     )
+  }
 
   // The screens that say «حفظ» write the whole workspace right now and say
   // when, instead of only showing a toast over work that was already saved.
@@ -487,17 +491,35 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setExtracts(current => current.map(field => {
       if (field.id !== id) return field
       const original = field.original ?? field.value
-      const next = value.trim()
+      const next = value.trim().slice(0, extractMax(field.key, field.label) ?? undefined)
       const edited = next !== original.trim()
       return { ...field, value: next, original: edited ? original : undefined, edited }
     }))
 
-  const toggleExtract = (id: string) =>
+  const toggleExtract = (id: string) => {
+    const target = extracts.find(x => x.id === id)
+    if (target && !target.accepted) {
+      const max = extractMax(target.key, target.label)
+      if (max !== undefined && target.value.trim().length > max) {
+        notify(`«${target.label}» أطول من سقف الحقل: ${arabicDigits(target.value.trim().length)} حرفًا من ${arabicDigits(max)}. اختصر القيمة من «تعديل» الأول، وبعدها اقبلها.`)
+        return
+      }
+    }
     setExtracts(current => current.map(x => (x.id === id ? { ...x, accepted: !x.accepted } : x)))
+  }
 
   const acceptAllExtracts = () => {
-    setExtracts(current => current.map(x => ({ ...x, accepted: true })))
-    notify('قُبلت كل الحقول المستخرجة. يمكنك اعتمادها في الخطوة الأخيرة.')
+    const isOver = (x: typeof extracts[number]) => {
+      const max = extractMax(x.key, x.label)
+      return max !== undefined && x.value.trim().length > max
+    }
+    const over = extracts.filter(isOver)
+    setExtracts(current => current.map(x => (isOver(x) ? x : { ...x, accepted: true })))
+    notify(over.length === 0
+      ? 'قُبلت كل الحقول المستخرجة. يمكنك اعتمادها في الخطوة الأخيرة.'
+      : over.length === 1
+        ? `قُبلت الحقول اللي في الحد. «${over[0].label}» أطول من سقفه (${arabicDigits(over[0].value.trim().length)} من ${arabicDigits(extractMax(over[0].key, over[0].label) ?? 0)}) فما اتقبلش — اختصر القيمة من «تعديل» الأول.`
+        : `قُبلت الحقول اللي في الحد. ${arabicDigits(over.length)} حقول أطول من سقفها فما اتقبلتش: ${over.map(x => `«${x.label}»`).join('، ')} — اختصرها من «تعديل» الأول.`)
   }
 
   // Accepting an extract is only a promise until it lands in the DNA: this
@@ -610,12 +632,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       token: session.token,
       frameworkId: input.frameworkId ?? null,
     })
-    if (result.quota) return { piece: null, warnings: [], quota: true }
-    // No piece when the engine failed: the same shape as quota, with the
-    // engine's own message for the screen.
-    if (result.failure) return { piece: null, warnings: [], failure: result.failure }
+    // المحرك فشل أو حصته خلصت: النص اللي جه من قواعد التطبيق بيتسجّل مسودة،
+    // والحالة بتوصل للشاشة معاه عشان تقول إنه مش من المحرك وتقترح إعادة توليد.
     if (!result.body.trim()) {
-      return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }
+      return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings], quota: result.quota, failure: result.failure }
     }
 
     const now = new Date().toISOString()
@@ -645,6 +665,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       warnings: result.warnings,
       engine: result.engine,
       engineNote: result.engineNote,
+      engineFallback: result.quota || result.failure ? true : undefined,
       reviewScore: result.score,
       framework: result.framework ?? null,
       shelves: result.shelves,
@@ -657,7 +678,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
         ...(base?.history ?? []),
       ],
     }
-    return { piece, warnings: result.warnings }
+    return { piece, warnings: result.warnings, quota: result.quota, failure: result.failure }
   }
 
   // The plan is the workspace's own state, so it syncs with everything else.
@@ -699,7 +720,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const piece = built.piece
     setPieces(current => [piece, ...current])
     notify(`أُنشئت مسودة «${piece.title}». راجع النص قبل اعتماده.`)
-    return { piece, warnings: built.warnings }
+    return { piece, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
   const regeneratePiece = async (id: string) => {
@@ -717,7 +738,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => current.map(p => (p.id === id ? piece : p)))
-    return { piece, warnings: built.warnings }
+    return { piece, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
   const updatePiece = (id: string, patch: { title?: string; body?: string; cta?: string }) => {

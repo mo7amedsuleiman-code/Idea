@@ -9,7 +9,7 @@ import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profile
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
-import { modelSupportsMarket } from './shelves'
+import { modelSupportsMarket, tooLongFields } from './shelves'
 import { quotaResetLabel } from './model'
 
 type Edit = { title: string; body: string; cta: string }
@@ -268,11 +268,11 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.createPiece(form)
-      if (result.quota) { setQuotaHour(quotaResetLabel()); setFailure(null); setWarnings([]); return }
-      if (result.failure) { setFailure(result.failure); setQuotaHour(null); setWarnings([]); return }
-      setQuotaHour(null)
-      setFailure(null)
-      setWarnings(result.warnings)
+      // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
+      // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
+      setQuotaHour(result.quota ? quotaResetLabel() : null)
+      setFailure(result.failure ?? null)
+      setWarnings(result.piece ? result.warnings : [])
       if (result.piece) {
         setActiveId(result.piece.id)
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
@@ -292,11 +292,9 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.regeneratePiece(piece.id)
-      if (result.quota) { setQuotaHour(quotaResetLabel()); setFailure(null); setWarnings([]); return }
-      if (result.failure) { setFailure(result.failure); setQuotaHour(null); setWarnings([]); return }
-      setQuotaHour(null)
-      setFailure(null)
-      setWarnings(result.warnings)
+      setQuotaHour(result.quota ? quotaResetLabel() : null)
+      setFailure(result.failure ?? null)
+      setWarnings(result.piece ? result.warnings : [])
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -306,6 +304,8 @@ export function Studio() {
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
   // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
   const draftFields = store.fields.filter(field => field.status !== 'approved' && field.value.trim()).length
+  // الحقول اللي بتتبعت أطول من سقفها: الشاشة بتقولها قبل الإرسال، بدل ما القص يحصل في السر.
+  const trimmedFields = tooLongFields(store.fields)
 
   return <div className="content-page">
     <div className="welcome-row">
@@ -322,6 +322,13 @@ export function Studio() {
         {draftFields > 0 && <p className="muted-note studio-draft-note">
           {arabicDigits(draftFields)} حقلًا في هوية علامتك لسه مسودة، ومش هيتصدّر للمحرك. اعتمدها من «هوية علامتك التجارية» لو عايز النص يبني عليها.
         </p>}
+        {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
+          <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
+            ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
+            : `${arabicDigits(trimmedFields.length)} حقول في الهوية أطول من اللي بيتبعت`}</strong>
+          <span>{trimmedFields.map(field => `«${field.label}» ${arabicDigits(field.length)} حرفًا من ${arabicDigits(field.limit)}`).join(' · ')}</span>
+          <span>اللي بيتبعت من القيمة هو الجمل الكاملة اللي تدخل في الحد، والباقي ما بيوصلش للمحرك. عشان تتبعت كاملة، اختصر القيمة من <Link className="link-button" to="/brand-intelligence">هوية علامتك التجارية</Link> أو اعتمد صيغة أقصر منها.</span>
+        </div>}
         {missing.length > 0 && <div className="form-alert" role="alert">
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
           <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
@@ -416,14 +423,24 @@ export function Studio() {
         {failure && <div className="quota-block engine-fail" role="alert">
           <TriangleAlert size={22} />
           <strong>المحرك ما رجّعش نص</strong>
-          <span>{failure} — جرّب تاني بعد شوية.</span>
-          <small>ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. ما فيش نص بديل بيتعرض مكانها.</small>
+          <span>{failure}</span>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
+            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
+          <button type="button" className="button button-outline button-small" onClick={piece ? regenerate : generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>
         </div>}
         {quotaHour && <div className="quota-block" role="alert">
           <Clock size={22} />
           <strong>حصة المحرك خلصت لهذا اليوم</strong>
           <span>تعود الساعة {quotaHour} بتوقيتك.</span>
-          <small>ما اتولدش نص، ومفيش منشور اتحفظ. جرّب تاني بعد الميعاد ده.</small>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
+            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
+          <button type="button" className="button button-outline button-small" onClick={piece ? regenerate : generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>
         </div>}
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
@@ -436,7 +453,10 @@ export function Studio() {
               {piece.title && <h3>{piece.title}</h3>}
               <p>{piece.typeLabel} · {piece.objectiveLabel} · {piece.channelLabel} · {piece.marketName} · {piece.profileName}</p>
             </div>
-            <span className="piece-version">نسخة {arabicDigits(piece.version)}</span>
+            <div className="piece-head-side">
+              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
+              <span className="piece-version">نسخة {arabicDigits(piece.version)}</span>
+            </div>
           </div>
 
           {(isAdmin || store.marketingExpert) && piece.framework && <div className="framework-line">

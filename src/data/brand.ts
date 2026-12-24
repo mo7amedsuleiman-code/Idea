@@ -307,6 +307,37 @@ export interface ExtractedField {
   original?: string
 }
 
+// أقصى طول لكل حقل في هوية العلامة. نفس السقف اللي الطلب بيتبعت بيه للمحرك،
+// فاللي المستخدم بيكتبه كامل هو اللي بيوصل: مفيش قص في السر. الحقل بيمنع
+// الزيادة من الأول، والعدّاد تحته بيقوله باقي كام.
+export const FIELD_MAX_CHARS: Record<string, number> = {
+  'f-name': 60,
+  'f-sector': 60,
+  'f-tone': 120,
+  'f-identity': 220,
+  'f-vision': 220,
+  'f-mission': 220,
+  'f-messages': 220,
+  'f-facts': 220,
+  'f-audience': 220,
+  'f-pos': 220,
+  'f-promise': 220,
+  'f-diff': 220,
+}
+export const DEFAULT_FIELD_MAX = 220
+// حقول القوائم مفتوحة: «كلمات مفضلة» و«كلمات ممنوعة» قوائم بتطول بطبيعتها،
+// وسقف صغير بيقطعها في نصها. بتتبعت كاملة، ومفيش عدّاد ولا maxLength عليها.
+export const UNCAPPED_FIELDS = new Set(['f-preferred', 'f-banned'])
+/** السقف، أو undefined لو الحقل مفتوح بلا سقف. */
+export const fieldMax = (fieldId: string): number | undefined =>
+  UNCAPPED_FIELDS.has(fieldId) ? undefined : (FIELD_MAX_CHARS[fieldId] ?? DEFAULT_FIELD_MAX)
+/** سقف الحقل اللي مستخرج بيتكتب فيه، بالمفتاح أو باللابل. */
+export const extractMax = (key?: string, label?: string): number | undefined => {
+  const byKey = key ? EXTRACT_FIELDS[key] : undefined
+  const byLabel = Object.values(EXTRACT_FIELDS).find(field => field.label === (label ?? '').trim())
+  return fieldMax((byKey ?? byLabel)?.id ?? '')
+}
+
 // كل مفتاح استخراج وبيته في الهوية: الحقل اللي بيتكتب فيه، والتاب اللي بيظهر
 // تحته، واللابل اللي بيتعرض. الجدول صريح بدل تخمين بالكلمات: «حقائق عن العلامة»
 // كانت بتقع في «الهوية» لأن الكلمة فيها «حقيقة»، و«الرسائل الأساسية» و«الكلمات

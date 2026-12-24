@@ -23,6 +23,15 @@
 .bi-field-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bi-field-meta{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--subtle);line-height:1.7;flex-wrap:wrap}
 .bi-field-meta em{font-style:normal;color:var(--warning)}
+/* عدّاد الحرف: بيقول الباقي قبل ما الحقل يقف عند السقف */
+.bi-field-count{margin-inline-start:auto;font-size:9px;color:var(--subtle);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bi-field-count.is-full{color:var(--warning);font-weight:600}
+.bi-field-count.is-over{color:#912018;font-weight:600}
+/* حقل قائمة مفتوح بلا سقف: بيقول الطول من غير ما يهدد */
+.bi-field-count.bi-field-open{color:var(--subtle);font-weight:400}
+.bi-extract-over{display:flex;align-items:center;gap:5px;color:#912018;background:#fef3f2;border:1px solid #fda29b;border-radius:8px;padding:6px 8px;font-size:10px;line-height:1.8}
+.bi-extract.over-limit{border-color:#fda29b}
+.bi-accept:disabled{opacity:.45;cursor:not-allowed}
 /* الحقل بيكبر مع نصه: مفيش سكرول جوه البلوك، لا طول ولا عرض. */
 .bi-field textarea{resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-height:56px}
 .bi-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;flex-wrap:wrap}

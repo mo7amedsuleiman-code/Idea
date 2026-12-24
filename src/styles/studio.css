@@ -60,9 +60,14 @@
 .quota-block strong{font-size:13px}
 .quota-block span{font-size:12px;font-weight:600}
 .quota-block small{font-size:10px;color:#8a6220;line-height:1.9}
+.piece-head-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .quota-block.engine-fail{background:#fdecea;border-color:#f3b4ab;color:#7c2318}
 .quota-block.engine-fail small{color:#8f382c}
+.quota-block .button{margin-top:6px}
+/* تنبيه الحقول الأطول من سقفها: أصفر، مش أحمر — الإرسال ماشي، بس مش كامل. */
+.form-alert.trim-alert{background:#fff8ec;border-color:#f5c68a;color:#7a4e10}
+.form-alert.trim-alert strong{color:#7a4e10}
 
 /* سطر حالة واحد فوق النص، والخمس أرفف تفضل مقفولة لحد ما تُطلب */
 .piece-status{

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, TriangleAlert, Upload, X } from 'lucide-react'
 import { DOC_TYPES } from './extract'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits } from '../../data/brand'
+import { arabicDigits, extractMax } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, LoadingInline, Modal, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
 
@@ -152,7 +152,9 @@ export function DiscoveryStudio() {
           <div className="bi-extracts">
             {store.extracts.map(field => {
               const editing = editingId === field.id
-              return <div className={`bi-extract ${field.accepted ? 'accepted' : ''} ${field.edited ? 'edited' : ''}`} key={field.id}>
+              const max = extractMax(field.key, field.label)
+              const over = max !== undefined && field.value.trim().length > max
+              return <div className={`bi-extract ${field.accepted ? 'accepted' : ''} ${field.edited ? 'edited' : ''}${over ? ' over-limit' : ''}`} key={field.id}>
                 <div className="bi-extract-main">
                   <div className="bi-extract-head">
                     <strong>{field.label}</strong>
@@ -162,19 +164,23 @@ export function DiscoveryStudio() {
                   </div>
                   {editing
                     ? <div className="bi-extract-edit">
-                        <textarea rows={3} value={editDraft} onChange={e => setEditDraft(e.target.value)} aria-label={`تعديل ${field.label}`} />
+                        <textarea rows={3} value={editDraft} maxLength={max} onChange={e => setEditDraft(e.target.value)} aria-label={`تعديل ${field.label}`} />
+                        {max === undefined
+                          ? <small className="bi-field-count bi-field-open">{arabicDigits(editDraft.length)} حرفًا · قائمة بلا حد</small>
+                          : <small className={`bi-field-count${editDraft.length > max ? ' is-over' : editDraft.length >= max ? ' is-full' : ''}`}>{arabicDigits(editDraft.length)} / {arabicDigits(max)} حرفًا{editDraft.length > max ? ' — أطول من الحد، اختصره' : editDraft.length >= max ? ' — وصلت للحد' : ''}</small>}
                         <div className="bi-extract-edit-actions">
-                          <button className="button button-primary button-small" disabled={!editDraft.trim()} onClick={() => { store.editExtract(field.id, editDraft); setEditingId(null) }}>حفظ التعديل</button>
+                          <button className="button button-primary button-small" disabled={!editDraft.trim() || (max !== undefined && editDraft.length > max)} onClick={() => { store.editExtract(field.id, editDraft); setEditingId(null) }}>حفظ التعديل</button>
                           <button className="button button-outline button-small" onClick={() => setEditingId(null)}>إلغاء</button>
                         </div>
                       </div>
                     : <p>{field.value}</p>}
+                  {over && <small className="bi-extract-over"><TriangleAlert size={12} /> أطول من سقف الحقل: {arabicDigits(field.value.trim().length)} من {arabicDigits(max)} حرفًا. اختصره من «تعديل» قبل ما تقبله — النص اللي فوق السقف ما بيتبعتش كامل.</small>}
                   {field.edited && field.original && <small className="bi-extract-original">الأصل من المستند: {field.original}</small>}
                   {field.quote && <blockquote className="bi-quote">«{field.quote}»</blockquote>}
                   <small><FileText size={12} /> {field.source}</small>
                 </div>
                 <div className="bi-extract-side">
-                  <button className={`bi-accept ${field.accepted ? 'on' : ''}`} onClick={() => store.toggleExtract(field.id)}>
+                  <button className={`bi-accept ${field.accepted ? 'on' : ''}`} disabled={over} title={over ? `اختصره لـ${max} حرفًا الأول` : undefined} onClick={() => store.toggleExtract(field.id)}>
                     {field.accepted ? <><CheckCircle2 size={15} /> مقبول</> : <><CircleDashed size={15} /> راجع</>}
                   </button>
                   {!editing && <button className="bi-edit" onClick={() => { setEditingId(field.id); setEditDraft(field.value) }}>تعديل</button>}

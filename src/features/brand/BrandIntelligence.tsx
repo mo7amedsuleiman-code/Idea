@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, type DnaTabId } from '../../data/brand'
+import { arabicDigits, fieldMax, type DnaTabId } from '../../data/brand'
 import { useBrandData } from './store'
 import { useSession } from '../../lib/session'
 import { requestIdentityHelp } from '../../lib/api'
@@ -120,14 +120,25 @@ export function BrandIntelligence() {
         <div className="panel bi-tab-panel">
           <Tabs items={tabs.map(t => ({ ...t, badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
           <div className="bi-fields">
-            {tabFields.map(field => <label className="field bi-field" key={field.id}>
-              <span className="bi-field-label">{field.label}<StatusBadge status={field.status} /></span>
-              <GrowingTextarea value={field.value} onChange={value => store.setField(field.id, value)} label={field.label} />
-              <small className="bi-field-meta">
-                {field.source ? <><FileText size={12} /> المصدر: {field.source}</> : <>مصدر غير محدد</>}
-                {field.hint ? <em> · {field.hint}</em> : null}
-              </small>
-            </label>)}
+            {tabFields.map(field => {
+              const max = fieldMax(field.id)
+              return <label className="field bi-field" key={field.id}>
+                <span className="bi-field-label">{field.label}<StatusBadge status={field.status} /></span>
+                <GrowingTextarea value={field.value} onChange={value => store.setField(field.id, value)} label={field.label} max={max} />
+                <small className="bi-field-meta">
+                  {field.source ? <><FileText size={12} /> المصدر: {field.source}</> : <>مصدر غير محدد</>}
+                  {field.hint ? <em> · {field.hint}</em> : null}
+                  {max === undefined
+                    ? <span className="bi-field-count bi-field-open">{arabicDigits(field.value.length)} حرفًا · قائمة بلا حد</span>
+                    : <span className={`bi-field-count${field.value.length > max ? ' is-over' : field.value.length >= max ? ' is-full' : ''}`}>
+                        {arabicDigits(field.value.length)} / {arabicDigits(max)} حرفًا
+                        {field.value.length > max
+                          ? ' — أطول من الحد، اختصره'
+                          : field.value.length >= max ? ' — وصلت للحد' : ''}
+                      </span>}
+                </small>
+              </label>
+            })}
           </div>
 
           {tab === 'audience' && <div className="bi-segments">
@@ -211,7 +222,7 @@ function Pen() {
 
 // خانة الحقل بتكبر مع نصها بدل ما تعمل سكرول جوه نفسها: القيمة كاملة باينة،
 // ومفيش شريط تمرير جوه البلوك لا بالطول ولا بالعرض.
-function GrowingTextarea({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+function GrowingTextarea({ value, onChange, label, max }: { value: string; onChange: (value: string) => void; label: string; max?: number }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const fit = () => {
     const el = ref.current
@@ -226,5 +237,7 @@ function GrowingTextarea({ value, onChange, label }: { value: string; onChange: 
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [])
-  return <textarea ref={ref} rows={2} value={value} aria-label={label} onChange={e => onChange(e.target.value)} />
+  // الحقل بيقف عند السقف بنفسه: القيمة اللي بتتكتب هي اللي بتتبعت، فمفيش قص
+  // بعد كده. العدّاد تحته بيقول الباقي قبل ما يوصل.
+  return <textarea ref={ref} rows={2} value={value} aria-label={label} maxLength={max} onChange={e => onChange(e.target.value)} />
 }

@@ -150,6 +150,8 @@ export interface ContentPiece {
   // how it was written, and what each shelf did to it
   engine?: 'model' | 'assembler' | 'stub'
   engineNote?: string
+  /** المحرك ما كتبش (حصة خلصت أو خطأ): النص ده من قواعد التطبيق، ومكتوب عليه كده. */
+  engineFallback?: boolean
   reviewScore?: number
   /** The framework the writer used, when it names one. Kept with the piece. */
   framework?: PieceFramework | null
