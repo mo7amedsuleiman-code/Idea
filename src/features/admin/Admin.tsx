@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Copy, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
+import { Copy, MessageCircle, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { ApiError, apiCall, messageFor } from '../../lib/api'
@@ -28,6 +28,7 @@ interface AdminAccount {
   userId: string | null
   email: string | null
   ownerName: string | null
+  phone: string | null
   disabled: boolean
   userCreatedAt: string | null
 }
@@ -59,6 +60,7 @@ interface AdminExecutionRequest {
   workspaceName: string
   email: string | null
   ownerName: string | null
+  phone: string | null
   pieceId: string
   title: string
   kind: string
@@ -67,6 +69,33 @@ interface AdminExecutionRequest {
   deliverableName: string | null
   updatedAt: string | null
 }
+
+// طلبات الاشتراك: مفيش دفع إلكتروني — الأدمن بيتواصل، بيكتب تعليمات الدفع،
+// وبيفعّل الباقة بنفس منطق التفعيل الموجود.
+interface AdminPlanRequest {
+  id: string
+  workspaceId: string
+  workspaceName: string
+  email: string | null
+  phone: string | null
+  plan: string
+  planLabel: string
+  planPrice: string
+  ownerName: string | null
+  state: 'new' | 'contacted' | 'activated'
+  note: string
+  requestedBy: string | null
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+const planRequestStateLabel: Record<AdminPlanRequest['state'], string> = {
+  new: 'جديد',
+  contacted: 'تم التواصل',
+  activated: 'مفعّل',
+}
+const planRequestTone = (state: AdminPlanRequest['state']) =>
+  state === 'activated' ? 'success' : state === 'contacted' ? 'info' : 'warning'
 
 const executionKindLabel: Record<string, string> = { design: 'تصميم', motion: 'تحريك', publish: 'نشر' }
 const executionStateLabel: Record<AdminExecutionRequest['state'], string> = {
@@ -77,6 +106,35 @@ const executionStateLabel: Record<AdminExecutionRequest['state'], string> = {
 const executionTone = (state: string) =>
   state === 'delivered' ? 'success' : state === 'in_progress' ? 'info' : 'warning'
 const requestKey = (request: AdminExecutionRequest) => `${request.workspaceId}::${request.pieceId}`
+
+// رقم واتساب جاهز للضغط: wa.me بالرقم من غير علامة +. لو مفيش رقم، مفيش أيقونة.
+const whatsappHref = (phone: string) => `https://wa.me/${phone.replace(/[^0-9]/g, '')}`
+
+// رسالة الاشتراك: تحية باسم العميل، الباقة والمبلغ، تعليمات الدفع، والتوقيع.
+const planWhatsappMessage = (request: AdminPlanRequest, fallback: string) => {
+  const instructions = (request.note || '').trim() || fallback.trim()
+  return [
+    `أهلاً ${request.ownerName || request.workspaceName || ''}،`,
+    `طلب اشتراك باقة «${request.planLabel || request.plan}»${request.planPrice ? ` — ${request.planPrice}` : ''} في سياق وصلنا.`,
+    instructions ? instructions : '',
+    'فريق سياق',
+  ].filter(line => line !== '').join('\n')
+}
+
+const whatsappWithText = (phone: string, text: string) =>
+  `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(text)}`
+
+function PhoneActions({ phone, onCopied }: { phone: string | null; onCopied: (phone: string) => void }) {
+  if (!phone) return null
+  return <span className="phone-actions">
+    <a className="icon-button" href={whatsappHref(phone)} target="_blank" rel="noreferrer" aria-label={`واتساب ${phone}`} title="افتح واتساب">
+      <MessageCircle size={15} />
+    </a>
+    <button className="icon-button" onClick={() => onCopied(phone)} aria-label={`نسخ ${phone}`} title="انسخ الرقم">
+      <Copy size={14} />
+    </button>
+  </span>
+}
 
 const inviteTone = (status: AdminInvite['status']) =>
   status === 'active' ? 'success' : status === 'used' ? 'info' : status === 'expired' ? 'warning' : 'danger'
@@ -105,6 +163,7 @@ export function Admin() {
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<string[]>([])
   const [copied, setCopied] = useState('')
+  const [copiedPhone, setCopiedPhone] = useState('')
   const [queue, setQueue] = useState<AdminExecutionRequest[]>([])
   const [queueLoading, setQueueLoading] = useState(true)
   const [queueError, setQueueError] = useState('')
@@ -112,6 +171,25 @@ export function Admin() {
   const [queueFilter, setQueueFilter] = useState<'all' | AdminExecutionRequest['state']>('all')
   const [openRequest, setOpenRequest] = useState('')
   const [queueBusy, setQueueBusy] = useState('')
+  const [planRequests, setPlanRequests] = useState<AdminPlanRequest[]>([])
+  const [planRequestsLoading, setPlanRequestsLoading] = useState(true)
+  const [planRequestsError, setPlanRequestsError] = useState('')
+  const [planRequestsNotice, setPlanRequestsNotice] = useState('')
+  const [openPlanRequest, setOpenPlanRequest] = useState('')
+  const [planNoteDraft, setPlanNoteDraft] = useState('')
+  const [planReqBusy, setPlanReqBusy] = useState('')
+  const [defaultInstructions, setDefaultInstructions] = useState('')
+  const [instructionsDraft, setInstructionsDraft] = useState('')
+  const [instructionsBusy, setInstructionsBusy] = useState(false)
+  const [instructionsNotice, setInstructionsNotice] = useState('')
+  const [planMsgCopied, setPlanMsgCopied] = useState('')
+
+  const copyPhone = (phone: string) => {
+    void navigator.clipboard?.writeText(phone).then(() => {
+      setCopiedPhone(phone)
+      setTimeout(() => setCopiedPhone(''), 1500)
+    }).catch(() => setCopiedPhone(''))
+  }
 
   const load = useCallback(async () => {
     if (!token) return
@@ -190,6 +268,76 @@ export function Admin() {
   }, [token])
 
   useEffect(() => { void loadQueue() }, [loadQueue])
+
+  const loadPlanRequests = useCallback(async () => {
+    if (!token) return
+    setPlanRequestsLoading(true)
+    setPlanRequestsError('')
+    try {
+      const res = await apiCall<{ requests?: AdminPlanRequest[] }>('/api/admin/plan-requests', undefined, { token, method: 'GET' })
+      setPlanRequests(Array.isArray(res.requests) ? res.requests : [])
+    } catch (err) {
+      const api = asApiError(err)
+      setPlanRequestsError(api && api.status === 404
+        ? 'مسار طلبات الاشتراك لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
+        : (api ? api.message : messageFor('unknown')))
+      setPlanRequests([])
+    } finally {
+      setPlanRequestsLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { void loadPlanRequests() }, [loadPlanRequests])
+
+  // تعليمات الدفع الافتراضية: بتتكتب مرة واحدة هنا، وبتستخدم في رسالة واتساب
+  // لكل طلب اشتراك. تعليمات الطلب نفسه (لو اتكتبت) بتغلب عليها.
+  const loadSettings = useCallback(async () => {
+    if (!token) return
+    try {
+      const res = await apiCall<{ paymentInstructions?: string }>('/api/admin/settings', undefined, { token, method: 'GET' })
+      const value = res.paymentInstructions || ''
+      setDefaultInstructions(value)
+      setInstructionsDraft(current => current || value)
+    } catch { /* الشاشة بتكمل: التعليمات الفاضية بتظهر كخانة فاضية */ }
+  }, [token])
+
+  useEffect(() => { void loadSettings() }, [loadSettings])
+
+  const saveInstructions = async () => {
+    if (!token) return
+    setInstructionsBusy(true)
+    setInstructionsNotice('')
+    try {
+      const res = await apiCall<{ paymentInstructions?: string }>('/api/admin/settings', { paymentInstructions: instructionsDraft }, { token })
+      setDefaultInstructions(res.paymentInstructions || instructionsDraft)
+      setInstructionsNotice('تعليمات الدفع الافتراضية اتحفظت.')
+    } catch (err) {
+      const api = asApiError(err)
+      setInstructionsNotice(api && api.status === 404 ? 'إعدادات الأدمن محتاجة نسخة الـworker الجديدة.' : (api ? api.message : messageFor('unknown')))
+    } finally {
+      setInstructionsBusy(false)
+    }
+  }
+
+  const updatePlanRequest = async (request: AdminPlanRequest, patch: { state?: AdminPlanRequest['state']; note?: string; activate?: boolean }) => {
+    if (!token) return
+    setPlanReqBusy(request.id)
+    setPlanRequestsError('')
+    setPlanRequestsNotice('')
+    try {
+      const res = await apiCall<{ request?: AdminPlanRequest }>('/api/admin/plan-request/update', { id: request.id, ...patch }, { token })
+      const updated = res.request ?? null
+      if (updated) setPlanRequests(current => current.map(row => row.id === request.id ? updated : row))
+      if (patch.activate) setPlanRequestsNotice(`باقة «${request.workspaceName}» اتفعّلت: ${request.planLabel || request.plan}.`)
+      else if (patch.note !== undefined) setPlanRequestsNotice('تعليمات الدفع اتحفظت.')
+      else if (patch.state) setPlanRequestsNotice(`حالة طلب «${request.workspaceName}» بقت ${planRequestStateLabel[patch.state]}.`)
+    } catch (err) {
+      const api = asApiError(err)
+      setPlanRequestsError(api ? api.message : messageFor('unknown'))
+    } finally {
+      setPlanReqBusy('')
+    }
+  }
 
   const setRequestState = async (request: AdminExecutionRequest, state: AdminExecutionRequest['state']) => {
     if (!token) return
@@ -375,6 +523,8 @@ export function Admin() {
                     <div className="table-name">
                       <span className="table-file-icon"><Users size={16} /></span>
                       <strong>{account.email || account.ownerName || '—'}</strong>
+                      <PhoneActions phone={account.phone} onCopied={copyPhone} />
+                      {copiedPhone && copiedPhone === account.phone && <small className="muted-note">اتنسخ</small>}
                     </div>
                   </td>
                   <td>{account.workspaceName}</td>
@@ -477,6 +627,116 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
+        title="طلبات الاشتراك"
+        subtitle={planRequestsLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(planRequests.length)} طلب · ${arabicDigits(planRequests.filter(r => r.state !== 'activated').length)} لسه مفتوح`}
+        action={<button className="button button-outline button-small" disabled={planRequestsLoading} onClick={() => void loadPlanRequests()}>
+          <RefreshCw size={14} /> تحديث
+        </button>}
+      />
+      {planRequestsError && <div className="inline-warn">{planRequestsError}</div>}
+      {planRequestsNotice && <div className="inline-success">{planRequestsNotice}</div>}
+
+      <div className="plan-instructions">
+        <label className="field">
+          <span>تعليمات الدفع الافتراضية (بتتبعت واتساب مع كل طلب)</span>
+          <textarea rows={3} value={instructionsDraft} onChange={event => setInstructionsDraft(event.target.value)} placeholder="مثال: التحويل على حساب البنك الأهلي 1234… أو InstaPay على 0100…، وبعد التحويل ابعت صورة التحويل على نفس الرقم." />
+        </label>
+        <div className="piece-actions">
+          <button className="button button-outline button-small" disabled={instructionsBusy} onClick={() => void saveInstructions()}>حفظ التعليمات</button>
+          {instructionsNotice && <span className="muted-note">{instructionsNotice}</span>}
+        </div>
+      </div>
+
+      {!planRequestsLoading && planRequests.length === 0 && !planRequestsError
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات اشتراك لسه.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead>
+              <tr><th>العلامة</th><th>الباقة المطلوبة</th><th>الحالة</th><th>اتطلب</th><th></th></tr>
+            </thead>
+            <tbody>
+              {planRequests.map(request => <tr key={request.id}>
+                <td>
+                  <strong>{request.workspaceName || '—'}</strong>
+                  <br /><small className="muted-note">{request.email || request.requestedBy || '—'}</small>
+                  <PhoneActions phone={request.phone} onCopied={copyPhone} />
+                </td>
+                <td>{request.planLabel || request.plan}</td>
+                <td><Badge tone={planRequestTone(request.state)}>{planRequestStateLabel[request.state] || request.state}</Badge></td>
+                <td>{request.createdAt ? formatWhen(request.createdAt) : '—'}</td>
+                <td className="plan-row-actions">
+                  {request.phone && <a
+                    className="button button-outline button-small"
+                    href={whatsappWithText(request.phone, planWhatsappMessage(request, defaultInstructions))}
+                    target="_blank"
+                    rel="noreferrer"
+                  >واتساب</a>}
+                  <button className="button button-outline button-small" onClick={() => {
+                    void navigator.clipboard?.writeText(planWhatsappMessage(request, defaultInstructions)).then(() => {
+                      setPlanMsgCopied(request.id)
+                      setTimeout(() => setPlanMsgCopied(''), 1500)
+                    }).catch(() => setPlanMsgCopied(''))
+                  }}>{planMsgCopied === request.id ? 'اتنسخت' : 'انسخ الرسالة'}</button>
+                  <button className="button button-outline button-small" onClick={() => {
+                    const next = openPlanRequest === request.id ? '' : request.id
+                    setOpenPlanRequest(next)
+                    setPlanNoteDraft(next ? request.note || '' : '')
+                  }}>{openPlanRequest === request.id ? 'إغلاق' : 'افتح'}</button>
+                </td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+
+      {(() => {
+        const openedPlan = planRequests.find(row => row.id === openPlanRequest) || null
+        if (!openedPlan) return null
+        const busy = planReqBusy === openedPlan.id
+        return <div className="queue-detail">
+          <div className="bi-subhead">
+            <h3>{openedPlan.workspaceName || '—'} · {openedPlan.planLabel || openedPlan.plan}</h3>
+            <Badge tone={planRequestTone(openedPlan.state)}>{planRequestStateLabel[openedPlan.state]}</Badge>
+          </div>
+          <p className="muted-note">{openedPlan.email || openedPlan.requestedBy || '—'}{openedPlan.createdAt ? ` · اتطلب ${formatWhen(openedPlan.createdAt)}` : ''}</p>
+
+          <div className="piece-actions">
+            {(['new', 'contacted', 'activated'] as const).map(state => <button
+              key={state}
+              className={`button button-small ${openedPlan.state === state ? 'button-primary' : 'button-outline'}`}
+              disabled={busy || openedPlan.state === state}
+              onClick={() => void updatePlanRequest(openedPlan, { state })}
+            >{planRequestStateLabel[state]}</button>)}
+            <button
+              className="button button-primary button-small"
+              disabled={busy || openedPlan.state === 'activated'}
+              onClick={() => void updatePlanRequest(openedPlan, { activate: true })}
+            >فعّل الباقة</button>
+          </div>
+
+          <div className="plan-message-preview">
+            <span className="muted-note">الرسالة اللي هتتبعت واتساب</span>
+            <pre>{planWhatsappMessage(openedPlan, defaultInstructions)}</pre>
+            <div className="piece-actions">
+              {openedPlan.phone && <a className="button button-outline button-small" href={whatsappWithText(openedPlan.phone, planWhatsappMessage(openedPlan, defaultInstructions))} target="_blank" rel="noreferrer">افتح واتساب بالرسالة</a>}
+              <button className="button button-outline button-small" onClick={() => {
+                void navigator.clipboard?.writeText(planWhatsappMessage(openedPlan, defaultInstructions)).then(() => setPlanMsgCopied(openedPlan.id)).catch(() => setPlanMsgCopied(''))
+              }}>{planMsgCopied === openedPlan.id ? 'اتنسخت' : 'انسخ الرسالة'}</button>
+            </div>
+          </div>
+
+          <label className="field" style={{ marginTop: 12 }}>
+            <span>تعليمات دفع خاصة بالطلب ده (اختياري — تغلب على الافتراضية)</span>
+            <textarea rows={3} value={planNoteDraft} onChange={event => setPlanNoteDraft(event.target.value)} placeholder="مثال: تحويل بنكي على حساب … أو InstaPay على … ثم ابعت صورة التحويل." />
+          </label>
+          <div className="piece-actions">
+            <button className="button button-outline button-small" disabled={busy} onClick={() => void updatePlanRequest(openedPlan, { note: planNoteDraft })}>حفظ التعليمات</button>
+          </div>
+        </div>
+      })()}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle
         title="طابور التنفيذ"
         subtitle={queueLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(queue.length)} طلب · ${arabicDigits(openCount)} لسه مفتوحين`}
         action={<button className="button button-outline button-small" disabled={queueLoading} onClick={() => void loadQueue()}>
@@ -505,6 +765,7 @@ export function Admin() {
                 <td>
                   <strong>{request.workspaceName || '—'}</strong>
                   <br /><small className="muted-note">{request.email || request.ownerName || '—'}</small>
+                  <PhoneActions phone={request.phone} onCopied={copyPhone} />
                 </td>
                 <td>{request.title || 'بدون عنوان'}</td>
                 <td>{executionKindLabel[request.kind] || request.kind || '—'}</td>

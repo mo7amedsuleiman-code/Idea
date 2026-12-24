@@ -41,6 +41,8 @@ export function AuthPage() {
   const [password, setPassword] = useState('')
   const [invite, setInvite] = useState('')
   const [workspaceName, setWorkspaceName] = useState('')
+  // رقم اختياري بس بنطلبه: بصيغة E.164، وكود الدولة الافتراضي +966.
+  const [phone, setPhone] = useState('+966')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
@@ -129,6 +131,9 @@ export function AuthPage() {
     if (mode === 'signup') {
       if (inviteRequired && !invite.trim()) return fail('invite_required', 'التسجيل بالدعوة حاليًا. اكتب كود الدعوة.', 'invite')
       if (!workspaceName.trim()) return fail('bad_workspace_name', 'اكتب اسم مساحة العمل.', 'workspace')
+      const digits = phone.replace(/[\s\-()]/g, '')
+      if (!digits || digits === '+') return fail('phone_required', 'رقم التليفون مطلوب — بنتواصل بيه على واتساب في أمور الحساب والاشتراك.', 'phone')
+      if (!/^\+[1-9][0-9]{7,14}$/.test(digits)) return fail('bad_phone', 'رقم التليفون مش مظبوط. اكتبه بكود الدولة، مثال +966501234567.', 'phone')
       if (!hasWebCrypto()) return fail('bad_secret', 'المتصفح هذا لا يدعم تشفير كلمة المرور. افتح الصفحة على اتصال آمن أو من متصفح آخر.')
     }
 
@@ -139,7 +144,7 @@ export function AuthPage() {
         navigate(returnTo, { replace: true })
         return
       }
-      const result = await signUp({ email: mail, password, inviteCode: invite, workspaceName })
+      const result = await signUp({ email: mail, password, inviteCode: invite, workspaceName, phone: phone.replace(/[\s\-()]/g, '') })
       // No codes in the answer would leave an empty screen; go in instead.
       if (!result.recoveryCodes.length) navigate(returnTo, { replace: true })
       else setCodes(result.recoveryCodes)
@@ -271,6 +276,20 @@ export function AuthPage() {
                   onChange={e => setWorkspaceName(e.target.value)}
                 />
                 <span className="pub-field-hint">يظهر في أعلى مساحة العمل، ويمكن تغييره بعدين.</span>
+              </div>}
+
+              {mode === 'signup' && <div className={field === 'phone' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">رقم التليفون</span>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  autoComplete="tel"
+                  aria-label="رقم التليفون"
+                  placeholder="+966501234567"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                />
+                <span className="pub-field-hint">بكود الدولة. رقم التواصل الرسمي — بنبعت عليه أمور الحساب والاشتراك على واتساب.</span>
               </div>}
 
               {error && <div className="pub-alert" role="alert">

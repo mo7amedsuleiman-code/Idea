@@ -55,3 +55,13 @@
 .queue-detail{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 .queue-detail .bi-subhead{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .queue-detail .piece-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* أيقونات الرقم: واتساب ونسخ، جنب اسم الحساب في الجداول */
+.phone-actions{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px}
+.phone-actions .icon-button{width:24px;height:24px}
+
+/* طلبات الاشتراك: تعليمات الدفع الافتراضية ومعاينة رسالة واتساب */
+.plan-instructions{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.plan-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.plan-message-preview{margin-top:14px}
+.plan-message-preview pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.9;background:var(--surface-2);border-radius:10px;padding:12px;margin:6px 0 10px;direction:rtl}
