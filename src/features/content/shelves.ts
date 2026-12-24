@@ -11,6 +11,7 @@ import { facts, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FOR
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
+import { UNNAMED_BRAND } from '../brand/profile'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
 
@@ -53,6 +54,15 @@ const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)
 // material. Nothing is sent empty, and nothing is invented: a field that was
 // never set is left out rather than defaulted. The dialect is only sent when it
 // belongs to the language, so an Arabic dialect never rides with English.
+/** The brand's name as the engine may see it. «علامتك» is the screen's
+ *  placeholder for a workspace that has no name yet, and a placeholder sent to
+ *  the writer comes back as a placeholder in the text («#علامتك»), so it is
+ *  not a name here: the request simply carries none. */
+const brandNameOf = (raw: string) => {
+  const name = (raw ?? '').trim()
+  return name && name !== UNNAMED_BRAND ? name : ''
+}
+
 export const tenantLine = (input: {
   brandName: string
   sector?: string
@@ -94,8 +104,9 @@ export const tenantLine = (input: {
   add('الشريحة', input.audience?.name)
   add('القناة', input.channelLabel)
   add('نمط الكتابة', profile ? profileTitle(speechOf(profile)) : undefined)
-  const name = input.brandName.trim()
-  return parts.length ? `${name} (${parts.join('، ')})` : name
+  const name = brandNameOf(input.brandName)
+  if (!parts.length) return name
+  return name ? `${name} (${parts.join('، ')})` : parts.join('، ')
 }
 
 const styleLine = (style: ProfileStyle) => {
@@ -141,9 +152,11 @@ const warehouseBrief = (input: JourneyInput) => {
   const promise = value(input.fields, 'f-promise')
   const diff = value(input.fields, 'f-diff')
   const verified = facts.filter(f => f.verified && f.kind === 'fact').slice(0, 3)
+  const name = brandNameOf(input.brandName)
   return [
     input.brief ? `المطلوب: ${input.brief}` : 'المطلوب: قطعة تعريفية بالعلامة.',
-    `العلامة: ${input.brandName} — ${positioning || input.tagline}`,
+    name ? `العلامة: ${name}` : 'العلامة: من غير اسم لحد الآن — ما تكتبش اسم علامة ولا هاشتاق باسمها.',
+    positioning || input.tagline ? `التموضع: ${positioning || input.tagline}` : '',
     promise ? `الوعد: ${promise}` : '',
     diff ? `ما يميّزها: ${diff}` : '',
     `الجمهور: ${input.audience.name} — ${input.audience.summary}`,
