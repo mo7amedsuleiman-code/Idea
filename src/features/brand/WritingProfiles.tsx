@@ -6,6 +6,20 @@ import { arabicDigits, audienceSegments, dialectLabel, profileTitle, PROFILE_DIA
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
 
+// The editor always has a form: with no pattern yet, it holds a blank one that
+// saving turns into the person's first pattern.
+const blankPattern = (): WritingProfile => {
+  const language: ProfileLanguage = 'ar'
+  const dialect = PROFILE_DIALECTS[language][0].id
+  return {
+    id: `p-${Date.now()}`,
+    name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`,
+    marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '',
+    status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي',
+    examples: [], rules: [], banned: [], style: DEFAULT_STYLE,
+  }
+}
+
 const defaultSample = 'جرّب النمط على نص: اكتب سطرًا هنا وشوف الكلمات الممنوعة بتتعلّم عليه.'
 
 export function WritingProfiles() {
@@ -20,7 +34,9 @@ export function WritingProfiles() {
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
 
   useEffect(() => {
-    setDraft(selected ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] } : null)
+    setDraft(selected
+      ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] }
+      : blankPattern())
   }, [selectedId, store.profiles.length])
 
   const visible = store.profiles.map(speechOf).filter(p => profileTitle(p).includes(query) || p.tone.includes(query))
@@ -58,7 +74,7 @@ export function WritingProfiles() {
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={3} /></div>
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
-  if (state === 'empty' || !store.profiles.length) return <div className="brand-page">{head}
+  if (state === 'empty') return <div className="brand-page">{head}
     <EmptyState title="مفيش أنماط كتابة" text="النمط هو لغتك ولهجتك: اختار عربي ومصري، أو إنجليزي وأمريكان، وابدأ من الـDNA المعتمد." action={<button className="button button-primary" onClick={() => setCreating(true)}>أنشئ نمطًا جديدًا <Plus size={16} /></button>} />
     {newPatternModal()}
   </div>
@@ -76,7 +92,14 @@ export function WritingProfiles() {
           </span>
           <StatusBadge status={p.status} />
         </button>)}
-        {!visible.length && <div className="bi-list-empty">{store.profiles.length ? 'مفيش نمط بالاسم ده. جرّب كلمة تانية.' : 'مفيش أنماط لسه. اعمل نمطًا جديدًا وابدأ من الـDNA المعتمد.'}</div>}
+        {!visible.length && <div className="bi-list-empty">
+          {store.profiles.length
+            ? 'مفيش نمط بالاسم ده. جرّب كلمة تانية.'
+            : <>
+                <span>مفيش أنماط لسه. النمط بيتعمل من اختياراتك: اللغة واللهجة.</span>
+                <button className="button button-primary button-small" onClick={() => setDraft(blankPattern())}><Plus size={14} /> أنشئ نمطًا جديدًا</button>
+              </>}
+        </div>}
       </aside>
 
       {draft && <section className="panel bi-profile-editor">
@@ -87,7 +110,7 @@ export function WritingProfiles() {
           </div>
           <div className="bi-editor-actions">
             <button className="button button-outline" onClick={() => { store.saveProfile(draft); setDraft({ ...draft, status: 'review' }) }}>حفظ النمط</button>
-            <button className="button button-primary" disabled={draft.status === 'approved'} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id) }}><Check size={15} /> اعتماد</button>
+            <button className="button button-primary" disabled={draft.status === 'approved' || !store.profiles.some(p => p.id === draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id) }}><Check size={15} /> اعتماد</button>
           </div>
         </div>
 
