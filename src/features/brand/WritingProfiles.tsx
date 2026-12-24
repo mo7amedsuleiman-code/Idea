@@ -81,7 +81,7 @@ export function WritingProfiles() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="مفيش أنماط كتابة" text="النمط هو لغتك ولهجتك: اختار عربي ومصري، أو إنجليزي وأمريكان، وابدأ من الـDNA المعتمد." action={<button className="button button-primary" onClick={() => setCreating(true)}>أنشئ نمطًا جديدًا <Plus size={16} /></button>} />
+    <EmptyState title="مفيش أنماط كتابة" text="النمط هو لغتك ولهجتك: اختار عربي ومصري، أو إنجليزي وأمريكي، وابدأ من إصدار الهوية المعتمد." action={<button className="button button-primary" onClick={() => setCreating(true)}>أنشئ نمطًا جديدًا <Plus size={16} /></button>} />
     {newPatternModal()}
   </div>
 
@@ -140,7 +140,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>باند المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها درجة الفصحى والنبرة والشريحة</span></div>
+          <div className="bi-subhead"><h3>أسلوب المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها درجة الفصحى والنبرة والشريحة</span></div>
           <div className="form-grid bi-editor-grid">
             <label className="field"><span>اللغة</span>
               <select value={draft.language} onChange={e => {
@@ -181,7 +181,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>أمثلة من صوت العلامة</h3><button className="text-button" onClick={() => setDraft({ ...draft, examples: [...draft.examples, { id: `e-${Date.now()}`, text: '', note: '' }] })}><Plus size={14} /> مثال</button></div>
+          <div className="bi-subhead"><h3>أمثلة من صوت العلامة</h3><span>نصوص معتمدة توضّح الشكل المطلوب، وكل مثال معاه مصدره</span><button className="text-button" onClick={() => setDraft({ ...draft, examples: [...draft.examples, { id: `e-${Date.now()}`, text: '', note: '' }] })}><Plus size={14} /> مثال</button></div>
           {draft.examples.map(ex => <div className="bi-example" key={ex.id}>
             <textarea rows={2} value={ex.text} placeholder="نص مثال معتمد…" onChange={e => setDraft({ ...draft, examples: draft.examples.map(x => x.id === ex.id ? { ...x, text: e.target.value } : x) })} />
             <div className="bi-example-foot">
@@ -192,7 +192,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>إرشادات الصياغة</h3><button className="text-button" onClick={() => setDraft({ ...draft, rules: [...draft.rules, { id: `r-${Date.now()}`, kind: 'do', text: '' }] })}><Plus size={14} /> قاعدة</button></div>
+          <div className="bi-subhead"><h3>إرشادات الصياغة</h3><span>قواعد «نقول» و«لا نقول» اللي بتتطبق في الصياغة والفحص</span><button className="text-button" onClick={() => setDraft({ ...draft, rules: [...draft.rules, { id: `r-${Date.now()}`, kind: 'do', text: '' }] })}><Plus size={14} /> قاعدة</button></div>
           {draft.rules.map(rule => <div className={`bi-rule ${rule.kind}`} key={rule.id}>
             <button className={`bi-rule-kind ${rule.kind}`} onClick={() => setDraft({ ...draft, rules: draft.rules.map(r => r.id === rule.id ? { ...r, kind: r.kind === 'do' ? 'dont' : 'do' } : r) })}>{rule.kind === 'do' ? 'نقول' : 'لا نقول'}</button>
             <input value={rule.text} placeholder="اكتب القاعدة…" onChange={e => setDraft({ ...draft, rules: draft.rules.map(r => r.id === rule.id ? { ...r, text: e.target.value } : r) })} />
@@ -204,7 +204,7 @@ export function WritingProfiles() {
           <div className="bi-subhead"><h3>كلمات محظورة</h3><span>كلمات يُمنع استخدامها في محتوى العلامة، ويتم رصدها تلقائياً.</span></div>
           <div className="bi-chips">
             {draft.banned.map(word => <span className="bi-chip" key={word}>{word}<button aria-label={`حذف ${word}`} onClick={() => setDraft({ ...draft, banned: draft.banned.filter(w => w !== word) })}><X size={12} /></button></span>)}
-            <input className="bi-chip-input" placeholder="أضف كلمة واضغط Enter" onKeyDown={e => { if (e.key === 'Enter') { const value = (e.target as HTMLInputElement).value.trim(); if (value && !draft.banned.includes(value)) setDraft({ ...draft, banned: [...draft.banned, value] }); (e.target as HTMLInputElement).value = '' } }} />
+            <input className="bi-chip-input" placeholder="أضف كلمة واضغط إدخال" onKeyDown={e => { if (e.key === 'Enter') { const value = (e.target as HTMLInputElement).value.trim(); if (value && !draft.banned.includes(value)) setDraft({ ...draft, banned: [...draft.banned, value] }); (e.target as HTMLInputElement).value = '' } }} />
           </div>
         </div>
 
