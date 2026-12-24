@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -218,7 +218,7 @@ export function Studio() {
             {frameworks.length > 0
               ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
                   <option value="">تلقائي (الكود يختار)</option>
-                  {frameworks.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
                 </select>
               : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : 'مفيش إطارات لهذا الهدف.'}</p>}
             {frameworks.length > 0 && <small className="field-note">لو سبتها تلقائي، الكود يختار الإطار المناسب للهدف ونوع المحتوى.</small>}
@@ -284,7 +284,7 @@ export function Studio() {
 
           {(isAdmin || store.marketingExpert) && piece.framework && <div className="framework-line">
             <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
-              الإطار: <strong>{piece.framework.name}</strong>
+              الإطار: <strong>{frameworkTitle(piece.framework)}</strong>
             </button>
             {frameworkOpen && <div className="framework-body">
               {piece.framework.category && <p><span>التصنيف</span>{piece.framework.category}</p>}

@@ -54,6 +54,9 @@ export const workerGoalFor = (objectiveId: string): string | undefined => {
 export interface PieceFramework {
   id: string
   name: string
+  /** The clean technical name the writer shows («Corporate FAQ»). Older workers
+   *  send only name, so every screen falls back to it. */
+  label?: string
   category?: string
   goals?: string[]
   useWhen?: string
@@ -62,6 +65,10 @@ export interface PieceFramework {
   /** A worked example of the rhythm, in the writer's own words. */
   example?: string
 }
+
+// Technical framework names stay English: label first, name as the fallback for
+// a worker that does not send one yet.
+export const frameworkTitle = (framework: PieceFramework): string => framework.label || framework.name
 
 export const CHANNELS: Choice[] = [
   { id: 'instagram', label: 'إنستغرام' },
