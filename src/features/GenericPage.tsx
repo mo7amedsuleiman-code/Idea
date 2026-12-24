@@ -5,7 +5,7 @@ import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
 import { useBrandData } from './brand/store'
-import { APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, planById } from './plan'
+import { APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, MANAGED_PLANS, planById } from './plan'
 import { useSession } from '../lib/session'
 import { ApiError, apiCall, messageFor } from '../lib/api'
 
@@ -173,7 +173,26 @@ export function GenericPage({title,path}:{title:string;path:string}){
    </section>}
    {plan.managed
   ? <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="باقتك من كتالوج «المنصة + تنفيذ كامل»."/><p className="muted-note">الباقة دي بيديرها الفريق معاك: الترقية أو التغيير بيتظبط بالكلام معاهم، مش من هنا.</p></section>
-  : <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية."/><div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}><strong>{p.label}</strong><span>{p.limit===null?'بلا حد أعلى للمنشورات':'{0} منشور شهريًا'.replace('{0}',arabicDigits(p.limit))}</span><span>{p.price}</span><button className="button button-outline button-small" onClick={()=>setPending(p.id)} disabled={p.id===plan.id}>{p.id===plan.id?'باقتك الحالية':'اطلب الباقة'}</button></div>)}</div></section>}</>}
+  : <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية."/><div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}><strong>{p.label}</strong><span>{p.limit===null?'بلا حد أعلى للمنشورات':'{0} منشور شهريًا'.replace('{0}',arabicDigits(p.limit))}</span><span>{p.price}</span><button className="button button-outline button-small" onClick={()=>setPending(p.id)} disabled={p.id===plan.id}>{p.id===plan.id?'باقتك الحالية':'اطلب الباقة'}</button></div>)}</div></section>}
+  {isBilling&&<section className="panel">
+    <SectionTitle title="المنصة + تنفيذ كامل" subtitle="الفريق بينفذ التصميم والمونتاج والنشر، وإنت بتعتمد. الطلب بيوصل للأدمن، وبعد التفعيل بيشتغل في حسابك."/>
+    <div className="plan-choices">
+      {MANAGED_PLANS.map(p=><div className="plan-choice" key={p.id}>
+        <strong>{p.label}</strong>
+        <span>{p.execution.design
+          ? `${arabicDigits(p.execution.design)} طلب تصميم${p.execution.motion ? ` · ${arabicDigits(p.execution.motion)} مونتاج` : ' · من غير مونتاج'}`
+          : 'نشر وإدارة مع الفريق · من غير تصميم أو مونتاج'}</span>
+        <span>{p.price}</span>
+        <button className="button button-outline button-small" disabled={requestBusy||plan.id===p.id} onClick={()=>void requestPlan(p.id)}>{plan.id===p.id?'باقتك الحالية':'اطلب'}</button>
+      </div>)}
+    </div>
+    <div className="form-actions">
+      <span className="muted-note">الطلب بيروح للأدمن في «طلبات الاشتراك»، وبيرجعلك بتعليمات الدفع.</span>
+      <button className="button button-primary" disabled={requestBusy||plan.managed} onClick={()=>void requestPlan(MANAGED_PLANS[0].id)}>{plan.managed?'إنت على باقة تنفيذ كامل':'اطلب باقة تنفيذ كامل'}</button>
+    </div>
+    {requestError&&<div className="inline-warn">{requestError}</div>}
+  </section>}
+</>}
    {!isBilling&&<section className="panel table-panel"><SectionTitle title="أحدث العناصر" subtitle="قائمة تجريبية لتوضيح شكل البيانات وإجراءاتها." action={<button className="button button-outline button-small"><SlidersHorizontal size={15}/> تخصيص العرض</button>}/><div className="table-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث في العناصر..."/></div><button className="button button-outline button-small"><Filter size={15}/> تصفية</button></div><div className="responsive-table"><table><thead><tr><th>الاسم</th><th>النوع</th><th>المسؤول</th><th>آخر تحديث</th><th>الحالة</th><th></th></tr></thead><tbody>{rows.filter(r=>r.name.includes(query)||r.type.includes(query)).map((r,i)=><tr key={i}><td><div className="table-name"><span className="table-file-icon"><FileText size={16}/></span><strong>{r.name}</strong></div></td><td>{r.type}</td><td>{r.owner}</td><td>{r.date}</td><td><Badge tone={r.tone}>{r.status}</Badge></td><td><button className="icon-button"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table></div><div className="table-footer"><span>عرض {rows.length} من 24 عنصرًا</span><div><button disabled>السابق</button><button className="current-page">1</button><button>2</button><button>3</button><button>التالي</button></div></div></section>}
   </>}
   {pending&&(()=>{const next=APP_PLANS.find(p=>p.id===pending); if(!next) return null; return <div className="modal-backdrop" onClick={()=>setPending(null)}><div className="modal-card plan-confirm" onClick={e=>e.stopPropagation()}>

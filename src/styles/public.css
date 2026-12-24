@@ -482,3 +482,9 @@ a.pub-price-cta{display:flex;align-items:center;justify-content:center;text-deco
 /* استرجاع كلمة المرور: لينك نصي داخل الفورم وزرار رجوع */
 .pub-link-button{background:none;border:0;padding:0;margin-top:6px;font:inherit;font-size:11px;color:var(--primary);text-decoration:underline;cursor:pointer;text-align:start}
 .pub-error{font-size:11px;color:#b3261e;margin:6px 0 0}
+
+/* سطر الباقة اللي جاي بيها من اللاندنج: بيقول الحساب هيفتح على إيه قبل ما يدوس */
+.pub-plan-note{
+  margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:11.5px;line-height:1.9;
+  background:var(--warning-tint,#fff8ec);border:1px solid #f5c68a;color:#7a4e10
+}

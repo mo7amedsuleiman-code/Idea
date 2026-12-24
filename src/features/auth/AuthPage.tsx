@@ -14,6 +14,8 @@ import { BrandMark } from '../../components/BrandMark'
 import { ApiError, apiCall, toApiError } from '../../lib/api'
 import { deriveSecret, hasWebCrypto, normalizeEmail } from '../../lib/secret'
 import { useSession } from '../../lib/session'
+import { ALL_PLANS } from '../plan'
+import { loadStore, saveStore, seedShape } from '../content/persist'
 import { RecoveryCodes } from './RecoveryCodes'
 import '../../styles/public.css'
 
@@ -37,6 +39,13 @@ export function AuthPage() {
   const returnTo = safeReturn(params.get('returnTo'))
 
   const [mode, setMode] = useState<Mode>(params.get('tab') === 'signin' ? 'signin' : 'signup')
+  // الباقة اللي جاي بيها من اللاندنج: بتتكتب في الحساب الجديد بدل ما تتوه.
+  const chosenPlan = (() => {
+    const id = params.get('plan')
+    return id ? ALL_PLANS.find(candidate => candidate.id === id) ?? null : null
+  })()
+  const [planNote, setPlanNote] = useState('')
+  const chosenPlanManaged = !!chosenPlan?.managed
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [invite, setInvite] = useState('')
@@ -72,8 +81,8 @@ export function AuthPage() {
 
   // Already signed in: this screen has nothing to offer.
   useEffect(() => {
-    if (signedIn && !codes) navigate(returnTo, { replace: true })
-  }, [signedIn, codes, returnTo, navigate])
+    if (signedIn && !codes) navigate(chosenPlanManaged ? '/billing' : returnTo, { replace: true })
+  }, [signedIn, codes, returnTo, navigate, chosenPlanManaged])
 
   // The tab lives in the URL too, so a refresh or a shared link keeps the tab
   // the person was on, and the back button steps between the two.
@@ -144,10 +153,33 @@ export function AuthPage() {
         navigate(returnTo, { replace: true })
         return
       }
-      const result = await signUp({ email: mail, password, inviteCode: invite, workspaceName, phone: phone.replace(/[\s\-()]/g, '') })
+      const result = await signUp({ email: mail, password, inviteCode: invite, workspaceName, phone: phone.replace(/[\s\-()]/g, ''), plan: chosenPlan?.id })
+      // الأكواد بتتسجّل قبل أي انتظار: فيه effect بيدخل على طول لما الجلسة تبقى
+      // موجودة، فلو استنينا الطلب الأول كانت شاشة الأكواد هتتخطى.
+      if (result.recoveryCodes.length) setCodes(result.recoveryCodes)
+      // الباقة اللي اختارها في اللاندنج بتفضل معاه: باقات المنصة بتتكتب في مساحة
+      // العمل، وباقة «تنفيذ كامل» بتروح طلب للفريق لأن تفعيلها يدوي.
+      if (chosenPlan) {
+        if (chosenPlan.managed) {
+          try {
+            await apiCall('/api/plan/request', {
+              workspaceId: result.workspace?.id ?? '',
+              plan: chosenPlan.id,
+              planLabel: chosenPlan.label,
+              planPrice: chosenPlan.price,
+            }, { token: result.token })
+            setPlanNote(`طلب «${chosenPlan.label}» وصل للفريق. هيتواصل معاك بتعليمات الدفع، وبعد التفعيل بيظهر في حسابك.`)
+          } catch {
+            setPlanNote(`الحساب جاهز على «باقة البداية». طلب «${chosenPlan.label}» ما وصلش — اطلبه من «الاشتراك والاستهلاك» بعد ما تدخل.`)
+          }
+        } else {
+          const shape = loadStore() ?? seedShape()
+          saveStore({ ...shape, planId: chosenPlan.id })
+          setPlanNote(`حسابك هيفتح على «${chosenPlan.label}».`)
+        }
+      }
       // No codes in the answer would leave an empty screen; go in instead.
-      if (!result.recoveryCodes.length) navigate(returnTo, { replace: true })
-      else setCodes(result.recoveryCodes)
+      if (!result.recoveryCodes.length) navigate(chosenPlan?.managed ? '/billing' : returnTo, { replace: true })
     } catch (err) {
       const api = toApiError(err)
       setError(api)
@@ -169,7 +201,7 @@ export function AuthPage() {
       <div className="pub-card">
         <Link className="pub-auth-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
         {codes
-          ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(returnTo, { replace: true })} />
+          ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(chosenPlan?.managed ? '/billing' : returnTo, { replace: true })} />
           : <>
             <div className="pub-tabs" role="tablist" aria-label="إنشاء حساب أو تسجيل الدخول">
               <button
@@ -291,6 +323,14 @@ export function AuthPage() {
                 />
                 <span className="pub-field-hint">بكود الدولة. رقم التواصل الرسمي — بنبعت عليه أمور الحساب والاشتراك على واتساب.</span>
               </div>}
+
+              {mode === 'signup' && (planNote || chosenPlan) && <p className="pub-plan-note" role="status">
+                {planNote || (chosenPlan
+                  ? (chosenPlan.managed
+                    ? `الباقة اللي اخترتها: «${chosenPlan.label}». طلبها بيروح للفريق، وبعد التفعيل بتشتغل في حسابك.`
+                    : `الباقة اللي اخترتها: «${chosenPlan.label}». حسابك هيفتح عليها.`)
+                  : '')}
+              </p>}
 
               {error && <div className="pub-alert" role="alert">
                 <ShieldAlert size={15} />

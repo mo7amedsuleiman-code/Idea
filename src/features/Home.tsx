@@ -390,7 +390,7 @@ export function Home() {
                   </li>
                 })}
               </ul>
-              {p.cta && <Link className="pub-price-cta" to="/auth?tab=signup">{p.cta}</Link>}
+              {p.cta && <Link className="pub-price-cta" to={`/auth?tab=signup&plan=${p.id}`}>{p.cta}</Link>}
             </div>)}
           </div>
 

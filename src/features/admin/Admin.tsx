@@ -33,7 +33,6 @@ interface AdminAccount {
   userCreatedAt: string | null
 }
 
-const kindLabel = (kind: string) => (kind === 'managed' ? 'مُدار' : 'مستقل')
 
 interface AdminInvite {
   code: string
@@ -466,7 +465,8 @@ export function Admin() {
     try {
       await apiCall('/api/admin/plan', { workspaceId: account.workspaceId, plan }, { token })
       setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId ? { ...a, plan } : a)))
-      setNotice(`باقة «${account.workspaceName}» بقت ${planById(plan).label}.`)
+      const managed = isManagedPlan(plan)
+      setNotice(`«${account.workspaceName}» بقت ${planById(plan).label} (${managed ? 'منصة + تنفيذ' : 'منصة فقط'}). الباقة بتتكتب في نفس العمود، والتطبيق بياخدها في أول مزامنة، فحدود التنفيذ بتتغير معاها. اختار الباقة بالظبط من القائمة لو مش هي الافتراضية.`)
     } catch (err) {
       const api = asApiError(err)
       setError(api ? api.message : messageFor('unknown'))
@@ -551,7 +551,7 @@ export function Admin() {
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>النوع</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
+              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
             </thead>
             <tbody>
               {accounts.map(account => {
@@ -585,7 +585,15 @@ export function Admin() {
                       </optgroup>
                     </select>
                   </td>
-                  <td>{kindLabel(account.accountKind)}</td>
+                  <td>
+                    <Badge tone={managedAccount ? 'success' : 'neutral'}>{managedAccount ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge>
+                    <div className="admin-kind-switch" role="group" aria-label="نوع الاشتراك">
+                      <button type="button" className={managedAccount ? 'is-on' : ''} disabled={busy || managedAccount}
+                        onClick={() => void changePlan(account, MANAGED_PLANS[0].id)}>منصة + تنفيذ</button>
+                      <button type="button" className={!managedAccount ? 'is-on' : ''} disabled={busy || !managedAccount}
+                        onClick={() => void changePlan(account, APP_PLANS[0].id)}>منصة فقط</button>
+                    </div>
+                  </td>
                   <td><Badge tone={account.disabled ? 'warning' : 'success'}>{account.disabled ? 'متوقف' : 'نشط'}</Badge></td>
                   <td>{account.createdAt ? formatWhen(account.createdAt) : '—'}</td>
                   <td>

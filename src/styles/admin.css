@@ -65,3 +65,13 @@
 .plan-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
 .plan-message-preview{margin-top:14px}
 .plan-message-preview pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.9;background:var(--surface-2);border-radius:10px;padding:12px;margin:6px 0 10px;direction:rtl}
+
+/* نوع الاشتراك: شارة + مفتاح بين النوعين. العمود ده هو اللي بيقول منصة فقط ولا منصة + تنفيذ */
+.admin-kind-switch{display:inline-flex;margin-top:6px;border:1px solid var(--border,#eadfd6);border-radius:8px;overflow:hidden}
+.admin-kind-switch button{
+  background:none;border:0;padding:3px 8px;font:inherit;font-size:9.5px;color:var(--muted);cursor:pointer;line-height:1.9
+}
+.admin-kind-switch button + button{border-inline-start:1px solid var(--border,#eadfd6)}
+.admin-kind-switch button.is-on{background:var(--primary,#9f1239);color:#fff;cursor:default}
+.admin-kind-switch button:disabled{opacity:.55;cursor:not-allowed}
+.admin-kind-switch button.is-on:disabled{opacity:1}

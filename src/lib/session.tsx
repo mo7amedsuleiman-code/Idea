@@ -22,8 +22,8 @@ export interface Account { id: string; email: string; name: string; admin?: bool
 export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null }
 interface StoredSession { token: string; user: Account; workspaces: WorkspaceRef[] }
 
-export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string; phone?: string }
-export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null }
+export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string; phone?: string; plan?: string }
+export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null; token: string; plan: string | null }
 
 const SESSION_KEY = 'siyaq.session.v1'
 
@@ -105,12 +105,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user: Account
       workspace: WorkspaceRef
       recoveryCodes: string[]
+      /** الباقة اللي اتقبلت وقت التسجيل، أو null لو الحساب بدأ على الافتراضي. */
+      plan?: string | null
     }>('/api/auth/signup', {
       email: normalizeEmail(input.email),
       secret,
       inviteCode: input.inviteCode.trim(),
       workspaceName: input.workspaceName.trim(),
       phone: (input.phone || '').trim(),
+      // الباقة اللي العميل اختارها في اللاندنج: السيرفر بيقبل باقات المنصة بس.
+      plan: (input.plan || '').trim(),
     })
     const next: StoredSession = {
       token: res.token,
@@ -122,6 +126,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {
       recoveryCodes: Array.isArray(res.recoveryCodes) ? res.recoveryCodes : [],
       workspace: res.workspace ?? null,
+      token: res.token,
+      plan: typeof res.plan === 'string' && res.plan ? res.plan : null,
     }
   }, [])
 
