@@ -12,6 +12,10 @@ const statusLabel = { complete: 'تغطية كاملة', partial: 'تغطية ج
 const MARKET_ORDER = ['eg', 'sa', 'ae', 'jo']
 const statusTone = { complete: 'success', partial: 'warning', missing: 'danger' } as const
 
+// A term still waiting for a native reviewer: it reaches the engine as a
+// dialect signal, but it is never swapped into the text automatically.
+const seedCount = (glossary: { note: string }[]) => glossary.filter(t => t.note.startsWith('بذرة غير مراجعة')).length
+
 export function Markets() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
@@ -52,7 +56,7 @@ export function Markets() {
           <div><strong>{m.name}</strong><small>{m.code} · {PROFILE_LANGUAGES.find(l => l.id === m.language)?.label}</small></div>
           <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>
         </div>
-        <div className="bi-market-meta"><Languages size={13} /> اللهجة: {dialectName(m.dialect)} · {arabicDigits(m.glossary.length)} مصطلحات</div>
+        <div className="bi-market-meta"><Languages size={13} /> اللهجة: {dialectName(m.dialect)} · {arabicDigits(m.glossary.length)} مصطلحات{seedCount(m.glossary) ? ` (${arabicDigits(seedCount(m.glossary))} بذرة غير مراجعة)` : ''}</div>
         <Progress value={m.coverage} tone={m.status === 'complete' ? 'green' : m.status === 'partial' ? 'amber' : 'blue'} />
         <span className="bi-market-coverage">تغطية {arabicDigits(m.coverage)}٪</span>
       </button>)}
@@ -77,7 +81,7 @@ export function Markets() {
           </label>
         </div>
 
-        <div className="bi-subhead bi-subhead-spaced"><h3>معجم المصطلحات المحلي</h3><span>يُطبّق قبل التوليد وبعده</span></div>
+        <div className="bi-subhead bi-subhead-spaced"><h3>معجم المصطلحات المحلي</h3><span>· المعتمد يُطبَّق في النص، والبذرة تتبعت للمحرك كإشارة لهجة</span></div>
 
         <div className="bi-import">
           <div className="bi-import-actions">
@@ -189,7 +193,7 @@ export function Markets() {
         </section>
         <section className="panel bi-side-card">
           <h3>ماذا يعني هذا؟</h3>
-          <p className="bi-side-text">الأسواق التي تقل تغطيتها عن ٦٠٪ ستُصاغ بالفصحى الافتراضية حتى يكتمل معجمها. وتُطبَّق قيود الهوية الإقليمية تلقائياً فوق إعدادات السوق.</p>
+          <p className="bi-side-text">التغطية بتحسب المصطلحات المعتمدة. البذرة غير المراجعة بتوصل للمحرك كإشارة لهجة، وما بتتبدّلش في النص لحد ما مراجع من نفس البلد يعتمدها. وقيود الهوية الإقليمية بتتطبّق فوق إعدادات السوق.</p>
           <Link className="text-button" to="/brand-intelligence">قيود المحتوى في ذكاء العلامة <ArrowDownLeft size={14} /></Link>
         </section>
       </aside>

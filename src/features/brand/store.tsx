@@ -17,6 +17,7 @@ import {
   dnaVersions as seedVersions,
   extractedFields as seedExtracts,
   markets as seedMarkets,
+  withSeedGlossary,
   writingProfiles as seedProfiles,
   type AuditEntry,
   type DiscoveryDoc,
@@ -148,7 +149,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [versions, setVersions] = useState<DnaVersion[]>(persisted?.versions ?? seedVersions)
   const [audit, setAudit] = useState<AuditEntry[]>(persisted?.audit ?? seedAudit)
   const [profiles, setProfiles] = useState<WritingProfile[]>(persisted?.profiles ?? seedProfiles)
-  const [markets, setMarkets] = useState<Market[]>(persisted?.markets ?? seedMarkets)
+  const [markets, setMarkets] = useState<Market[]>(withSeedGlossary(persisted?.markets ?? seedMarkets))
   const [questions, setQuestions] = useState<DiscoveryQuestion[]>(persisted?.questions ?? seedQuestions)
   const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
