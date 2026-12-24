@@ -124,19 +124,30 @@ const stubOn = () => {
 // worker's limit; the worker is the one that decides when to give up.
 export const MODEL_TIMEOUT_MS = 120000
 
-export async function callModel(request: ModelRequest, timeoutMs = MODEL_TIMEOUT_MS): Promise<ModelCall> {
+export interface CallOptions {
+  /** The session token, when there is one. The writer answers either way; a
+   *  session is what lets it name the framework it wrote with. */
+  token?: string | null
+  timeoutMs?: number
+}
+
+export async function callModel(request: ModelRequest, options: CallOptions = {}): Promise<ModelCall> {
   const started = Date.now()
   if (stubOn()) {
     await new Promise(r => setTimeout(r, 900))
     return { ok: true, reply: RECORDED_REPLY, ms: Date.now() - started, request }
   }
 
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  // A visitor with no session still generates: the header is simply absent.
+  if (options.token) headers.Authorization = `Bearer ${options.token}`
+
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? MODEL_TIMEOUT_MS)
   try {
     const res = await fetch(WORKER_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(request),
       signal: controller.signal,
     })

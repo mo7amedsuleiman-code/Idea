@@ -371,6 +371,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       brief: input.brief,
       channelLabel: channel.label,
       objectiveLabel: objective.label,
+      token: session.token,
     })
     if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }

@@ -18,6 +18,8 @@ export interface JourneyInput extends AssembleInput {
   type: ContentType
   channelLabel: string
   objectiveLabel: string
+  /** The session token when the person is signed in; absent for a visitor. */
+  token?: string | null
 }
 
 export interface Journey {
@@ -189,7 +191,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
     try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(request)) } catch { /* private mode */ }
-    const call = await callModel(request)
+    const call = await callModel(request, { token: input.token })
     if (call.ok && call.reply) {
       text = call.reply.text
       engine = call.reply.meta?.provider === 'recorded' ? 'stub' : 'model'
