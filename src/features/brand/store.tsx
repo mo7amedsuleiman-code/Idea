@@ -28,7 +28,7 @@ import {
   type GlossaryTerm,
   type Market,
   type WritingProfile, profileTitle, speechOf } from '../../data/brand'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
@@ -120,6 +120,7 @@ interface BrandStore {
   regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
+  requestExecution: (id: string, type: import('../../data/content').ExecutionType) => void
   approvePiece: (id: string) => void
   returnPiece: (id: string, note: string) => void
   pieceById: (id: string) => ContentPiece | undefined
@@ -630,6 +631,18 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify('أُرسل المنشور للمراجعة.')
   }
 
+  // An execution request is recorded on the piece itself, so the admin's task
+  // list shows it with the execution type and the approved text it names.
+  const requestExecution = (id: string, type: import('../../data/content').ExecutionType) => {
+    const now = new Date().toISOString()
+    const label = executionLabel(type)
+    setPieces(current => current.map(p => (p.id === id
+      ? { ...p, execution: { type, at: now, by: 'أنت' }, updatedAt: now, history: [{ at: now, action: `طلب تنفيذ: ${label}`, by: 'أنت' }, ...p.history] }
+      : p)))
+    setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `طلب تنفيذ: ${label}`, target: pieces.find(p => p.id === id)?.title || id }, ...current])
+    notify(`تم تسجيل طلب التنفيذ (${label}). الطلب ظاهر في «المهام المطلوبة».`)
+  }
+
   const approvePiece = (id: string) => {
     const now = new Date().toISOString()
     setPieces(current => current.map(p => (p.id === id
@@ -674,7 +687,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     completion, activeVersion, pendingFields,
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
-    createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
+    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, approvePiece, returnPiece, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,

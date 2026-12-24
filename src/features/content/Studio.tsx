@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
+import { Modal } from '../brand/parts'
+import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
@@ -51,6 +52,9 @@ export function Studio() {
   // closed unless the person asks for them: a shelf that passed has nothing for
   // the reader to do.
   const [shelfOpen, setShelfOpen] = useState(false)
+  // The execution request: which piece, and the type being chosen.
+  const [execFor, setExecFor] = useState<string | null>(null)
+  const [execType, setExecType] = useState<ExecutionType>('design')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One call at a time: a second click while the writer is still working would
@@ -489,6 +493,10 @@ export function Studio() {
             {piece.status !== 'approved' && <button className="button button-outline" disabled={busy} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
             {piece.status === 'draft' && <button className="button button-outline" disabled={dirty} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
             {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {/* A piece that was approved can be handed to the team for design,
+                motion or publishing. The request names the approved text. */}
+            {piece.status === 'approved' && <button className="button button-primary" onClick={() => { setExecFor(piece.id); setExecType('design') }}><Send size={15} /> اطلب تنفيذ</button>}
+            {piece.execution && <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {formatWhen(piece.execution.at)}</span>}
             {piece.status === 'approved' && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
           </div>
           {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
@@ -510,5 +518,17 @@ export function Studio() {
         </>}
       </section>
     </div>
+
+    {execFor && <Modal title="اطلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
+      <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
+      <button className="button button-primary" onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
+    </>}>
+      <p className="muted-note">الطلب بيتسجل مع النص المعتمد، ويظهر عند الأدمن في «المهام المطلوبة».</p>
+      <div className="field"><span>نوع التنفيذ</span>
+        <div className="seg-control">
+          {EXECUTION_TYPES.map(t => <button key={t.id} type="button" className={`seg-option ${execType === t.id ? 'is-active' : ''}`} onClick={() => setExecType(t.id)}>{t.label}</button>)}
+        </div>
+      </div>
+    </Modal>}
   </div>
 }

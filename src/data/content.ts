@@ -161,8 +161,27 @@ export interface ContentPiece {
   updatedAt: string
   approvedAt?: string
   approvedBy?: string
+  /** An execution request handed to the team, with the approved text it names. */
+  execution?: ExecutionRequest
   history: PieceHistory[]
 }
+
+export type ExecutionType = 'design' | 'motion' | 'publish'
+
+export interface ExecutionRequest {
+  type: ExecutionType
+  at: string
+  by: string
+}
+
+export const EXECUTION_TYPES: { id: ExecutionType; label: string }[] = [
+  { id: 'design', label: 'تصميم' },
+  { id: 'motion', label: 'تحريك' },
+  { id: 'publish', label: 'نشر' },
+]
+
+export const executionLabel = (type: ExecutionType): string =>
+  EXECUTION_TYPES.find(t => t.id === type)?.label ?? type
 
 export const statusLabel: Record<PieceStatus, string> = {
   draft: 'مسودة',
