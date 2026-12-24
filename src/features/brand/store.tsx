@@ -19,6 +19,7 @@ import {
   markets as seedMarkets,
   withSeedGlossary,
   writingProfiles as seedProfiles,
+  EGYPT_PROFILE,
   type AuditEntry,
   type DiscoveryDoc,
   type DiscoveryQuestion,
@@ -148,7 +149,13 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [baseline, setBaseline] = useState<FieldValues>(persisted?.baseline ?? valuesOf(seedFields))
   const [versions, setVersions] = useState<DnaVersion[]>(persisted?.versions ?? seedVersions)
   const [audit, setAudit] = useState<AuditEntry[]>(persisted?.audit ?? seedAudit)
-  const [profiles, setProfiles] = useState<WritingProfile[]>(persisted?.profiles ?? seedProfiles)
+  // مساحة عمل قديمة اتعملت قبل نمط مصر: بنضيف النمط المصري من غير ما نلمس
+  // أنماطها. لو عندها نمط مصري معتمد أصلاً، ما بنضيفش حاجة.
+  const [profiles, setProfiles] = useState<WritingProfile[]>(() => {
+    const base = persisted?.profiles ?? seedProfiles
+    const hasEgypt = base.some(p => p.status === 'approved' && p.dialect === 'eg')
+    return hasEgypt || base.some(p => p.id === EGYPT_PROFILE.id) ? base : [...base, EGYPT_PROFILE]
+  })
   const [markets, setMarkets] = useState<Market[]>(withSeedGlossary(persisted?.markets ?? seedMarkets))
   const [questions, setQuestions] = useState<DiscoveryQuestion[]>(persisted?.questions ?? seedQuestions)
   const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)

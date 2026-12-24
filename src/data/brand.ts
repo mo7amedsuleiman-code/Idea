@@ -318,10 +318,53 @@ export const toneRules: ToneRule[] = []
 // No facts, sources or constraints are planted.
 export const facts: FactRow[] = []
 
-// No patterns are planted. A pattern is what the person made: language and
-// dialect, chosen by them. A new workspace starts with none, and the screen
-// invites them to make the first one.
-export const writingProfiles: WritingProfile[] = []
+// نمط واحد مزروع: المصري. محمد راجعه قبل الاستخدام، فبيوصل كـ«معتمد» وبيبقى
+// الافتراضي في إنشاء المحتوى — الحقول كلها من شيت «نمط الكتابة» في ملف مصر.
+// باقي الأنماط مالهاش بذرة: النمط حاجة الشخص بيعملها بنفسه.
+export const EGYPT_PROFILE_ID = 'p-eg-default'
+
+export const EGYPT_PROFILE: WritingProfile = {
+  id: EGYPT_PROFILE_ID,
+  name: 'عربي / مصري، ودّي ومباشر',
+  marketId: 'eg',
+  language: 'ar',
+  dialect: 'eg',
+  // «مصري مفهوم» مش فصحى ومش عامية تقيلة.
+  formality: 'medium',
+  tone: 'ودّي وقريب من الناس، عملي ومقنع من غير مبالغة أو سوقية',
+  audienceId: '',
+  status: 'approved',
+  updatedAt: '٢٤ ديسمبر ٢٠٢٦',
+  owner: 'محمد — مولّد وراجعه',
+  examples: [
+    {
+      id: 'p-eg-ex-1',
+      text: 'الخلاصة في سطرين.\n\nوفّر وقتك وابدأ صح مع حلول عملية تناسب شغلك اليومي من غير تعقيد ولا مصاريف مخفية.\n\nجرّبها دلوقتي وابعَت لنا في الكومنتات.',
+      note: 'مثال كامل بالنمط: Hook، بعده النص، وآخر سطر Call to Action.',
+    },
+  ],
+  rules: [
+    { id: 'p-eg-r-1', kind: 'do', text: 'إيموجي من ١ لـ٢ في نهاية الجملة أو الـCall to Action بس، مش في كل سطر.' },
+    { id: 'p-eg-r-2', kind: 'do', text: 'هاشتاقات من ٢ لـ٤ بالمصري ومن غير مسافات (#تسويق_رقمي #براندات_مصرية).' },
+    { id: 'p-eg-r-3', kind: 'do', text: 'الـHook سؤال حاد أو مشهد يومي مألوف أو جملة خبر قصيرة، ٨ كلمات كحد أقصى.' },
+    { id: 'p-eg-r-4', kind: 'do', text: 'الـCall to Action دعوة واضحة وودّية: «اطلب دلوقتي»، «احجز مكانك»، «قولنا رأيك في الكومنتات».' },
+    { id: 'p-eg-r-5', kind: 'do', text: 'جملة قصيرة إلى متوسطة (١٠–١٦ كلمة)، واضحة ومباشرة.' },
+    { id: 'p-eg-r-6', kind: 'dont', text: 'مفردات خليجية: شوف، لين، شي، يمديك.' },
+    { id: 'p-eg-r-7', kind: 'dont', text: 'فصحى صحف ثقيلة، ومبالغات دعائية («الأقوى على الإطلاق»)، وحشو زائد.' },
+  ],
+  banned: ['شوف', 'لين', 'شي', 'يمديك'],
+  style: {
+    opener: 'question',
+    sentence: 'medium',
+    formality: 'plain',
+    address: 'singular',
+    closer: 'invitation',
+    order: 'audience-first',
+    depth: 'tight',
+  },
+}
+
+export const writingProfiles: WritingProfile[] = [EGYPT_PROFILE]
 
 const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
   // The four markets the app speaks are listed by name and dialect only.

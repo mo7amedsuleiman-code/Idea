@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
 import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
-import { arabicDigits, dialectName, marketDialectCode, profileTitle } from '../../data/brand'
+import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -26,12 +26,16 @@ export function Studio() {
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
 
-  // The pattern and the market come from the active DNA. The first approved
-  // pattern is the brand's default; a market it is linked to wins over the
-  // first market. Changing either by hand keeps the choice for this session.
+  // الافتراضي صريح مش ترتيب في مصفوفة: مصر هي السوق الافتراضي، والنمط المصري
+  // المعتمد هو النمط الافتراضي. لو المساحة مفيهاش مصر (أو مفيهاش نمط مصري)
+  // بنرجع للوراثة القديمة من الـDNA. الاختيار اليدوي في الجلسة بيكسب دايمًا.
+  const DEFAULT_MARKET_ID = 'eg'
+  const defaultMarket = store.markets.find(m => m.id === DEFAULT_MARKET_ID) ?? store.markets[0]
   const inheritedProfile = (() => {
     const approved = store.profiles.filter(p => p.status === 'approved')
-    const firstMarketId = store.markets[0]?.id
+    const egypt = approved.find(p => p.id === EGYPT_PROFILE_ID)
+      ?? approved.find(p => p.dialect === 'eg' && (!p.marketId || p.marketId === 'all' || p.marketId === DEFAULT_MARKET_ID))
+    if (egypt) return egypt
     return approved.find(p => p.marketId && p.marketId !== 'all' && store.markets.some(m => m.id === p.marketId)) ?? approved[0]
   })()
 
@@ -40,12 +44,12 @@ export function Studio() {
     objectiveId: OBJECTIVES[0].id,
     channelId: CHANNELS[0].id,
     profileId: inheritedProfile?.id ?? '',
-    // The market is inherited: the active pattern's own market when it still
-    // exists, otherwise the first market of the workspace.
+    // السوق الافتراضي مصر. لو النمط الافتراضي مربوط بسوق موجود، سوقه هو.
     marketId: (() => {
-      const active = store.profiles.find(p => p.status === 'approved')
-      const linked = active?.marketId && active.marketId !== 'all' ? store.markets.find(m => m.id === active.marketId) : undefined
-      return linked?.id ?? store.markets[0]?.id ?? ''
+      const linked = inheritedProfile?.marketId && inheritedProfile.marketId !== 'all'
+        ? store.markets.find(m => m.id === inheritedProfile.marketId)
+        : undefined
+      return linked?.id ?? defaultMarket?.id ?? ''
     })(),
     brief: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
