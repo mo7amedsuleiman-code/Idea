@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
@@ -9,11 +9,12 @@ import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
 import { modelSupportsMarket } from './shelves'
+import { quotaResetLabel } from './model'
 
 type Edit = { title: string; body: string; cta: string }
 
 const engineLabel = (engine?: string) =>
-  engine === 'model' ? 'المحرك' : engine === 'stub' ? 'رد مسجّل' : 'قواعد التطبيق'
+  engine === 'model' ? 'المحرك' : 'قواعد التطبيق'
 
 const shelfTone = (status: ShelfResult['status']): 'warning' | 'info' | 'success' =>
   status === 'rejected' ? 'warning' : status === 'changed' ? 'info' : 'success'
@@ -41,6 +42,8 @@ export function Studio() {
   const [warnings, setWarnings] = useState<string[]>([])
   // The keys of the fields that are still empty, so the screen can point at them.
   const [missing, setMissing] = useState<string[]>([])
+  // The hour the engine's quota returns, when it is the reason nothing came out.
+  const [quotaHour, setQuotaHour] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One call at a time: a second click while the writer is still working would
@@ -203,6 +206,8 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.createPiece(form)
+      if (result.quota) { setQuotaHour(quotaResetLabel()); setWarnings([]); return }
+      setQuotaHour(null)
       setWarnings(result.warnings)
       if (result.piece) {
         setActiveId(result.piece.id)
@@ -223,6 +228,8 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.regeneratePiece(piece.id)
+      if (result.quota) { setQuotaHour(quotaResetLabel()); setWarnings([]); return }
+      setQuotaHour(null)
       setWarnings(result.warnings)
     } finally {
       inFlight.current = false
@@ -326,7 +333,12 @@ export function Studio() {
       </section>
 
       <section className="panel piece-panel">
-        {!piece ? <div className="empty-piece">
+        {!piece && quotaHour ? <div className="quota-block" role="alert">
+          <Clock size={22} />
+          <strong>حصة المحرك خلصت لهذا اليوم</strong>
+          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
+          <small>ما اتولدش نص، ومفيش قطعة اتحفظت. جرّب تاني بعد الميعاد ده.</small>
+        </div> : !piece ? <div className="empty-piece">
           <FileText size={22} />
           <strong>{pieceId ? 'القطعة غير موجودة' : 'لا منشور بعد'}</strong>
           <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». سترى القطعة تمر على أرفف المخزن، ثم تخرج جاهزة.'}</span>

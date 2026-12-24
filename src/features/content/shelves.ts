@@ -32,7 +32,9 @@ export interface Journey {
   cta: string
   /** The framework the writer named, when it names one. */
   framework?: PieceFramework | null
-  engine: 'model' | 'assembler' | 'stub'
+  engine: 'model' | 'assembler'
+  /** The engine's quota is spent: there is no piece, and the screen says when it returns. */
+  quota?: boolean
   engineNote: string
   shelves: ShelfResult[]
   warnings: string[]
@@ -246,15 +248,20 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     const call = await callModel(request, { token: input.token })
     if (call.ok && call.reply) {
       text = call.reply.text
-      engine = call.reply.meta?.provider === 'recorded' ? 'stub' : 'model'
-      engineNote = engine === 'stub'
-        ? 'رد مسجّل من المحرك (Gemini، ٢.٦ ثانية) يُعاد تشغيله لمعاينة المسار الكامل بلا استهلاك للحصة.'
-        : 'كتبه المحرك من مواد المخزن، ثم قيّده المخزن.'
+      engine = 'model'
+      engineNote = 'كتبه المحرك من مواد المخزن، ثم قيّده المخزن.'
       modelWarnings = call.reply.warnings
       modelIssues = call.reply.issues
       passes = call.reply.review.passes
       modelScore = call.reply.review.score
       framework = frameworkFromMeta(call.reply.meta)
+    } else if (call.quota) {
+      // Nothing is built when the engine's quota is gone: the app's own text is
+      // never handed over as the engine's, and the screen names the reset hour.
+      return {
+        title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+        shelves: [], warnings: [], trace: [], score: 0, ms: Date.now() - started, requestText, quota: true,
+      }
     } else {
       engineNote = `تعذّر المحرك: ${call.error ?? 'خطأ غير معروف'}. النص من قواعد التطبيق، ويصلح للمراجعة كمسودة.`
     }
@@ -352,7 +359,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   const warnings = [
     ...(engine === 'assembler' ? [engineNote] : []),
     ...(engine === 'assembler' ? draft.warnings : missingFieldNotes(draft.warnings)),
-    ...modelWarnings.filter(() => engine !== 'stub'),
+    ...modelWarnings,
   ].filter(Boolean)
 
   return {

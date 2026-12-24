@@ -111,8 +111,8 @@ interface BrandStore {
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
   notify: (message: string) => void
-  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[] }>
-  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[] }>
+  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
+  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   approvePiece: (id: string) => void
@@ -398,6 +398,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       token: session.token,
       frameworkId: input.frameworkId ?? null,
     })
+    if (result.quota) return { piece: null, warnings: [], quota: true }
     if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }
     }
@@ -437,7 +438,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       createdAt: base?.createdAt ?? now,
       updatedAt: now,
       history: [
-        { at: now, action: base ? 'أُعيد توليد النص عبر المخزن' : 'أُنشئ النص عبر المخزن', by: result.engine === 'model' ? 'المحرك' : result.engine === 'stub' ? 'محرك تجريبي' : 'قواعد التطبيق' },
+        { at: now, action: base ? 'أُعيد توليد النص عبر المخزن' : 'أُنشئ النص عبر المخزن', by: result.engine === 'model' ? 'المحرك' : 'قواعد التطبيق' },
         ...(base?.history ?? []),
       ],
     }
@@ -479,7 +480,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       }
     }
     const built = await build(input)
-    if (!built.piece) return { piece: null, warnings: built.warnings }
+    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota }
     const piece = built.piece
     setPieces(current => [piece, ...current])
     notify(`أُنشئت مسودة «${piece.title}». راجع النص قبل اعتماده.`)
@@ -498,7 +499,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       audienceName: existing.audienceName,
       brief: existing.brief,
     }, existing)
-    if (!built.piece) return { piece: null, warnings: built.warnings }
+    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota }
     const piece = built.piece
     setPieces(current => current.map(p => (p.id === id ? piece : p)))
     return { piece, warnings: built.warnings }

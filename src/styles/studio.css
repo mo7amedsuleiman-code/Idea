@@ -49,3 +49,14 @@
   font-size:11px;line-height:1.8
 }
 .form-alert strong{display:flex;align-items:center;gap:6px;font-size:11.5px}
+
+/* The engine's quota is spent: one block, in the place the post would have
+   been, naming the hour it returns in the reader's own timezone. */
+.quota-block{
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  padding:20px;border-radius:12px;background:var(--warning-tint);
+  border:1px solid #f5c68a;color:#7a4e10
+}
+.quota-block strong{font-size:13px}
+.quota-block span{font-size:12px;font-weight:600}
+.quota-block small{font-size:10px;color:#8a6220;line-height:1.9}

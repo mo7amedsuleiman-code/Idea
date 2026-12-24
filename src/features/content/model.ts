@@ -60,45 +60,11 @@ export interface ModelCall {
   ok: boolean
   reply?: ModelReply
   error?: string
+  /** The engine's free daily quota is spent: not a bug, and the screen waits. */
+  quota?: boolean
   status?: number
   ms: number
   request: ModelRequest
-}
-
-// The recorded reply is a real worker response, captured on 21 Dec 2026 from
-// the deployed origin (gemini-3.5-flash-lite, 2.6s, review passes 2, score 75).
-// It is replayed only to walk the whole pipeline without spending the free
-// quota, and every surface that shows it says it is a recorded reply.
-const RECORDED_REPLY: ModelReply = {
-  "text": "محصول نوفمبر وصل، وكل فنجان وراه قصة مزرعة معروفة ☕️\n\nنحمص قهوتنا بدفعات صغيرة ما تتعدى ١٢ كجم، عشان يجيك التحميص طازج كل أسبوع.\n\nالخطوة الجاية عندك أنت… وش تحب يكون المحصول القادم؟\n\nشاركنا رأيك بالكومنت، وشوّف القهوة اللي تضبط صباحك.\n\n#أثر #قهوة_مختصة",
-  "warnings": [
-    "كلمة شوّف سليمة باللهجة السعودية ولا تعتبر شو الشامية",
-    "أُبقي كما هو: شوّف"
-  ],
-  "issues": [
-    {
-      "severity": "high",
-      "match": "شو",
-      "why": "لهجة شامية",
-      "suggestion": "وش / الحين / كذا / زين / عشان / كثير"
-    }
-  ],
-  "review": {
-    "passes": 2,
-    "score": 75,
-    "clean": false
-  },
-  "meta": {
-    "provider": "recorded",
-    "model": "gemini-3.5-flash-lite",
-    "contentType": "social",
-    "domain": "media",
-    "register": "green",
-    "selected": 3,
-    "candidates": 3,
-    "bankTotal": 3,
-    "ms": 2585
-  }
 }
 
 // The worker forwards the provider's error body. A 503 from the provider is the
@@ -109,12 +75,6 @@ const shortError = (message: string) => {
   if (/UNAVAILABLE|high demand|overloaded|503/i.test(flat)) return 'المحرك مشغول الآن (٥٠٣ من المزوّد)'
   if (/quota|RESOURCE_EXHAUSTED|429/i.test(flat)) return 'حصة المحرك انتهت لهذا اليوم'
   return flat.length > 110 ? `${flat.slice(0, 107)}…` : flat
-}
-
-const stubOn = () => {
-  if (typeof window === 'undefined') return false
-  const flag = new URLSearchParams(window.location.search).get('stub')
-  return flag === '1'
 }
 
 // The worker's own AI_TIMEOUT_MS is configured at 60000 ms, and a call carrying
@@ -133,10 +93,6 @@ export interface CallOptions {
 
 export async function callModel(request: ModelRequest, options: CallOptions = {}): Promise<ModelCall> {
   const started = Date.now()
-  if (stubOn()) {
-    await new Promise(r => setTimeout(r, 900))
-    return { ok: true, reply: RECORDED_REPLY, ms: Date.now() - started, request }
-  }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   // A visitor with no session still generates: the header is simply absent.
@@ -158,10 +114,17 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
         const parsed = JSON.parse(raw)
         if (parsed?.error) message = `${parsed.error}${parsed.details ? ` — ${parsed.details}` : ''}`
       } catch { /* keep the status line */ }
-      return { ok: false, error: shortError(message), status: res.status, ms: Date.now() - started, request }
+      const quota = res.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(message)
+      return { ok: false, error: shortError(message), quota, status: res.status, ms: Date.now() - started, request }
     }
     let data: Record<string, unknown>
     try { data = JSON.parse(raw) } catch { return { ok: false, error: 'رد غير مقروء من المحرك', status: res.status, ms: Date.now() - started, request } }
+    // The worker answers with a captured reply when its own engine did not run.
+    // That is a failure here: a recorded text is never shown as a result.
+    const meta = (data.meta ?? {}) as Record<string, unknown>
+    if (meta.provider === 'recorded') {
+      return { ok: false, quota: true, error: 'حصة المحرك انتهت لهذا اليوم', status: res.status, ms: Date.now() - started, request }
+    }
     const text = typeof data.text === 'string' ? data.text.trim() : ''
     if (!text) return { ok: false, error: 'المحرك رجع نصًا فارغًا', status: res.status, ms: Date.now() - started, request }
     const review = (data.review ?? {}) as { passes?: number; score?: number; clean?: boolean }
@@ -188,4 +151,38 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
   } finally {
     clearTimeout(timer)
   }
+}
+
+
+// The engine's free quota refills at midnight Pacific. The screen names that
+// hour in the person's own timezone, so it reads right in summer and winter.
+export function quotaResetAt(now: Date = new Date()): Date {
+  const dayInLa = (date: Date) => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(date)
+  const laMidnight = (day: string) => {
+    const [year, month, date] = day.split('-').map(Number)
+    // Los Angeles sits at UTC-8 or UTC-7: keep the hour that is exactly midnight there.
+    for (let hour = 4; hour <= 12; hour += 1) {
+      const candidate = new Date(Date.UTC(year, month - 1, date, hour, 0, 0))
+      const shown = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(candidate)
+      if (shown === '00:00') return candidate
+    }
+    return new Date(Date.UTC(year, month - 1, date, 8, 0, 0))
+  }
+  const today = laMidnight(dayInLa(now))
+  if (today.getTime() > now.getTime()) return today
+  return laMidnight(dayInLa(new Date(today.getTime() + 24 * 60 * 60 * 1000)))
+}
+
+/** «١٠:٠٠ صباحًا» — the reset hour in the reader's own timezone. */
+export function quotaResetLabel(now: Date = new Date()): string {
+  const at = quotaResetAt(now)
+  const parts = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at)
+  const hour = parts.find(part => part.type === 'hour')?.value ?? ''
+  const minute = parts.find(part => part.type === 'minute')?.value ?? ''
+  const localHour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false }).format(at))
+  return `${hour}:${minute} ${localHour < 12 ? 'صباحًا' : 'مساءً'}`
 }
