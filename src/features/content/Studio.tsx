@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
@@ -24,15 +24,15 @@ export function Studio() {
   const session = useSession()
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
-  const approvedProfile = store.profiles.find(p => p.status === 'approved') ?? store.profiles[0]
 
   const [form, setForm] = useState({
     typeId: CONTENT_TYPES[0].id,
     objectiveId: OBJECTIVES[0].id,
     channelId: CHANNELS[0].id,
-    profileId: approvedProfile?.id ?? '',
+    // No default pattern: the person picks one. A remembered choice still shows
+    // up in the list, but the field itself starts empty.
+    profileId: '',
     marketId: store.markets[0]?.id ?? '',
-    audienceName: '',
     brief: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
     frameworkId: '',
@@ -185,7 +185,6 @@ export function Studio() {
     { key: 'channel', label: 'القناة' },
     { key: 'market', label: 'السوق' },
     { key: 'profile', label: 'نمط الكتابة' },
-    { key: 'audience', label: 'الشريحة' },
     { key: 'brief', label: 'وصف المطلوب' },
   ]
   // The check reads the same lists the selects render, not the raw ids. A value
@@ -203,7 +202,6 @@ export function Studio() {
       channel: !chosenChannel,
       market: !chosenMarket,
       profile: !chosenProfile,
-      audience: !form.audienceName.trim(),
       brief: !form.brief.trim(),
     }
     return REQUIRED_FIELDS.filter(field => empty[field.key]).map(field => field.key)
@@ -275,8 +273,8 @@ export function Studio() {
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><Sparkles size={14} /> إنشاء محتوى</div>
-        <h1>القطعة تدخل المخزن، وتخرج منشورًا</h1>
-        <p>المحرك يكتب، والمخزن يقيده: هوية العلامة ومعجم السوق ونبرتها وقواعدها تمر على النص قبل أن يخرج.</p>
+        <h1>اكتب فكرتك… واحصل على منشور</h1>
+        <p>اختار نوع المحتوى والقناة والسوق، اكتب اللي عايزه — والنص يطلع بلهجة سوقك ونبرة علامتك.</p>
       </div>
     </div>
 
@@ -329,22 +327,18 @@ export function Studio() {
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
           </label>
-          <label className={fieldClass('audience')} data-missing="audience"><span>الشريحة <i className="req">*</i></span>
-            <input value={form.audienceName} onChange={e => set({ audienceName: e.target.value })} placeholder="مثال: أمهات ٢٥–٤٠ في المدن، بيشتروا أونلاين" />
-            <small className="field-note">مطلوبة: اكتب الشريحة بكلماتك — عمرية، أو ديموغرافية، أو سلوكية، أو خليط منهم.</small>
-          </label>
           <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة <i className="req">*</i></span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
-              {!chosenProfile && <option value="">اختر…</option>}
+              <option value="">اختر نمط الكتابة…</option>
               {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
           </label>
           <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>وصف المطلوب <i className="req">*</i></span>
-            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء هذه القطعة؟ اكتب الفكرة أو المناسبة." />
+            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
             <small className="field-note">
               {modelReady
                 ? 'هذا الوصف يذهب إلى المحرك مع مواد العلامة، والنص يخرج منشورًا: خطّاف، متن، ونداء.'
-                : 'المحرك يكتب للسوق السعودي حاليًا. لهذا السوق يُبنى النص من قواعد التطبيق، ويُعلَن ذلك على القطعة.'}
+                : 'المحرك يكتب للسوق السعودي حاليًا. لهذا السوق يُبنى النص من قواعد التطبيق، ويُعلَن ذلك على المنشور.'}
             </small>
           </label>
         </div>
@@ -355,7 +349,7 @@ export function Studio() {
         <div className="form-actions">
           <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
           <button className="button button-primary" disabled={busy} onClick={generate}>
-            <Sparkles size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
+            <PenLine size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
           </button>
         </div>
         {busy && <p className="muted-note" role="status">المحرك بيكتب الآن… ممكن ياخد لحد دقيقتين. الزرار مقفول لحد ما يرد.</p>}
@@ -364,7 +358,7 @@ export function Studio() {
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
         </ul>}
         <p className="muted-note studio-note">
-          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق — تُرسل كمواد للمحرك، ويبقى المخزن هو من يعتمد.
+          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق — تُرسل كمواد للمحرك، والاعتماد قرارك.
         </p>
       </section>
 
@@ -376,18 +370,18 @@ export function Studio() {
           <TriangleAlert size={22} />
           <strong>المحرك ما رجّعش نص</strong>
           <span>{failure} — جرّب تاني بعد شوية.</span>
-          <small>ما اتولدش نص، والقطعة اللي كانت مفتوحة زي ما هي. ما فيش نص بديل بيتعرض مكانها.</small>
+          <small>ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. ما فيش نص بديل بيتعرض مكانها.</small>
         </div>}
         {quotaHour && <div className="quota-block" role="alert">
           <Clock size={22} />
           <strong>حصة المحرك خلصت لهذا اليوم</strong>
           <span>تعود الساعة {quotaHour} بتوقيتك.</span>
-          <small>ما اتولدش نص، ومفيش قطعة اتحفظت. جرّب تاني بعد الميعاد ده.</small>
+          <small>ما اتولدش نص، ومفيش منشور اتحفظ. جرّب تاني بعد الميعاد ده.</small>
         </div>}
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>{pieceId ? 'القطعة غير موجودة' : 'لا منشور بعد'}</strong>
-          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». سترى القطعة تمر على أرفف المخزن، ثم تخرج جاهزة.'}</span>
+          <strong>{pieceId ? 'المنشور غير موجود' : 'لا منشور بعد'}</strong>
+          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.'}</span>
         </div> : <>
           <div className="piece-head">
             <div>
@@ -421,7 +415,7 @@ export function Studio() {
             </div>}
           </div>}
 
-          {busy && <div className="journey-busy"><span className="journey-dot" /> تمرّ القطعة على الأرفف…</div>}
+          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
 
           {shelves.length > 0 && <>
             {/* One line above the text. Everything that passed is summarised

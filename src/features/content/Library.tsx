@@ -37,7 +37,7 @@ export function Library() {
       <div>
         <div className="eyebrow"><FileText size={14} /> مكتبة المحتوى</div>
         <h1>كل نص وُلِّد من بيانات العلامة</h1>
-        <p>{counts.all ? `${counts.all} قطعة · ${counts.approved} معتمدة · ${counts.review} بانتظار المراجعة` : 'لا يوجد محتوى بعد.'}</p>
+        <p>{counts.all ? `${counts.all} منشور · ${counts.approved} معتمد · ${counts.review} بانتظار المراجعة` : 'لا يوجد محتوى بعد.'}</p>
       </div>
       <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
     </div>
@@ -55,7 +55,7 @@ export function Library() {
       <Link className="button button-primary" to="/content-studio">ابدأ من الاستوديو</Link>
     </section> : <div className="library-grid">
       <section className="panel table-panel">
-        <SectionTitle title="القطع" subtitle="اضغط على أي قطعة لعرض نصها وإجراءاتها." />
+        <SectionTitle title="المنشورات" subtitle="اضغط على أي منشور لعرض نصه وإجراءاته." />
         <div className="table-toolbar">
           <div className="search-field"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث في العنوان أو النص..." /></div>
         </div>
@@ -72,13 +72,13 @@ export function Library() {
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && <p className="muted-note" style={{ padding: '14px 0' }}>لا توجد قطعة تطابق هذا الفلتر.</p>}
+        {visible.length === 0 && <p className="muted-note" style={{ padding: '14px 0' }}>لا يوجد منشور يطابق هذا الفلتر.</p>}
       </section>
 
       <section className="panel piece-panel">
         {!selected ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>اختر قطعة</strong>
+          <strong>اختر منشورًا</strong>
           <span>سيظهر النص هنا مع مصادره وإجراءاته.</span>
         </div> : <>
           <div className="piece-head">

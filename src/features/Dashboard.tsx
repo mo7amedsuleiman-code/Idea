@@ -82,33 +82,33 @@ export function Dashboard() {
       <div className="panel-heading">
         <div>
           <h3>الباقة والاستهلاك</h3>
-          <p>{plan.label} · {limit === null ? 'بلا حد أعلى للقطع' : `${arabicDigits(limit)} قطعة شهريًا`}</p>
+          <p>{plan.label} · {limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(limit)} منشور شهريًا`}</p>
         </div>
         <Link className="text-button" to="/billing">تغيير الباقة <ArrowDownLeft size={15} /></Link>
       </div>
       <div className="chart-summary">
         <strong>{arabicDigits(usage.used)}</strong>
-        <small>{limit === null ? 'قطعة هذا الشهر' : `من ${arabicDigits(limit)} قطعة هذا الشهر`}</small>
+        <small>{limit === null ? 'منشور هذا الشهر' : `من ${arabicDigits(limit)} منشور هذا الشهر`}</small>
       </div>
       {limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
       <p className="muted-note">
         {usage.reached
           ? `وصلت إلى حد ${plan.label}. غيّر الباقة من صفحة الاشتراك لتكمل الشهر.`
           : limit === null
-            ? 'باقتك بلا حد أعلى: كل قطعة تُنشأ تُحسب في هذا الشهر.'
-            : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} قطعة حتى نهاية الشهر.`}
+            ? 'باقتك بلا حد أعلى: كل منشور يُنشأ يُحسب في هذا الشهر.'
+            : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} منشور حتى نهاية الشهر.`}
       </p>
     </section>
 
     <div className="dashboard-grid">
       <section className="panel chart-panel">
         <div className="panel-heading">
-          <div><h3>نشاط إنتاج المحتوى</h3><p>القطع التي أُنشئت في آخر سبعة أيام</p></div>
+          <div><h3>نشاط إنتاج المحتوى</h3><p>المنشورات التي أُنشئت في آخر سبعة أيام</p></div>
         </div>
         {pieces.length === 0
           ? <div className="empty-piece compact"><FileText size={20} /><strong>لا بيانات بعد</strong><span>سيظهر هنا ما تولّد فعليًا من الاستوديو.</span></div>
           : <>
-            <div className="chart-summary"><strong>{arabicDigits(pieces.length)}</strong><small>قطعة محتوى في المكتبة</small></div>
+            <div className="chart-summary"><strong>{arabicDigits(pieces.length)}</strong><small>منشور في المكتبة</small></div>
             <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 10, right: 10, left: -22, bottom: 0 }}><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} /><stop offset="100%" stopColor="var(--primary)" stopOpacity={0.01} /></linearGradient></defs><CartesianGrid stroke="var(--border)" vertical={false} /><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} allowDecimals={false} domain={[0, (dataMax: number) => Math.max(1, dataMax)]} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><Tooltip contentStyle={{ border: '1px solid var(--border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 12 }} /><Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2.5} fill="url(#chartFill)" /></AreaChart></ResponsiveContainer></div>
           </>}
       </section>

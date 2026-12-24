@@ -52,7 +52,7 @@ export function DnaVersions() {
             <p>{v.reason}</p>
             <div className="bi-version-meta">
               <span>{v.author}</span>
-              <span>· {arabicDigits(v.contentCount)} قطعة محتوى مرتبطة</span>
+              <span>· {arabicDigits(v.contentCount)} منشور مرتبط</span>
               <span>· {arabicDigits(v.changes.length)} تغييرات</span>
             </div>
             <div className="bi-version-actions">

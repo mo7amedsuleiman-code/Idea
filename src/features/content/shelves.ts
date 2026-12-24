@@ -70,7 +70,7 @@ export const tenantLine = (input: {
   brandName: string
   sector?: string
   market?: { name: string }
-  audience?: { name: string }
+  audience?: { name: string; summary?: string; needs?: string[]; objections?: string[] }
   channelLabel?: string
   profile?: WritingProfile
 }): string => {
@@ -166,9 +166,9 @@ const warehouseBrief = (input: JourneyInput) => {
     positioning || input.tagline ? `التموضع: ${positioning || input.tagline}` : '',
     promise ? `الوعد: ${promise}` : '',
     diff ? `ما يميّزها: ${diff}` : '',
-    `الجمهور: ${input.audience.name} — ${input.audience.summary}`,
-    input.audience.needs.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
-    input.audience.objections.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
+    input.audience?.name ? `الجمهور: ${input.audience.name}${input.audience.summary ? ' — ' + input.audience.summary : ''}` : '',
+    input.audience?.needs?.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
+    input.audience?.objections?.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
     verified.length ? `حقائق موثّقة: ${verified.map(f => `${f.title}: ${f.detail}`).join(' · ')}` : '',
     `الشكل: ${input.type.shape} — بدون عناوين أقسام وبدون خلاصة.`,
     `القناة: ${input.channelLabel} · الهدف: ${input.objectiveLabel}`,
@@ -274,7 +274,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     if (call.ok && call.reply) {
       text = call.reply.text
       engine = 'model'
-      engineNote = 'كتبه المحرك من مواد المخزن، ثم قيّده المخزن.'
+      engineNote = 'كتبه المحرك من مواد علامتك، وفحصته قواعدك ومعجم سوقك.'
       modelWarnings = call.reply.warnings
       modelIssues = call.reply.issues
       passes = call.reply.review.passes
@@ -342,7 +342,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       name: 'الهوية',
       status: 'passed',
       detail: `إصدار ${input.dnaVersionLabel} · ${[value(input.fields, 'f-pos'), value(input.fields, 'f-promise'), value(input.fields, 'f-diff')].filter(Boolean).length} حقول معتمدة`,
-      changed: [value(input.fields, 'f-pos') ? `التموضع: ${value(input.fields, 'f-pos')}` : '', input.audience.summary ? `الجمهور: ${input.audience.name}` : ''].filter(Boolean),
+      changed: [value(input.fields, 'f-pos') ? `التموضع: ${value(input.fields, 'f-pos')}` : '', input.audience?.summary ? `الجمهور: ${input.audience.name}` : ''].filter(Boolean),
       rejected: missingFieldNotes(draft.warnings),
     },
     {

@@ -30,7 +30,7 @@ export function SyncBar() {
     const pieces = sync.importCandidate?.pieces ?? 0
     const when = formatWhen(sync.importCandidate?.savedAt ?? undefined)
     const what = pieces > 0
-      ? `${pieces} ${pieces === 1 ? 'قطعة محتوى' : 'قطع محتوى'} وملف العلامة، آخر حفظ ${when}.`
+      ? `${pieces} ${pieces === 1 ? 'منشور' : 'منشورات'} وملف العلامة، آخر حفظ ${when}.`
       : `ملف العلامة وما كتبته قبل إنشاء الحساب، آخر حفظ ${when}.`
     return (
       <div className="sync-bar" role="status">

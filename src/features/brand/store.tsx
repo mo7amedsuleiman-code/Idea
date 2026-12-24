@@ -63,8 +63,9 @@ export interface NewPieceInput {
   channelId: string
   profileId: string
   marketId: string
-  /** The segment as the person writes it: age, demographic, behaviour, any mix. */
-  audienceName: string
+  /** Kept for older stored forms. The segment is not part of the request for
+   *  now: the studio does not ask for it, and nothing is sent when it is empty. */
+  audienceName?: string
   brief: string
   /** A framework the person picked by name, or null to let the code choose. */
   frameworkId?: string | null
@@ -459,14 +460,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const channel = CHANNELS.find(c => c.id === input.channelId)
     const profile = profiles.find(p => p.id === input.profileId)
     const market = markets.find(m => m.id === input.marketId)
-    // The segment is free text, so it is carried as one: the journey reads its
-    // name, and the shelves that need needs/objections get none rather than a
-    // guessed profile.
-    const audienceName = input.audienceName.trim()
-    const audience = audienceName
-      ? { id: 'custom', name: audienceName, age: '', summary: '', needs: [], objections: [], channels: [] }
-      : undefined
-    return { type, objective, channel, profile, market, audience }
+    // The segment is not asked for in the studio right now, so nothing is built
+    // from it. A value left in an older form is ignored, not rejected.
+    return { type, objective, channel, profile, market, audience: undefined }
   }
 
   const build = async (input: NewPieceInput, base?: ContentPiece) => {
@@ -477,8 +473,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     if (!channel) missing.push('القناة')
     if (!profile) missing.push('نمط الكتابة')
     if (!market) missing.push('السوق')
-    if (!audience) missing.push('الشريحة')
-    if (missing.length || !type || !objective || !channel || !profile || !market || !audience) {
+    if (missing.length || !type || !objective || !channel || !profile || !market) {
       return { piece: null, warnings: [`اختر أولًا: ${missing.join('، ')}.`] }
     }
 
@@ -522,8 +517,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       profileName: profileTitle(speechOf(profile)),
       marketId: market.id,
       marketName: market.name,
-      audienceId: audience.id,
-      audienceName: audience.name,
+      audienceId: '',
+      audienceName: '',
       dnaVersionId: activeVersion?.id ?? '—',
       dnaVersionLabel: activeVersion?.label ?? '—',
       brief: input.brief,
@@ -542,7 +537,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       createdAt: base?.createdAt ?? now,
       updatedAt: now,
       history: [
-        { at: now, action: base ? 'أُعيد توليد النص عبر المخزن' : 'أُنشئ النص عبر المخزن', by: result.engine === 'model' ? 'المحرك' : 'قواعد التطبيق' },
+        { at: now, action: base ? 'أُعيد توليد النص' : 'أُنشئ النص', by: result.engine === 'model' ? 'المحرك' : 'قواعد التطبيق' },
         ...(base?.history ?? []),
       ],
     }
@@ -573,14 +568,14 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const changePlan = (id: string) => {
     const next = planById(id)
     setPlanId(next.id)
-    notify(`الباقة الآن: ${next.label}${next.limit === null ? '، بلا حد أعلى للقطع.' : `، ${next.limit} قطعة في الشهر.`}`)
+    notify(`الباقة الآن: ${next.label}${next.limit === null ? '، بلا حد أعلى للمنشورات.' : `، ${next.limit} منشور في الشهر.`}`)
   }
 
   const createPiece = async (input: NewPieceInput) => {
     if (usage.reached) {
       return {
         piece: null,
-        warnings: [`وصلت إلى حد ${plan.label}: ${usage.used} من ${usage.limit} قطعة هذا الشهر. غيّر الباقة من صفحة الاشتراك أو انتظر الشهر القادم.`],
+        warnings: [`وصلت إلى حد ${plan.label}: ${usage.used} من ${usage.limit} منشور هذا الشهر. غيّر الباقة من صفحة الاشتراك أو انتظر الشهر القادم.`],
       }
     }
     const built = await build(input)
@@ -593,14 +588,14 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const regeneratePiece = async (id: string) => {
     const existing = pieces.find(p => p.id === id)
-    if (!existing) return { piece: null, warnings: ['القطعة غير موجودة.'] }
+    if (!existing) return { piece: null, warnings: ['المنشور غير موجود.'] }
     const built = await build({
       typeId: existing.typeId,
       objectiveId: existing.objectiveId,
       channelId: existing.channelId,
       profileId: existing.profileId,
       marketId: existing.marketId,
-      audienceName: existing.audienceName,
+      audienceName: '',
       brief: existing.brief,
     }, existing)
     if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
@@ -628,7 +623,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setPieces(current => current.map(p => (p.id === id && p.status === 'draft'
       ? { ...p, status: 'review', updatedAt: now, history: [{ at: now, action: 'أُرسل للمراجعة', by: 'أنت' }, ...p.history] }
       : p)))
-    notify('أُرسلت القطعة للمراجعة.')
+    notify('أُرسل المنشور للمراجعة.')
   }
 
   const approvePiece = (id: string) => {
@@ -661,7 +656,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
           history: [{ at: now, action: 'أُعيد إلى المسودة', by: 'أنت', note: note || undefined }, ...p.history],
         }
       : p)))
-    notify('أُعيدت القطعة إلى المسودة مع ملاحظتك.')
+    notify('أُعيد المنشور إلى المسودة مع ملاحظتك.')
   }
 
   const pieceById = (id: string) => pieces.find(p => p.id === id)

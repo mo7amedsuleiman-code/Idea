@@ -78,13 +78,21 @@ export const frameworkTitle = (framework: PieceFramework): string => {
   return cut
 }
 
+// Ordered by how the Saudi market actually uses them, not alphabetically:
+// WhatsApp first for reach, then the social platforms, then the work and
+// search channels. The ids stay stable so older pieces keep their channel.
 export const CHANNELS: Choice[] = [
+  { id: 'whatsapp', label: 'واتساب' },
   { id: 'instagram', label: 'إنستغرام' },
+  { id: 'youtube', label: 'يوتيوب' },
   { id: 'tiktok', label: 'تيك توك' },
+  { id: 'snapchat', label: 'سناب شات' },
+  { id: 'x', label: 'إكس (تويتر)' },
+  { id: 'facebook', label: 'فيسبوك' },
   { id: 'linkedin', label: 'لينكدإن' },
-  { id: 'x', label: 'إكس' },
-  { id: 'site', label: 'الموقع' },
+  { id: 'search', label: 'إعلان بحث' },
   { id: 'mail', label: 'بريد إلكتروني' },
+  { id: 'site', label: 'الموقع أو المدونة' },
 ]
 
 // One line of provenance: which stored value produced part of the text.

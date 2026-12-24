@@ -20,7 +20,7 @@ export interface AssembleInput {
   fields: DnaField[]
   profile: WritingProfile
   market: Market
-  audience: AudienceSegment
+  audience?: AudienceSegment
   type: Choice
   objective: Choice
   brief: string
@@ -98,8 +98,13 @@ const styleSummary = (style: ProfileStyle) => {
   return `${opener} · ${length} · ${formality} · ${address} · ${closer} · ${order} · ${depth}`
 }
 
+// No segment is asked for in the studio right now, so the rules path runs
+// without one: nothing is printed for it and no line is left blank.
+const NO_AUDIENCE: AudienceSegment = { id: '', name: '', age: '', summary: '', needs: [], objections: [], channels: [] }
+
 export function assemble(input: AssembleInput): AssembleResult {
-  const { fields, profile, market, audience, type, objective, brandName, dnaVersionLabel } = input
+  const { fields, profile, market, type, objective, brandName, dnaVersionLabel } = input
+  const audience = input.audience ?? NO_AUDIENCE
   const style = profile.style
   const warnings: string[] = []
   const trace: TraceItem[] = []
@@ -131,7 +136,7 @@ export function assemble(input: AssembleInput): AssembleResult {
 
   trace.push({ source: `نمط الكتابة · ${profile.name}`, detail: styleSummary(style) })
   trace.push({ source: `السوق · ${market.name}`, detail: `تغطية المعجم ${market.coverage}% · ${market.glossary.length} مصطلحات · ${market.phrases.length} عبارات معتمدة` })
-  trace.push({ source: `الجمهور · ${audience.name}`, detail: audience.summary })
+  if (audience.name || audience.summary) trace.push({ source: `الجمهور · ${audience.name}`, detail: audience.summary })
   const notes = [
     audience.needs.length ? `يحتاج: ${audience.needs.join('، ')}` : '',
     audience.objections.length ? `يعترض على: ${audience.objections.join('، ')}` : '',
@@ -181,15 +186,16 @@ export function assemble(input: AssembleInput): AssembleResult {
       : [audienceBlock, framedLead, diffLine, ...proofBlock]
 
   const sections = {
-    audience: `لمن نكتب\n${audienceLine}. ${audience.summary}`,
+    audience: `لمن نكتب\n${[audienceLine, audience.summary].filter(Boolean).join('. ')}`,
     claim: `ما يميّزنا\n${group([diffLine || '—'], size).join('\n\n')}`,
     proof: `ما نعرفه ونستطيع إثباته\n${proofLines.length ? proofLines.join('\n') : '—'}`,
   } as const
-  const sectionOrder = style.order === 'proof-first'
+  const hasAudience = !!(audience.name || audience.summary)
+  const sectionOrder = (style.order === 'proof-first'
     ? [sections.proof, sections.claim, sections.audience]
     : style.order === 'claim-first'
       ? [sections.claim, sections.proof, sections.audience]
-      : [sections.audience, sections.claim, sections.proof]
+      : [sections.audience, sections.claim, sections.proof]).filter(section => hasAudience || section !== sections.audience)
 
   let title = ''
   let body = ''
