@@ -32,6 +32,9 @@ export function WritingProfiles() {
   const [creating, setCreating] = useState(false)
 
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
+  // A pattern that is not saved yet has no name to show: the name is what the
+  // person's own choices make it, and they have not saved them.
+  const unsaved = (id: string) => !store.profiles.some(p => p.id === id)
 
   useEffect(() => {
     setDraft(selected
@@ -105,12 +108,12 @@ export function WritingProfiles() {
       {draft && <section className="panel bi-profile-editor">
         <div className="bi-editor-head">
           <div className="bi-editor-title">
-            <h2 className="bi-title-text">{profileTitle(draft)}</h2>
-            <div className="bi-editor-meta"><StatusBadge status={draft.status} /><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>
+            <h2 className="bi-title-text">{unsaved(draft.id) ? 'أنشئ نمط الكتابة' : profileTitle(draft)}</h2>
+            {!unsaved(draft.id) && <div className="bi-editor-meta"><StatusBadge status={draft.status} /><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>}
           </div>
           <div className="bi-editor-actions">
             <button className="button button-outline" onClick={() => { store.saveProfile(draft); setDraft({ ...draft, status: 'review' }) }}>حفظ النمط</button>
-            <button className="button button-primary" disabled={draft.status === 'approved' || !store.profiles.some(p => p.id === draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id) }}><Check size={15} /> اعتماد</button>
+            <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id) }}><Check size={15} /> اعتماد</button>
           </div>
         </div>
 
