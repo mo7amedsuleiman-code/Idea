@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Sidebar } from '../components/layout/Sidebar'
 import { Header } from '../components/layout/Header'
@@ -23,6 +23,14 @@ import { Admin } from '../features/admin/Admin'
 export default function App(){
   const [collapsed,setCollapsed]=useState(false)
   const [mobileOpen,setMobileOpen]=useState(false)
+  // The drawer is a layer over the page: while it is open the page behind it
+  // does not scroll, so the content cannot drift under the drawer.
+  useEffect(() => {
+    if (!mobileOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previous }
+  }, [mobileOpen])
   const location=useLocation()
   const titles:Record<string,string>={'/dashboard':'الرئيسية','/content-studio':'إنشاء محتوى','/content-library':'مكتبة المحتوى','/tasks':'المهام المطلوبة','/brand-intelligence':'ذكاء العلامة','/discovery':'استوديو اكتشاف العلامة','/writing-profiles':'أنماط الكتابة','/markets':'الأسواق واللهجات','/dna-versions':'إصدارات الـDNA','/projects':'المشروعات','/campaigns':'الحملات','/calendar':'تقويم المحتوى','/team':'الفريق والصلاحيات','/approvals':'المراجعات والاعتمادات','/analytics':'التحليلات','/integrations':'الاتصالات الخارجية','/billing':'الاشتراك والاستهلاك','/settings':'الإعدادات','/admin':'إدارة الحسابات'}
   const title=titles[location.pathname]||'مساحة العمل'
