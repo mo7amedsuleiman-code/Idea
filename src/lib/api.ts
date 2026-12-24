@@ -100,8 +100,9 @@ export const extractFields = (token: string, text: string, name: string) =>
  * الأدمن، ومعه اسم العلامة والحساب، والأدمن بيوصله تنبيه بالبريد. مفيش سعر ولا
  * مدة هنا — دول بيتقالوا للمستخدم في المكالمة.
  */
-export const requestIdentityHelp = (token: string, workspaceId: string, note: string) =>
-  apiCall<{ ok?: boolean; state?: string; brand?: string }>('/api/identity/request', { workspaceId, note }, { token, timeoutMs: 30000 })
+export const requestIdentityHelp = (token: string, workspaceId: string, note: string, currency: 'EGP' | 'USD') =>
+  apiCall<{ ok?: boolean; state?: string; brand?: string; price?: string; amount?: number; currency?: string }>(
+    '/api/identity/request', { workspaceId, note, currency }, { token, timeoutMs: 30000 })
 
 export interface AdminIdentityRequest {
   id: string
@@ -110,6 +111,9 @@ export interface AdminIdentityRequest {
   email: string | null
   ownerName: string | null
   note: string
+  priceAmount: number | null
+  priceCurrency: string | null
+  priceLabel: string
   state: 'new' | 'in_progress' | 'done' | string
   requestedAt: string | null
   updatedAt: string | null

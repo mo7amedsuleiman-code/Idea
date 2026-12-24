@@ -787,11 +787,12 @@ export function Admin() {
         ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات مساعدة لسه.</p>
         : <div className="responsive-table">
           <table>
-            <thead><tr><th>العلامة</th><th>الحساب</th><th>ملاحظة</th><th>الحالة</th><th>اتطلب</th><th>غيّر الحالة</th></tr></thead>
+            <thead><tr><th>العلامة</th><th>الحساب</th><th>السعر المختار</th><th>ملاحظة</th><th>الحالة</th><th>اتطلب</th><th>غيّر الحالة</th></tr></thead>
             <tbody>
               {identityRequests.map(row => <tr key={row.id}>
                 <td><strong>{row.brandName || '—'}</strong></td>
                 <td><small className="muted-note">{row.email || row.ownerName || '—'}</small></td>
+                <td>{row.priceLabel || '—'}</td>
                 <td>{row.note || '—'}</td>
                 <td><Badge tone={row.state === 'done' ? 'success' : row.state === 'in_progress' ? 'warning' : 'info'}>{identityStateLabel(row.state)}</Badge></td>
                 <td>{row.requestedAt ? formatWhen(row.requestedAt) : '—'}</td>

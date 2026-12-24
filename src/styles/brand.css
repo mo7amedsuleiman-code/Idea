@@ -379,3 +379,12 @@
 .bi-identity-pair p{margin:8px 0 0;font-size:11.5px;line-height:1.7;color:var(--muted)}
 .bi-identity-sent{margin:6px 0 0;font-size:11.5px;color:var(--primary);font-weight:600}
 @media (max-width:520px){.bi-identity-buttons{flex-direction:column}.bi-identity-buttons .button{width:100%;justify-content:center}}
+
+/* اختيار السعر في مودال مساعدة سياق: خيارين واضحين، واحد بس بيتحدد. */
+.bi-price-options{display:flex;gap:10px;margin:4px 0 12px}
+.bi-price-option{flex:1;display:flex;flex-direction:column;gap:3px;padding:12px 10px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);text-align:center;cursor:pointer}
+.bi-price-option strong{font-size:14px}
+.bi-price-option small{font-size:11px;color:var(--muted)}
+.bi-price-option.on{border-color:var(--primary);background:var(--accent-tint)}
+.bi-price-option.on strong{color:var(--primary)}
+@media (max-width:520px){.bi-price-options{flex-direction:column}}

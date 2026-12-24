@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, type DnaTabId } from '../../data/brand'
 import { useBrandData } from './store'
@@ -33,6 +33,10 @@ export function BrandIntelligence() {
   // طلب مساعدة سياق: اختياري بالكامل، ومفيش سعر ولا مدة في الكود.
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpNote, setHelpNote] = useState('')
+  // السعر بيتختار في المودال: ١٠٠ جنيه جوّه مصر، ٥٠ دولار برّاها. مفيش تحويل
+  // عملة ولا ضريبة ولا دفع — الطلب بس، والفلوس بتترتب في المكالمة.
+  const [helpPrice, setHelpPrice] = useState<'EGP' | 'USD' | ''>('')
+  const [helpSentPrice, setHelpSentPrice] = useState('')
   const [helpBusy, setHelpBusy] = useState(false)
   const [helpError, setHelpError] = useState('')
   const [helpSent, setHelpSent] = useState(false)
@@ -43,10 +47,12 @@ export function BrandIntelligence() {
     if (helpBusy) return
     const workspaceId = session.workspaces[0]?.id
     if (!session.token || !workspaceId) { setHelpError('الطلب محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
+    if (!helpPrice) { setHelpError('اختار السعر الأول.'); return }
     setHelpBusy(true); setHelpError('')
     try {
-      await requestIdentityHelp(session.token, workspaceId, helpNote)
-      setHelpSent(true); setHelpOpen(false); setHelpNote('')
+      const res = await requestIdentityHelp(session.token, workspaceId, helpNote, helpPrice)
+      setHelpSentPrice(res.price || (helpPrice === 'EGP' ? '١٠٠ جنيه مصري' : '٥٠ دولار'))
+      setHelpSent(true); setHelpOpen(false); setHelpNote(''); setHelpPrice('')
     } catch {
       setHelpError('الطلب ما وصلش. جرّب تاني بعد شوية.')
     } finally { setHelpBusy(false) }
@@ -71,18 +77,24 @@ export function BrandIntelligence() {
   // اختيار جانبه — السطر تحتهم بيقول ده صريح.
   const identityActions = <div className="bi-identity-pair">
     <div className="bi-identity-buttons">
-      <Link className="button button-primary" to="/discovery"><Sparkles size={16} /> ابني هوية (DNA) العلامة</Link>
-      <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة سياق (مقابل رمزي)</button>
+      <Link className="button button-primary" to="/discovery"><IdCard size={16} /> ابني هوية (DNA) العلامة</Link>
+      <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة سياق</button>
     </div>
     <p>البناء ذاتي ومجاني: الأسئلة والملفات والاعتماد في إيدك. المساعدة اختيارية لو عايز حد يبنيها معاك.</p>
-    {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق سياق هيتواصل معاك.</p>}
+    {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق سياق هيتواصل معاك. السعر المختار: {helpSentPrice}.</p>}
   </div>
 
-  const helpModal = helpOpen && <Modal title="اطلب مساعدة سياق (مقابل رمزي)" onClose={() => setHelpOpen(false)} footer={<>
+  const helpModal = helpOpen && <Modal title="اطلب مساعدة سياق" onClose={() => setHelpOpen(false)} footer={<>
     <button className="button button-outline" onClick={() => setHelpOpen(false)}>إلغاء</button>
-    <button className="button button-primary" disabled={helpBusy} onClick={() => void sendHelp()}>{helpBusy ? 'بيبعت…' : 'ابعت الطلب'}</button>
+    <button className="button button-primary" disabled={helpBusy || !helpPrice} onClick={() => void sendHelp()}>{helpBusy ? 'بيبعت…' : 'ابعت الطلب'}</button>
   </>}>
-    <p>هنبني هوية علامتك معاك: نقرا ملفاتك، ونسألك اللي ناقص، ونطلع نسخة معتمدة جاهزة للاستخدام. التفاصيل والسعر بنتفق عليهم في المكالمة.</p>
+    <p>هنبني هوية علامتك معاك: نقرا ملفاتك، ونسألك اللي ناقص، ونطلع نسخة معتمدة جاهزة للاستخدام. اختار السعر المناسب لك، والفلوس بتترتب في المكالمة.</p>
+    <div className="bi-price-options" role="radiogroup" aria-label="السعر">
+      {([['EGP', '١٠٠ جنيه مصري', 'داخل مصر'], ['USD', '٥٠ دولار', 'خارج مصر']] as const).map(([id, price, where]) =>
+        <button key={id} role="radio" aria-checked={helpPrice === id} className={`bi-price-option ${helpPrice === id ? 'on' : ''}`} onClick={() => setHelpPrice(id)}>
+          <strong>{price}</strong><small>{where}</small>
+        </button>)}
+    </div>
     <label className="field"><span>حاجة تحب تقولها قبل ما نكلمك؟ (اختياري)</span>
       <textarea rows={3} value={helpNote} onChange={e => setHelpNote(e.target.value)} placeholder="مثال: عندنا دليل هوية قديم ومحتاجين نحدّثه" />
     </label>
