@@ -121,17 +121,18 @@ const styleLine = (style: ProfileStyle) => {
   return `${opener} · ${length} · ${formality} · ${address} · ${closer}`
 }
 
-// The worker's prompt layer is written for the Saudi register (green/white) and
-// its hard rules forbid Egyptian and Levantine words. Until it has a register for
-// the other markets, the model path runs for the Saudi market only and the app
-// says so instead of shipping Saudi text under an Egyptian label.
-export const modelSupportsMarket = (marketId: string) => marketId === 'sa'
+// The worker writes in the dialect the request names: every market the app
+// offers (sa, eg, ae, jo) has its own instruction block and forbidden list on
+// the worker side, so the model path runs for all four. A market outside the
+// four still falls back to the app's own rules, and the note says so.
+const MODEL_MARKETS = ['sa', 'eg', 'ae', 'jo']
+export const modelSupportsMarket = (marketId: string) => MODEL_MARKETS.includes(marketId)
 
 export const registerFor = (marketId: string, workerType: ContentType['workerType']): 'green' | 'white' =>
-  marketId === 'sa' && (workerType === 'social' || workerType === 'ads' || workerType === 'support') ? 'green' : 'white'
+  modelSupportsMarket(marketId) && (workerType === 'social' || workerType === 'ads' || workerType === 'support') ? 'green' : 'white'
 
 const registerLabel = (register: 'green' | 'white') =>
-  register === 'green' ? 'سعودية محلية' : 'سعودية مؤسسية'
+  register === 'green' ? 'لهجة محلية' : 'نبرة مؤسسية'
 
 const lexiconEntries = (market: Market): ModelEntry[] =>
   market.glossary
@@ -262,6 +263,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       goal: workerGoalFor(input.objective.id),
       framework: input.frameworkId || null,
       contentType: type.workerType,
+      // لهجة السوق اللي العميل اختاره: الـworker بيبني عليها التعليمات وقائمة
+      // المفردات الممنوعة، فمفيش سقوط صامت للسعودية.
+      dialect: market.dialect,
       domain: 'media',
       tenant: tenantLine(input),
       entries,
@@ -299,7 +303,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       }
     }
   } else {
-    engineNote = `المحرك يكتب للسوق السعودي حاليًا. هذا النص بُني بقواعد التطبيق لسوق ${market.name}.`
+    engineNote = `السوق ده مش من الأربعة اللي المحرك بيكتب لها. هذا النص بُني بقواعد التطبيق لسوق ${market.name}.`
   }
 
   // 3. The shelves constrain the output. The market lexicon is applied to what
