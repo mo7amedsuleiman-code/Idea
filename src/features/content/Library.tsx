@@ -64,7 +64,7 @@ export function Library() {
             <thead><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th></tr></thead>
             <tbody>
               {visible.map(p => <tr key={p.id} className={selectedId === p.id ? 'row-active' : ''} onClick={() => { setSelectedId(p.id); setNote('') }}>
-                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title}</strong></div></td>
+                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong></div></td>
                 <td>{p.typeLabel}</td>
                 <td><Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge></td>
                 <td>{formatWhen(p.updatedAt)}</td>
@@ -84,7 +84,7 @@ export function Library() {
           <div className="piece-head">
             <div>
               <Badge tone={statusTone[selected.status]}>{statusLabel[selected.status]}</Badge>
-              <h3>{selected.title}</h3>
+              {selected.title && <h3>{selected.title}</h3>}
               <p>{selected.typeLabel} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
             </div>
             <span className="piece-version">إصدار {selected.version}</span>

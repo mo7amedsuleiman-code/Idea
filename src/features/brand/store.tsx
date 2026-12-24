@@ -116,8 +116,8 @@ interface BrandStore {
   approveDiscovery: (reason: string) => DnaVersion | null
   notify: (message: string) => void
   saveNow: (label?: string) => void
-  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
-  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
+  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
+  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   approvePiece: (id: string) => void
@@ -501,6 +501,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       frameworkId: input.frameworkId ?? null,
     })
     if (result.quota) return { piece: null, warnings: [], quota: true }
+    // No piece when the engine failed: the same shape as quota, with the
+    // engine's own message for the screen.
+    if (result.failure) return { piece: null, warnings: [], failure: result.failure }
     if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }
     }
@@ -582,7 +585,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       }
     }
     const built = await build(input)
-    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota }
+    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => [piece, ...current])
     notify(`أُنشئت مسودة «${piece.title}». راجع النص قبل اعتماده.`)
@@ -601,7 +604,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       audienceName: existing.audienceName,
       brief: existing.brief,
     }, existing)
-    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota }
+    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => current.map(p => (p.id === id ? piece : p)))
     return { piece, warnings: built.warnings }

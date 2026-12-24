@@ -44,6 +44,9 @@ export function Studio() {
   const [missing, setMissing] = useState<string[]>([])
   // The hour the engine's quota returns, when it is the reason nothing came out.
   const [quotaHour, setQuotaHour] = useState<string | null>(null)
+  // The engine's own message when it failed. No piece is built then, and no
+  // substitute text stands in for the engine's answer.
+  const [failure, setFailure] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One call at a time: a second click while the writer is still working would
@@ -206,8 +209,10 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.createPiece(form)
-      if (result.quota) { setQuotaHour(quotaResetLabel()); setWarnings([]); return }
+      if (result.quota) { setQuotaHour(quotaResetLabel()); setFailure(null); setWarnings([]); return }
+      if (result.failure) { setFailure(result.failure); setQuotaHour(null); setWarnings([]); return }
       setQuotaHour(null)
+      setFailure(null)
       setWarnings(result.warnings)
       if (result.piece) {
         setActiveId(result.piece.id)
@@ -228,8 +233,10 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.regeneratePiece(piece.id)
-      if (result.quota) { setQuotaHour(quotaResetLabel()); setWarnings([]); return }
+      if (result.quota) { setQuotaHour(quotaResetLabel()); setFailure(null); setWarnings([]); return }
+      if (result.failure) { setFailure(result.failure); setQuotaHour(null); setWarnings([]); return }
       setQuotaHour(null)
+      setFailure(null)
       setWarnings(result.warnings)
     } finally {
       inFlight.current = false
@@ -333,7 +340,12 @@ export function Studio() {
       </section>
 
       <section className="panel piece-panel">
-        {!piece && quotaHour ? <div className="quota-block" role="alert">
+        {!piece && failure ? <div className="quota-block engine-fail" role="alert">
+          <TriangleAlert size={22} />
+          <strong>المحرك ما رجّعش نص</strong>
+          <span>{failure} — جرّب تاني بعد شوية.</span>
+          <small>ما اتولدش نص، ومفيش قطعة اتحفظت. ما فيش نص بديل بيتعرض مكان المنشور.</small>
+        </div> : !piece && quotaHour ? <div className="quota-block" role="alert">
           <Clock size={22} />
           <strong>حصة المحرك خلصت لهذا اليوم</strong>
           <span>تعود الساعة {quotaHour} بتوقيتك.</span>
@@ -346,7 +358,7 @@ export function Studio() {
           <div className="piece-head">
             <div>
               <Badge tone={statusTone[piece.status]}>{statusLabel[piece.status]}</Badge>
-              <h3>{piece.title}</h3>
+              {piece.title && <h3>{piece.title}</h3>}
               <p>{piece.typeLabel} · {piece.objectiveLabel} · {piece.channelLabel} · {piece.marketName} · {piece.profileName}</p>
             </div>
             <span className="piece-version">إصدار {piece.version}</span>
@@ -406,7 +418,7 @@ export function Studio() {
 
           <div className="post-card">
             <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
-            <p className="post-hook">{piece.title}</p>
+            {piece.title && <p className="post-hook">{piece.title}</p>}
             <p className="post-body">{piece.body}</p>
             {piece.cta && <span className="post-cta">{piece.cta}</span>}
           </div>

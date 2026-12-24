@@ -153,7 +153,7 @@ export function Dashboard() {
         <div className="task-list">
           {tasks.map(p => <Link className="task-row" key={p.id} to="/content-library">
             <span className="task-priority high" />
-            <div><strong>{p.title}</strong><small>{p.typeLabel} · {p.profileName}</small></div>
+            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}</small></div>
             <Badge tone="warning">مراجعة</Badge>
           </Link>)}
           {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">

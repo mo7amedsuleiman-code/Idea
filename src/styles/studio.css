@@ -60,3 +60,6 @@
 .quota-block strong{font-size:13px}
 .quota-block span{font-size:12px;font-weight:600}
 .quota-block small{font-size:10px;color:#8a6220;line-height:1.9}
+
+.quota-block.engine-fail{background:#fdecea;border-color:#f3b4ab;color:#7c2318}
+.quota-block.engine-fail small{color:#8f382c}

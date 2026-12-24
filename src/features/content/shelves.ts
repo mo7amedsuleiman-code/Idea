@@ -36,6 +36,9 @@ export interface Journey {
   engine: 'model' | 'assembler'
   /** The engine's quota is spent: there is no piece, and the screen says when it returns. */
   quota?: boolean
+  /** The engine failed. There is no piece and no substitute text: the screen
+   *  shows this message, the engine's own words, exactly as it does for quota. */
+  failure?: string
   engineNote: string
   shelves: ShelfResult[]
   warnings: string[]
@@ -281,7 +284,15 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
         shelves: [], warnings: [], trace: [], score: 0, ms: Date.now() - started, requestText, quota: true,
       }
     } else {
-      engineNote = `تعذّر المحرك: ${call.error ?? 'خطأ غير معروف'}. النص من قواعد التطبيق، ويصلح للمراجعة كمسودة.`
+      // A failed engine is not a result. The app's own rules are not the
+      // engine's answer, and a piece built from them reads as one — a ٨٩ score
+      // over a title copied from the body. Nothing is built; the screen shows
+      // the engine's own words, the same way it does when the quota is gone.
+      return {
+        title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+        shelves: [], warnings: [], trace: [], score: 0, ms: Date.now() - started, requestText,
+        failure: call.error ?? 'خطأ غير معروف',
+      }
     }
   } else {
     engineNote = `المحرك يكتب للسوق السعودي حاليًا. هذا النص بُني بقواعد التطبيق لسوق ${market.name}.`
@@ -380,8 +391,26 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     ...modelWarnings,
   ].filter(Boolean)
 
+  // The title never repeats the body. The engine writes a hook that the body
+  // does not carry, so its hook is a title; the local rules path starts the body
+  // with the same line, and there a copy is no title at all — the field stays
+  // empty instead.
+  const repeatsBody = (candidate: string) => {
+    // Punctuation and the «— brand» suffix are what make a copy look different
+    // to a string compare, so both sides are compared as bare words.
+    const plain = (value: string) => value.replace(/[«»"'.,،؛:!?…\-–—\s]+/g, ' ').trim()
+    const first = (post.body || draft.body).split('\n').map(line => line.trim()).filter(Boolean)[0] ?? ''
+    const title = candidate.trim()
+    if (!title || !first) return false
+    const core = plain(title.split('—')[0])
+    const head = plain(first)
+    if (!core || !head) return false
+    return head === core || head.startsWith(core) || core.startsWith(head)
+  }
+  const title = engine === 'model' ? (post.hook || draft.title) : (repeatsBody(draft.title) ? '' : draft.title)
+
   return {
-    title: post.hook || draft.title,
+    title,
     body: post.body || draft.body,
     cta: post.cta || draft.cta,
     framework,
