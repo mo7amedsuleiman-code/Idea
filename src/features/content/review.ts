@@ -1,9 +1,10 @@
 // The checker. Runs on whatever text comes out — from the model or from the
 // assembler — so the review shelf is never empty and never lies.
 //
-// The drift lists are the same ones the SIYAQ dialect module enforces
-// (dialect/prompts.js HARD_RULES): Fusha that reads like a translated ad, and
-// Egyptian/Levantine words that break a Saudi register.
+// The drift list is the same one the SIYAQ worker enforces (v10): each dialect
+// has the words it must not use, and a word is only wrong when it belongs to a
+// different dialect than the one being written. Fusha that reads like a
+// translated ad is drift in every dialect, so it stays a flat list.
 
 export interface Finding {
   severity: 'high' | 'medium' | 'low'
@@ -13,7 +14,41 @@ export interface Finding {
 }
 
 const FUSHA = ['نقدم لكم', 'يسرنا', 'اكتشف الآن', 'يمكنكم', 'نود أن', 'بكل فخر', 'لا تفوتكم', 'في إطار سعينا', 'نحرص على تقديم', 'نفخر بتقديم']
-const EGYPTIAN = ['إزاي', 'مش ', 'كمان', 'خلاص', 'دلوقتي', 'بص ', 'حاضر', 'أوي', 'تمام كده', 'منشان', 'هلق', 'شو ']
+
+// Same four lists the worker sends in its prompt: what a dialect writes, and
+// what contradicts it. A word only counts when it is in the list of a dialect
+// other than the one being written.
+const DIALECTS: Record<string, { name: string; no: string[] }> = {
+  sa: { name: 'السعودية', no: ['إزاي', 'مش', 'كمان', 'خلاص', 'دلوقتي', 'بص', 'أوي', 'خالص', 'شو', 'هلق', 'منيح', 'منشان'] },
+  eg: { name: 'مصر', no: ['وش', 'كذا', 'الحين', 'أبغى', 'زين', 'مرة', 'حيل', 'شو', 'هلق', 'منيح', 'منشان', 'وايد', 'مب'] },
+  ae: { name: 'الإمارات', no: ['إزاي', 'مش', 'كمان', 'دلوقتي', 'أوي', 'خالص', 'هلق', 'منيح', 'بدي'] },
+  jo: { name: 'الأردن', no: ['وش', 'الحين', 'أبغى', 'زين', 'مرة', 'حيل', 'إزاي', 'أوي', 'خالص', 'وايد', 'مب'] },
+}
+
+const ARABIC = /[\u0621-\u064A]/
+const CLITICS = ['و', 'ف', 'ب', 'ل', 'ك', 'ال', 'وال', 'فال', 'بال', 'كال', 'لل', 'ولل']
+
+// A whole word, allowing the letters Arabic glues in front of it: «ومش» is
+// «مش», and «مشروع» is not.
+const hasWord = (text: string, word: string): boolean => {
+  if (!word) return false
+  let from = 0
+  while (from <= text.length) {
+    const at = text.indexOf(word, from)
+    if (at < 0) return false
+    const after = text[at + word.length]
+    const rightOk = !after || !ARABIC.test(after)
+    let leftOk = true
+    if (at > 0 && ARABIC.test(text[at - 1])) {
+      let start = at - 1
+      while (start >= 0 && ARABIC.test(text[start])) start--
+      leftOk = CLITICS.includes(text.slice(start + 1, at))
+    }
+    if (leftOk && rightOk) return true
+    from = at + word.length
+  }
+  return false
+}
 
 export interface ReviewOptions {
   banned: string[]
@@ -21,6 +56,8 @@ export interface ReviewOptions {
   maxChars: number
   ctaExpected: boolean
   registerLabel: string
+  /** The market's dialect code (sa/eg/ae/jo). No code, no drift check. */
+  dialect?: string
 }
 
 export interface ReviewResult {
@@ -49,11 +86,12 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
     })
   })
 
-  EGYPTIAN.forEach(word => {
-    if (body.includes(word)) findings.push({
-      severity: 'high', match: word.trim(),
-      why: `كلمة من لهجة أخرى، والنص مكتوب بـ${options.registerLabel}.`,
-      suggestion: 'استبدلها بمفردة من معجم السوق.',
+  const dialect = options.dialect ? DIALECTS[options.dialect] : undefined
+  if (dialect) dialect.no.forEach(word => {
+    if (hasWord(body, word)) findings.push({
+      severity: 'high', match: word,
+      why: `كلمة من لهجة تانية، والنص مكتوب بلهجة ${dialect.name}.`,
+      suggestion: `استبدلها بمفردة من لهجة ${dialect.name}.`,
     })
   })
 

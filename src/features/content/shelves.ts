@@ -335,6 +335,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     maxChars: type.maxChars,
     ctaExpected: type.ctaExpected,
     registerLabel: registerLabel(register),
+    // لهجة السوق بنفس الكود اللي بيتبعت للمحرك: الكلمة بتتحسب غلط بس لو
+    // كانت من لهجة تانية.
+    dialect: marketDialectCode(market),
   })
 
   const highRules = local.findings.filter(f => f.severity === 'high')
