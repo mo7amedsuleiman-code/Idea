@@ -20,6 +20,8 @@ export interface JourneyInput extends AssembleInput {
   objectiveLabel: string
   /** The session token when the person is signed in; absent for a visitor. */
   token?: string | null
+  /** A framework the person picked by name, or null to let the code choose. */
+  frameworkId?: string | null
 }
 
 export interface Journey {
@@ -181,7 +183,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // The person's own goal, or nothing at all: «تلقائي» leaves the choice
       // to the writer rather than guessing one for it.
       goal: workerGoalFor(input.objective.id),
-      framework: null,
+      framework: input.frameworkId || null,
       contentType: type.workerType,
       domain: 'media',
       tenant: input.brandName,

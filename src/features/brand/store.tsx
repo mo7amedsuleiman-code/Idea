@@ -64,6 +64,8 @@ export interface NewPieceInput {
   /** The segment as the person writes it: age, demographic, behaviour, any mix. */
   audienceName: string
   brief: string
+  /** A framework the person picked by name, or null to let the code choose. */
+  frameworkId?: string | null
 }
 
 interface BrandStore {
@@ -372,6 +374,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       channelLabel: channel.label,
       objectiveLabel: objective.label,
       token: session.token,
+      frameworkId: input.frameworkId ?? null,
     })
     if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings] }

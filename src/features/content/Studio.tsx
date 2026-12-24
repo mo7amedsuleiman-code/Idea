@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, type ShelfResult } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
+import { apiCall } from '../../lib/api'
 import { modelSupportsMarket } from './shelves'
 
 type Edit = { title: string; body: string; cta: string }
@@ -31,6 +32,8 @@ export function Studio() {
     marketId: store.markets[0]?.id ?? '',
     audienceName: '',
     brief: '',
+    // '' means «تلقائي»: the code picks the framework. Only sent when picked.
+    frameworkId: '',
   })
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
   const [edit, setEdit] = useState<Edit | null>(null)
@@ -42,6 +45,11 @@ export function Studio() {
   const inFlight = useRef(false)
   const [revealed, setRevealed] = useState(99)
   const [frameworkOpen, setFrameworkOpen] = useState(false)
+  const [frameworks, setFrameworks] = useState<PieceFramework[]>([])
+  const [frameworksLoading, setFrameworksLoading] = useState(false)
+  // 'failed' means the list could not be read at all: the picker disappears and
+  // nothing is said. 'ok' with an empty list means this goal has no frameworks.
+  const [frameworksState, setFrameworksState] = useState<'idle' | 'ok' | 'failed'>('idle')
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
@@ -51,6 +59,9 @@ export function Studio() {
   // The owner always sees the framework; everyone else only when they say they
   // work in marketing. In every other case no framework name reaches the screen.
   const isAdmin = !!session.user?.admin
+  // «زيادة الثقة» belongs to marketing content only: a support reply or a UI
+  // line has no trust framework to write with.
+  const goalsForType = OBJECTIVES.filter(o => o.id !== 'trust' || type?.workerType === 'social' || type?.workerType === 'ads')
 
   useEffect(() => {
     setActiveId(pieceId ?? null)
@@ -76,6 +87,48 @@ export function Studio() {
     }, 220)
     return () => window.clearInterval(timer)
   }, [piece?.id, piece?.version])
+
+  useEffect(() => {
+    if (!goalsForType.some(o => o.id === form.objectiveId)) {
+      setForm(current => ({ ...current, objectiveId: 'auto', frameworkId: '' }))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.typeId])
+
+  // The picker's list. It is asked for only when the person says they work in
+  // marketing; if the call fails for any reason the list stays empty, the
+  // picker disappears, and generation carries on with the code's own choice.
+  useEffect(() => {
+    if (!store.marketingExpert) {
+      setFrameworks([])
+      setFrameworksState('idle')
+      setForm(current => (current.frameworkId ? { ...current, frameworkId: '' } : current))
+      return
+    }
+    let cancelled = false
+    setFrameworksLoading(true)
+    setFrameworksState('idle')
+    apiCall<{ frameworks?: PieceFramework[] }>(
+      '/api/frameworks',
+      { goal: workerGoalFor(form.objectiveId) ?? null, contentType: type?.workerType ?? 'social' },
+      { token: session.token },
+    )
+      .then(res => {
+        if (cancelled) return
+        const list = Array.isArray(res.frameworks) ? res.frameworks.filter(f => f && f.id && f.name) : []
+        setFrameworks(list)
+        setFrameworksState('ok')
+        setForm(current => (current.frameworkId && !list.some(f => f.id === current.frameworkId) ? { ...current, frameworkId: '' } : current))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setFrameworks([])
+        setFrameworksState('failed')
+        setForm(current => (current.frameworkId ? { ...current, frameworkId: '' } : current))
+      })
+      .finally(() => { if (!cancelled) setFrameworksLoading(false) })
+    return () => { cancelled = true }
+  }, [store.marketingExpert, form.objectiveId, form.typeId, session.token, type?.workerType])
 
   const grow = () => {
     const el = bodyRef.current
@@ -158,9 +211,18 @@ export function Studio() {
           </div>
           <label className="field"><span>الهدف</span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
-              {OBJECTIVES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+              {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </label>
+          {store.marketingExpert && (frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>الإطار</span>
+            {frameworks.length > 0
+              ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
+                  <option value="">تلقائي (الكود يختار)</option>
+                  {frameworks.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : 'مفيش إطارات لهذا الهدف.'}</p>}
+            {frameworks.length > 0 && <small className="field-note">لو سبتها تلقائي، الكود يختار الإطار المناسب للهدف ونوع المحتوى.</small>}
+          </div>}
           <label className="field"><span>القناة</span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
               {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}

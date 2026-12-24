@@ -29,12 +29,14 @@ export const CONTENT_TYPES: ContentType[] = [
 ]
 
 export const OBJECTIVES: Choice[] = [
-  // «تلقائي» sends no goal at all: the writer decides from the content type.
-  { id: 'auto', label: 'تلقائي' },
+  // «عام» sends no goal at all: the writer picks from every framework of the
+  // content type. It is first, and it is the default.
+  { id: 'auto', label: 'عام' },
   { id: 'awareness', label: 'زيادة الوعي' },
   { id: 'engagement', label: 'التفاعل' },
   { id: 'sales', label: 'زيادة المبيعات' },
   { id: 'educate', label: 'التثقيف' },
+  { id: 'trust', label: 'زيادة الثقة' },
 ]
 
 // The goal the writer receives, in its own vocabulary. «تلقائي» sends none.
@@ -43,6 +45,7 @@ export const workerGoalFor = (objectiveId: string): string | undefined => {
   if (objectiveId === 'engagement') return 'engagement'
   if (objectiveId === 'sales') return 'sales'
   if (objectiveId === 'educate') return 'education'
+  if (objectiveId === 'trust') return 'trust'
   return undefined
 }
 
@@ -52,6 +55,7 @@ export interface PieceFramework {
   id: string
   name: string
   category?: string
+  goals?: string[]
   useWhen?: string
   avoidWhen?: string
   structure?: { start?: string; middle?: string; end?: string }
