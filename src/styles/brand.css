@@ -112,6 +112,7 @@
 .bi-dropzone:hover{border-color:var(--primary);background:var(--accent-tint);color:var(--primary)}
 .bi-dropzone strong{font-size:12px}
 .bi-dropzone span{font-size:9px;color:var(--subtle)}
+.bi-dropzone .bi-drop-line{max-width:36ch;line-height:1.8}
 .bi-doc-list{margin-top:14px;display:grid;gap:8px}
 .bi-doc{display:flex;align-items:center;gap:11px;border:1px solid var(--surface-3);border-radius:9px;padding:10px 12px}
 .bi-doc-icon{width:32px;height:32px;border-radius:8px;background:var(--accent-tint);color:var(--primary);display:grid;place-items:center;flex-shrink:0}

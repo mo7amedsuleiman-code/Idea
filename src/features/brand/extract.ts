@@ -45,7 +45,7 @@ export async function readDocument(file: File): Promise<{ ok: true; text: string
     if (name.endsWith('.pdf')) raw = await readPdf(file)
     else if (name.endsWith('.docx')) raw = await readDocx(file)
     else if (name.endsWith('.txt') || name.endsWith('.md')) raw = await file.text()
-    else return { ok: false, error: 'النوع ده مش مدعوم. ارفع PDF أو DOCX أو TXT.' }
+    else return { ok: false, error: 'النوع ده مش مدعوم. ارفع PDF أو DOCX أو TXT أو MD.' }
 
     const text = normalize(raw)
     if (text.length < 40) return { ok: false, error: 'مفيش نص مقروء في الملف ده. لو المستند صورة ممسوحة، ارفع نسخة نصية.' }

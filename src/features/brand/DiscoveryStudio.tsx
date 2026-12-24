@@ -85,12 +85,14 @@ export function DiscoveryStudio() {
         </section>}
 
         {step === 2 && <section className="panel">
-          <div className="bi-subhead"><h3>رفع مستندات ومحتوى سابق</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
+          <div className="bi-subhead"><h3>ارفع ملفات علامتك</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
+          <p className="bi-note">الملف بيتقرأ، وبنسحب منه حقول العلامة — الاسم والنبرة والقطاع والمصطلحات — بدل ما تكتبها بإيدك. كل حقل بيوصلك ومعاه الملف اللي جه منه.</p>
           <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
           <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
             <FileUp size={26} />
-            <strong>اسحب مستندًا هنا أو اضغط للاختيار</strong>
-            <span>PDF أو DOCX أو CSV أو TXT · حتى ١٠ ميجابايت · يقرأها النظام ويستخرج الحقول</span>
+            <strong>اسحب ملف هنا أو اضغط للاختيار</strong>
+            <span>دليل العلامة، عرض تقديمي، قائمة أسعار، أو أي ملف فيه اسم علامتك ونبرتها ومصطلحاتك</span>
+            <span className="bi-drop-line">PDF · DOCX · TXT · MD — بيتقرأ أول ٤٠ ألف حرف، والمستند المصوّر من غير نص ما ينفعش</span>
           </button>
           <div className="bi-doc-list">
             {store.docs.map(doc => <div className="bi-doc" key={doc.id}>
@@ -99,7 +101,7 @@ export function DiscoveryStudio() {
               {doc.status === 'processing'
                 ? <LoadingInline label="جارٍ التحليل" />
                 : doc.status === 'failed'
-                  ? <Badge tone="danger">فشل الاستخراج</Badge>
+                  ? <Badge tone="danger">ما اتقراش</Badge>
                   : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
             </div>)}
           </div>
@@ -107,8 +109,8 @@ export function DiscoveryStudio() {
         </section>}
 
         {step === 3 && <section className="panel">
-          <div className="bi-subhead"><h3>الاستخراج بالذكاء الاصطناعي</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
-          <p className="bi-note">كل حقل مستخرج معاه نسبة ثقة ومصدره. الحقل اللي ثقته أقل من ٧٥٪ لازم تراجعه بنفسك قبل الاعتماد.</p>
+          <div className="bi-subhead"><h3>الحقول اللي طلعت من ملفاتك</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
+          <p className="bi-note">كل حقل جنبه الملف اللي جه منه ونسبة ثقة: النسبة معناها قد إيه الملف بيدعم الحقل. أقل من ٧٥٪ راجعه بنفسك قبل الاعتماد.</p>
           <div className="bi-extracts">
             {store.extracts.map(field => <div className={`bi-extract ${field.accepted ? 'accepted' : ''}`} key={field.id}>
               <div className="bi-extract-main">
