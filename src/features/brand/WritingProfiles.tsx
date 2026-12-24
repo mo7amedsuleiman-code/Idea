@@ -55,7 +55,7 @@ export function WritingProfiles() {
     actions={<>
       <Badge tone="info">{arabicDigits(store.profiles.filter(p => p.status === 'approved').length)} أنماط معتمدة</Badge>
       <Link className="button button-outline" to="/markets">الأسواق واللهجات <ArrowDownLeft size={16} /></Link>
-      <button className="button button-primary" onClick={() => setCreating(true)}><Plus size={16} /> نمط جديد</button>
+      <button className="button button-primary" onClick={() => { setSelectedId(''); setDraft(blankPattern()) }}><Plus size={16} /> نمط جديد</button>
     </>}
   />
 
