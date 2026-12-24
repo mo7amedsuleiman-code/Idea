@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDownLeft, Check, Eye, Plus, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, audienceSegments, dialectLabel, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
@@ -12,7 +12,6 @@ export function WritingProfiles() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
   const [selectedId, setSelectedId] = useState(store.profiles[0]?.id ?? '')
-  const [query, setQuery] = useState('')
   const [draft, setDraft] = useState<WritingProfile | null>(null)
   const [sample, setSample] = useState(defaultSample)
   const [creating, setCreating] = useState(false)
@@ -24,7 +23,8 @@ export function WritingProfiles() {
     setDraft(selected ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] } : null)
   }, [selectedId, store.profiles.length])
 
-  const visible = store.profiles.map(speechOf).filter(p => p.name.includes(query) || dialectLabel(p.language, p.dialect).includes(query))
+  // The whole list, with no search box: a handful of patterns does not need one.
+  const visible = store.profiles.map(speechOf)
   const violations = useMemo(() => {
     if (!draft) return []
     return draft.banned.filter(word => word && sample.includes(word))
@@ -53,15 +53,14 @@ export function WritingProfiles() {
     <Toast message={store.notice} />
     <div className="bi-profile-layout">
       <aside className="panel bi-profile-list">
-        <div className="search-field"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث باسم النمط أو اللهجة…" /></div>
         {visible.map(p => <button key={p.id} className={`bi-profile-item ${p.id === selected?.id ? 'active' : ''}`} onClick={() => setSelectedId(p.id)}>
           <span className="bi-profile-copy">
             <strong>{p.name}</strong>
-            <small>{PROFILE_LANGUAGES.find(l => l.id === p.language)?.label} · {dialectLabel(p.language, p.dialect)} · {p.marketId === 'all' ? 'كل الأسواق' : store.markets.find(m => m.id === p.marketId)?.name} · {p.updatedAt}</small>
+            <small>{p.tone ? `النبرة: ${p.tone}` : 'بدون نبرة محددة'}</small>
           </span>
           <StatusBadge status={p.status} />
         </button>)}
-        {!visible.length && <div className="bi-list-empty">مفيش نمط بالاسم ده. جرّب كلمة تانية أو اعمل نمط جديد.</div>}
+        {!visible.length && <div className="bi-list-empty">مفيش أنماط لسه. اعمل نمطًا جديدًا وابدأ من الـDNA المعتمد.</div>}
       </aside>
 
       {draft && <section className="panel bi-profile-editor">

@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, FileText, Info, RefreshCw, Send, Sp
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type PieceFramework, type ShelfResult } from '../../data/content'
+import { dialectName } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -234,7 +235,7 @@ export function Studio() {
           </label>
           <label className="field"><span>السوق</span>
             <select value={form.marketId} onChange={e => set({ marketId: e.target.value })}>
-              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {m.dialect}</option>)}
+              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
           </label>
           <label className="field"><span>الشريحة</span>

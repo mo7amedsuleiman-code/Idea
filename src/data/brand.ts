@@ -145,6 +145,34 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
 export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
   (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).find(d => d.id === dialectId)?.label ?? dialectId
 
+// The dialect's own name, wherever it was stored: an id from either language's
+// list, or a label written before the lists existed.
+export const dialectName = (dialectId: string): string => {
+  for (const list of Object.values(PROFILE_DIALECTS)) {
+    const hit = list.find(d => d.id === dialectId)
+    if (hit) return hit.label
+  }
+  const legacy = LEGACY_DIALECTS[dialectId]
+  return legacy ? dialectName(legacy) : dialectId
+}
+
+// Market settings stored before the new lists: the language was an Arabic label
+// and the dialect a label too. Both are mapped here, so an old workspace opens
+// on the new selects with a real value instead of an empty box.
+const LEGACY_LANGUAGES: Record<string, ProfileLanguage> = {
+  'العربية': 'ar', 'الإنجليزية': 'en', 'الفرنسية': 'ar',
+}
+
+export const marketOf = (market: Market): Market => {
+  const language: ProfileLanguage = market.language === 'en' || market.language === 'ar'
+    ? market.language
+    : (LEGACY_LANGUAGES[market.language] ?? 'ar')
+  const known = PROFILE_DIALECTS[language].some(d => d.id === market.dialect)
+  const mapped = known ? market.dialect : LEGACY_DIALECTS[market.dialect]
+  const dialect = mapped && PROFILE_DIALECTS[language].some(d => d.id === mapped) ? mapped : PROFILE_DIALECTS[language][0].id
+  return { ...market, language, dialect }
+}
+
 export interface WritingProfile {
   id: string
   name: string
@@ -184,7 +212,9 @@ export interface Market {
   id: string
   name: string
   code: string
-  language: string
+  /** Arabic or English: it decides which dialects the market can carry. */
+  language: ProfileLanguage
+  /** One id from PROFILE_DIALECTS for this language. */
   dialect: string
   coverage: number
   status: 'complete' | 'partial' | 'missing'
@@ -335,7 +365,7 @@ export const facts: FactRow[] = [
 const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
   {
     id: 'p-msa',
-    name: 'صوت أثر — فصحى مبسطة',
+    name: 'فصحى بسيطة',
     marketId: 'all',
     language: 'ar',
     dialect: 'sa',
@@ -354,12 +384,12 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
   },
   {
     id: 'p-gulf',
-    name: 'أثر الخليج — لهجة خليجية',
+    name: 'خليجي عامي',
     marketId: 'sa',
     language: 'ar',
     dialect: 'sa',
     formality: 'medium',
-    tone: 'ودّي وواثق',
+    tone: 'ودود وقريب',
     audienceId: 'seg-1',
     status: 'approved',
     updatedAt: '١٥ ديسمبر ٢٠٢٦',
@@ -372,7 +402,7 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
   },
   {
     id: 'p-eg',
-    name: 'أثر مصر — لهجة مصرية',
+    name: 'مصري عامي',
     marketId: 'eg',
     language: 'ar',
     dialect: 'eg',
@@ -408,8 +438,8 @@ const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
     id: 'sa',
     name: 'السعودية',
     code: 'ar-SA',
-    language: 'العربية',
-    dialect: 'الخليجية',
+    language: 'ar',
+    dialect: 'sa',
     coverage: 92,
     status: 'complete',
     glossary: [
@@ -422,8 +452,8 @@ const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
     id: 'ae',
     name: 'الإمارات',
     code: 'ar-AE',
-    language: 'العربية',
-    dialect: 'الخليجية',
+    language: 'ar',
+    dialect: 'ae',
     coverage: 78,
     status: 'partial',
     glossary: [
@@ -435,8 +465,8 @@ const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
     id: 'eg',
     name: 'مصر',
     code: 'ar-EG',
-    language: 'العربية',
-    dialect: 'المصرية',
+    language: 'ar',
+    dialect: 'eg',
     coverage: 64,
     status: 'partial',
     glossary: [
@@ -449,8 +479,8 @@ const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
     id: 'jo',
     name: 'الأردن',
     code: 'ar-JO',
-    language: 'العربية',
-    dialect: 'الفصحى',
+    language: 'ar',
+    dialect: 'jo',
     coverage: 41,
     status: 'missing',
     glossary: [{ id: 'g9', term: 'توصيل', local: 'توصيل', note: 'بانتظار مراجعة الشريك المحلي.' }],

@@ -104,6 +104,7 @@ interface BrandStore {
   approveProfile: (id: string) => void
   updateMarket: (id: string, patch: Partial<Market>) => void
   addTerm: (marketId: string, term: Omit<GlossaryTerm, 'id'>) => void
+  addTerms: (marketId: string, terms: Omit<GlossaryTerm, 'id'>[]) => void
   removeTerm: (marketId: string, termId: string) => void
   answerQuestion: (id: string, answer: string) => void
   addDoc: (name: string) => void
@@ -288,6 +289,22 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       }),
     )
     notify('أُضيف المصطلح إلى معجم السوق.')
+  }
+
+  // A whole file at once: the glossary is one save, and the coverage moves by
+  // the size of the batch instead of one term at a time.
+  const addTerms = (marketId: string, terms: Omit<GlossaryTerm, 'id'>[]) => {
+    if (!terms.length) return
+    const stamp = Date.now()
+    setMarkets(current =>
+      current.map(m => {
+        if (m.id !== marketId) return m
+        const added = terms.map((term, i) => ({ ...term, id: `g-${stamp}-${i}` }))
+        const coverage = Math.min(100, m.coverage + Math.min(40, terms.length * 2))
+        return { ...m, glossary: [...m.glossary, ...added], coverage, status: marketStatus(coverage) }
+      }),
+    )
+    notify(`أُضيف ${terms.length} مصطلحًا إلى معجم السوق دفعة واحدة.`)
   }
 
   const removeTerm = (marketId: string, termId: string) => {
@@ -547,7 +564,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, saveDraft, approve, revertTo, saveProfile, approveProfile,
+    setField, saveDraft, approve, revertTo, saveProfile, approveProfile, addTerms,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
     sync: sync.info,
