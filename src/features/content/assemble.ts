@@ -142,7 +142,7 @@ export function assemble(input: AssembleInput): AssembleResult {
     audience.objections.length ? `يعترض على: ${audience.objections.join('، ')}` : '',
   ].filter(Boolean)
   if (notes.length) trace.push({ source: 'ملاحظات للمراجع · الجمهور', detail: notes.join(' · ') })
-  trace.push({ source: 'إصدار الهوية', detail: dnaVersionLabel })
+  trace.push({ source: 'نسخة الهوية', detail: dnaVersionLabel })
 
   if (profile.status !== 'approved') warnings.push(`نمط الكتابة «${profile.name}» غير معتمد بعد، والنص مبني عليه مؤقتًا.`)
   if (profile.marketId !== 'all' && profile.marketId !== market.id) {

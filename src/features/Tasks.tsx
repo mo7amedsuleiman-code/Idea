@@ -80,7 +80,7 @@ export function Tasks() {
         : <div className="task-list">
           <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>اعتماد تعديلات الهوية</strong><small>{arabicDigits(identityPending)} معدّل · {store.activeVersion?.label || 'بدون إصدار'}</small></div>
+            <div><strong>اعتماد تعديلات الهوية</strong><small>{arabicDigits(identityPending)} معدّل · {store.versionName(store.activeVersion?.id) === '—' ? 'بدون نسخة' : store.versionName(store.activeVersion?.id)}</small></div>
             <Badge tone="info">اعتماد</Badge>
           </Link>
         </div>}

@@ -190,7 +190,7 @@ export function DiscoveryStudio() {
 
         {step === 4 && <section className="panel">
           <div className="bi-subhead"><h3>مراجعة واعتماد الهوية</h3><Badge tone="success">{arabicDigits(accepted)} حقلًا جاهزًا</Badge></div>
-          <p className="bi-note">الاعتماد بينشئ إصدارًا جديدًا من الهوية. الحقول المقبولة بس هي اللي هتدخل، والباقي يفضل مسودة في الاستوديو.</p>
+          <p className="bi-note">الاعتماد بيحفظ نسخة جديدة من الهوية. الحقول المقبولة بس هي اللي هتدخل، والباقي يفضل مسودة في الاستوديو.</p>
           <div className="bi-review-list">
             {store.extracts.filter(x => x.accepted).map(x => <div className="bi-review-row" key={x.id}>
               <CheckCircle2 size={15} />
@@ -227,7 +227,7 @@ export function DiscoveryStudio() {
       <button className="button button-outline" onClick={() => setConfirming(false)}>إلغاء</button>
       <button className="button button-primary" onClick={() => { const version = store.approveDiscovery('اعتماد من استوديو الاكتشاف'); setConfirming(false); if (version) navigate('/dna-versions') }}>اعتماد ونشر</button>
     </>}>
-      <p>هيتعمل إصدار جديد من الهوية بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion?.label ?? '—'} هيفضل متاحًا في السجل.</p>
+      <p>هنحفظ نسخة جديدة من الهوية بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. نسختك الحالية ({store.versionOrdinalOf(store.activeVersion?.id)}) هتفضل محفوظة في السجل.</p>
     </Modal>}
   </div>
 }

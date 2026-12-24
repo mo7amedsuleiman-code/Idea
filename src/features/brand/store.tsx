@@ -15,6 +15,7 @@ import {
   discoveryQuestions as seedQuestions,
   dnaFields as seedFields,
   dnaVersions as seedVersions,
+  versionOrdinal,
   extractedFields as seedExtracts,
   markets as seedMarkets,
   withSeedGlossary,
@@ -46,11 +47,10 @@ type FieldValues = Record<string, string>
 const valuesOf = (fields: DnaField[]): FieldValues =>
   Object.fromEntries(fields.map(f => [f.id, f.value]))
 
-const nextLabel = (versions: DnaVersion[]) => {
-  const last = versions[0]?.label ?? 'V1.0'
-  const [major, minor] = last.replace('V', '').split('.').map(Number)
-  return `V${major}.${(minor ?? 0) + 1}`
-}
+// اسم النسخة بالكلام بدل رقم: النسخة الأولى، الثانية… الترتيب من الأقدم.
+// النسخ المحفوظة قبل التغيير ده لسه شايلة أسماء V1.x، وبتتعرض بالاسم الجديد
+// من ترتيبها في القائمة (versionName تحت)، فمفيش V في أي شاشة.
+const nextLabel = (versions: DnaVersion[]) => `النسخة ${versionOrdinal(versions.length)}`
 
 // وقت المحاولة، بالساعة والدقيقة: بيبان تحت سبب الفشل عشان الضغط على «جرّب تاني»
 // يبان إنه عمل حاجة حتى لو رجع نفس الخطأ.
@@ -128,6 +128,12 @@ interface BrandStore {
   editExtract: (id: string, value: string) => void
   acceptAllExtracts: () => void
   approveDiscovery: (reason: string) => DnaVersion | null
+  /** اسم النسخة بالكلام: «النسخة الثالثة» — بالترتيب، مش بالرقم المحفوظ. */
+  versionName: (versionId?: string | null) => string
+  /** ترتيب النسخة لوحده: «الثالثة». */
+  versionOrdinalOf: (versionId?: string | null) => string
+  /** اسم النسخة من الاسم المحفوظ (المنشورات بتشيل الاسم وقت ما اتكتبت). */
+  versionNameByLabel: (label: string) => string
   notify: (message: string) => void
   saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
@@ -287,10 +293,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setFields(current => current.map(f => ({ ...f, status: 'approved' as const })))
     setBaseline(valuesOf(fields))
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الهوية', target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نسخة جديدة من الهوية', target: version.label, versionId: version.id },
       ...current,
     ])
-    notify(`تم اعتماد ${version.label} ونشره. المحتوى الجديد سيستخدم هذا الإصدار.`)
+    notify(`اتحفظت ${version.label} واعتمدت. المحتوى الجديد هيستخدمها.`)
     return version
   }
 
@@ -302,17 +308,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       label: nextLabel(versions),
       createdAt: nowStamp(),
       author: 'أنت',
-      reason: `رجوع إلى ${target.label}: ${target.reason}`,
+      reason: `رجوع لـ${target.label}: ${target.reason}`,
       status: 'active',
       contentCount: 0,
       changes: target.changes.map(c => ({ field: c.field, before: c.after, after: c.before })),
     }
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `رجع إلى إصدار سابق (${target.label})`, target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `رجع لنسخة قديمة (${target.label})`, target: version.label, versionId: version.id },
       ...current,
     ])
-    notify(`تم إنشاء ${version.label} كنسخة رجوع عن ${target.label}. الإصدارات القديمة تبقى في السجل.`)
+    notify(`اتحفظت ${version.label} كرجوع لـ${target.label}. النسخ القديمة فضلت في السجل.`)
   }
 
   const saveProfile = (profile: WritingProfile) => {
@@ -546,7 +552,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setBaseline(valuesOf(merged))
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الهوية', target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نسخة جديدة من الهوية', target: version.label, versionId: version.id },
       ...current,
     ])
     setExtracts(current => current.map(extract => ({ ...extract, accepted: true })))
@@ -818,6 +824,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const pieceById = (id: string) => pieces.find(p => p.id === id)
 
+  const versionOrdinalOf = (versionId?: string | null) => {
+    const index = versions.findIndex(v => v.id === versionId)
+    return index < 0 ? '—' : versionOrdinal(versions.length - 1 - index)
+  }
+  const versionName = (versionId?: string | null) =>
+    versionOrdinalOf(versionId) === '—' ? '—' : `النسخة ${versionOrdinalOf(versionId)}`
+  const versionNameByLabel = (label: string) => {
+    const index = versions.findIndex(v => v.label === label)
+    return index < 0 ? label : `النسخة ${versionOrdinal(versions.length - 1 - index)}`
+  }
+
   const value: BrandStore = {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, usage, setPlan: changePlan,
@@ -826,6 +843,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
+    versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, pieceById,
     sync: sync.info,

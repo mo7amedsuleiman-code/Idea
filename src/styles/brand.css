@@ -23,6 +23,8 @@
 .bi-field-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bi-field-meta{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--subtle);line-height:1.7;flex-wrap:wrap}
 .bi-field-meta em{font-style:normal;color:var(--warning)}
+/* الحقل بيكبر مع نصه: مفيش سكرول جوه البلوك، لا طول ولا عرض. */
+.bi-field textarea{resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-height:56px}
 .bi-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;flex-wrap:wrap}
 .bi-subhead h3{font-size:13px;margin:0;font-weight:600;display:flex;align-items:center;gap:7px}
 .bi-subhead span{font-size:10px;color:var(--muted)}

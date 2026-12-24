@@ -573,5 +573,13 @@ export const discoveryDocs: DiscoveryDoc[] = []
 // Nothing is extracted until a document is uploaded.
 export const extractedFields: ExtractedField[] = []
 
+// أسماء النسخ بالترتيب: الأولى، الثانية، الثالثة… بدل أرقام V1.0 اللي
+// مالهاش معنى عند العميل.
+const VERSION_ORDINALS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة']
+
+/** ترتيب النسخة بالكلام: «الثالثة» (index يبدأ من صفر = الأقدم). */
+export const versionOrdinal = (index: number): string =>
+  VERSION_ORDINALS[index] ?? `رقم ${arabicDigits(index + 1)}`
+
 export const arabicDigits = (value: number | string) =>
   String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])

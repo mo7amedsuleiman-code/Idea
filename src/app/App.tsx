@@ -35,7 +35,7 @@ export default function App(){
     return () => { document.body.style.overflow = previous }
   }, [mobileOpen])
   const location=useLocation()
-  const titles:Record<string,string>={'/dashboard':'الرئيسية','/content-studio':'إنشاء محتوى','/content-library':'مكتبة المحتوى','/tasks':'المهام المطلوبة','/brand-intelligence':'ذكاء العلامة','/discovery':'استوديو اكتشاف العلامة','/writing-profiles':'أنماط الكتابة','/markets':'الأسواق واللهجات','/dna-versions':'إصدارات الهوية','/projects':'المشروعات','/campaigns':'الحملات','/calendar':'تقويم المحتوى','/team':'الفريق والصلاحيات','/approvals':'المراجعات والاعتمادات','/analytics':'التحليلات','/integrations':'الاتصالات الخارجية','/billing':'الاشتراك والاستهلاك','/settings':'الإعدادات','/admin':'إدارة الحسابات'}
+  const titles:Record<string,string>={'/dashboard':'الرئيسية','/content-studio':'إنشاء محتوى','/content-library':'مكتبة المحتوى','/tasks':'المهام المطلوبة','/brand-intelligence':'ذكاء العلامة','/discovery':'استوديو اكتشاف العلامة','/writing-profiles':'أنماط الكتابة','/markets':'الأسواق واللهجات','/dna-versions':'نسخ الهوية','/projects':'المشروعات','/campaigns':'الحملات','/calendar':'تقويم المحتوى','/team':'الفريق والصلاحيات','/approvals':'المراجعات والاعتمادات','/analytics':'التحليلات','/integrations':'الاتصالات الخارجية','/billing':'الاشتراك والاستهلاك','/settings':'الإعدادات','/admin':'إدارة الحسابات'}
   const title=titles[location.pathname]||'مساحة العمل'
   // /auth is its own full page: no sidebar, no header, no breadcrumb. It is
   // public, and it is where RequireSession sends anyone without a session.

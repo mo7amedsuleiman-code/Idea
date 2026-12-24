@@ -4,6 +4,7 @@ import { CheckCircle2, FileText, RotateCcw, Search, Sparkles } from 'lucide-reac
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { formatWhen, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
+import { arabicDigits } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
@@ -87,7 +88,7 @@ export function Library() {
               {selected.title && <h3>{selected.title}</h3>}
               <p>{selected.typeLabel} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
             </div>
-            <span className="piece-version">إصدار {selected.version}</span>
+            <span className="piece-version">نسخة {arabicDigits(selected.version)}</span>
           </div>
 
           <div className="piece-meta">

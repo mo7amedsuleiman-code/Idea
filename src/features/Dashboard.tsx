@@ -143,7 +143,7 @@ export function Dashboard() {
 
     <div className="lower-grid">
       <section className="panel activity-panel">
-        <SectionTitle title="آخر الأنشطة" subtitle="من سجل الهوية والمحتوى" action={<Link className="text-button" to="/dna-versions">سجل الإصدارات <ArrowDownLeft size={15} /></Link>} />
+        <SectionTitle title="آخر الأنشطة" subtitle="من سجل الهوية والمحتوى" action={<Link className="text-button" to="/dna-versions">نسخ الهوية <ArrowDownLeft size={15} /></Link>} />
         {store.audit.length === 0
           ? <p className="muted-note" style={{ paddingTop: 12 }}>لا نشاط مسجّل بعد.</p>
           : <div className="activity-list">{store.audit.slice(0, 4).map(entry => <div className="activity-row" key={entry.id}>

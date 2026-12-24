@@ -372,7 +372,7 @@ export function Studio() {
             {inheritedProfile
               ? <small className="field-note">{profilePicked
                   ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع للموروث من الهوية</button></>
-                  : 'موروث من إصدار الهوية النشط — غيّره من القائمة وقت ما تحتاج.'}</small>
+                  : 'موروث من نسخة الهوية الحالية — غيّره من القائمة وقت ما تحتاج.'}</small>
               : <small className="field-note">لا يوجد نمط كتابة معتمد بعد. <Link className="link-button" to="/writing-profiles">أنشئ نمطًا أو اعتمد واحدًا</Link> ليأخذه التوليد من هوية علامتك.</small>}
           </label>
           <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
@@ -400,7 +400,7 @@ export function Studio() {
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
         </ul>}
         <p className="muted-note studio-note">
-          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
+          المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
         </p>
       </section>
 
@@ -431,7 +431,7 @@ export function Studio() {
               {piece.title && <h3>{piece.title}</h3>}
               <p>{piece.typeLabel} · {piece.objectiveLabel} · {piece.channelLabel} · {piece.marketName} · {piece.profileName}</p>
             </div>
-            <span className="piece-version">إصدار {piece.version}</span>
+            <span className="piece-version">نسخة {arabicDigits(piece.version)}</span>
           </div>
 
           {(isAdmin || store.marketingExpert) && piece.framework && <div className="framework-line">
