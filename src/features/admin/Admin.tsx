@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Copy, MessageCircle, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
@@ -178,6 +178,8 @@ export function Admin() {
   const [planRequestsError, setPlanRequestsError] = useState('')
   const [planRequestsNotice, setPlanRequestsNotice] = useState('')
   const [openPlanRequest, setOpenPlanRequest] = useState('')
+  // سجل الباقات: كل طلب وكل تفعيل، مش الطلبات المفتوحة بس.
+  const [planLogFilter, setPlanLogFilter] = useState<'all' | 'open'>('all')
   const [planNoteDraft, setPlanNoteDraft] = useState('')
   const [planReqBusy, setPlanReqBusy] = useState('')
   const [defaultInstructions, setDefaultInstructions] = useState('')
@@ -463,9 +465,11 @@ export function Admin() {
     setError('')
     setNotice('')
     try {
-      await apiCall('/api/admin/plan', { workspaceId: account.workspaceId, plan }, { token })
+      // planLabel بيتبعت مع التغيير عشان يبان في سجل الباقات بنفس الاسم اللي في الكتالوج.
+      await apiCall('/api/admin/plan', { workspaceId: account.workspaceId, plan, planLabel: planById(plan).label, planPrice: planById(plan).price }, { token })
       setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId ? { ...a, plan } : a)))
       const managed = isManagedPlan(plan)
+      void loadPlanRequests()
       setNotice(`«${account.workspaceName}» بقت ${planById(plan).label} (${managed ? 'منصة + تنفيذ' : 'منصة فقط'}). الباقة بتتكتب في نفس العمود، والتطبيق بياخدها في أول مزامنة، فحدود التنفيذ بتتغير معاها. اختار الباقة بالظبط من القائمة لو مش هي الافتراضية.`)
     } catch (err) {
       const api = asApiError(err)
@@ -502,6 +506,8 @@ export function Admin() {
     <header className="admin-bar">
       <div className="admin-brand"><strong>سياق</strong><small>إدارة المنصة</small></div>
       <div className="admin-bar-actions">
+        <Link className="button button-outline button-small" to="/dashboard">مساحة العمل</Link>
+        <Link className="button button-outline button-small" to="/">الصفحة الرئيسية</Link>
         {signedIn && <button className="button button-outline button-small" onClick={() => void leave()}>تسجيل الخروج</button>}
       </div>
     </header>
@@ -681,11 +687,15 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="طلبات الاشتراك"
-        subtitle={planRequestsLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(planRequests.length)} طلب · ${arabicDigits(planRequests.filter(r => r.state !== 'activated').length)} لسه مفتوح`}
-        action={<button className="button button-outline button-small" disabled={planRequestsLoading} onClick={() => void loadPlanRequests()}>
-          <RefreshCw size={14} /> تحديث
-        </button>}
+        title="طلبات الاشتراك وسجل الباقات"
+        subtitle={planRequestsLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(planRequests.length)} حركة في السجل · ${arabicDigits(planRequests.filter(r => r.state !== 'activated').length)} لسه مفتوح`}
+        action={<div className="piece-actions">
+          <button className={`button button-small ${planLogFilter === 'all' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('all')}>كل السجل</button>
+          <button className={`button button-small ${planLogFilter === 'open' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('open')}>المفتوحة</button>
+          <button className="button button-outline button-small" disabled={planRequestsLoading} onClick={() => void loadPlanRequests()}>
+            <RefreshCw size={14} /> تحديث
+          </button>
+        </div>}
       />
       {planRequestsError && <div className="inline-warn">{planRequestsError}</div>}
       {planRequestsNotice && <div className="inline-success">{planRequestsNotice}</div>}
@@ -706,10 +716,10 @@ export function Admin() {
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>العلامة</th><th>الباقة المطلوبة</th><th>الحالة</th><th>اتطلب</th><th></th></tr>
+              <tr><th>العلامة</th><th>الباقة</th><th>الحالة</th><th>اتطلب</th><th>آخر تحديث</th><th></th></tr>
             </thead>
             <tbody>
-              {planRequests.map(request => <tr key={request.id}>
+              {(planLogFilter === 'open' ? planRequests.filter(r => r.state !== 'activated') : planRequests).map(request => <tr key={request.id}>
                 <td>
                   <strong>{request.workspaceName || '—'}</strong>
                   <br /><small className="muted-note">{request.email || request.requestedBy || '—'}</small>
@@ -718,6 +728,7 @@ export function Admin() {
                 <td>{request.planLabel || request.plan}</td>
                 <td><Badge tone={planRequestTone(request.state)}>{planRequestStateLabel[request.state] || request.state}</Badge></td>
                 <td>{request.createdAt ? formatWhen(request.createdAt) : '—'}</td>
+                <td>{request.updatedAt ? formatWhen(request.updatedAt) : '—'}</td>
                 <td className="plan-row-actions">
                   {request.phone && <a
                     className="button button-outline button-small"

@@ -22,8 +22,8 @@ export interface Account { id: string; email: string; name: string; admin?: bool
 export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null }
 interface StoredSession { token: string; user: Account; workspaces: WorkspaceRef[] }
 
-export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string; phone?: string; plan?: string }
-export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null; token: string; plan: string | null }
+export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string; phone?: string; plan?: string; planLabel?: string; planPrice?: string }
+export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null; token: string; plan: string | null; planRequest?: { id: string; state: string } | null }
 
 const SESSION_KEY = 'siyaq.session.v1'
 
@@ -107,14 +107,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       recoveryCodes: string[]
       /** الباقة اللي اتقبلت وقت التسجيل، أو null لو الحساب بدأ على الافتراضي. */
       plan?: string | null
+      /** الطلب اللي اتسجّل وقت التسجيل للباقة المختارة، لو السيرفر بيسجّل الطلبات. */
+      planRequest?: { id: string; state: string } | null
     }>('/api/auth/signup', {
       email: normalizeEmail(input.email),
       secret,
       inviteCode: input.inviteCode.trim(),
       workspaceName: input.workspaceName.trim(),
       phone: (input.phone || '').trim(),
-      // الباقة اللي العميل اختارها في اللاندنج: السيرفر بيقبل باقات المنصة بس.
+      // الباقة اللي اختارها في اللاندنج بتروح طلب للأدمن، ومبتتفعّلش من التسجيل.
       plan: (input.plan || '').trim(),
+      planLabel: (input.planLabel || '').trim(),
+      planPrice: (input.planPrice || '').trim(),
     })
     const next: StoredSession = {
       token: res.token,
@@ -128,6 +132,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       workspace: res.workspace ?? null,
       token: res.token,
       plan: typeof res.plan === 'string' && res.plan ? res.plan : null,
+      planRequest: res.planRequest && typeof res.planRequest.id === 'string' ? res.planRequest : null,
     }
   }, [])
 

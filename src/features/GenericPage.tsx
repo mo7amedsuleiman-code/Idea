@@ -42,7 +42,6 @@ export function GenericPage({title,path}:{title:string;path:string}){
  const [notice,setNotice]=useState('')
  // A plan is money: the change waits for one screen that names the price, the
  // monthly limit, and the date it takes effect.
- const [pending,setPending]=useState<string|null>(null)
  const store=useBrandData()
  const {plan,usage}=store
  const session=useSession()
@@ -139,6 +138,9 @@ export function GenericPage({title,path}:{title:string;path:string}){
  },[isBilling,session.token,workspaceId])
  useEffect(()=>{void loadPlanRequest()},[loadPlanRequest])
 
+ // باقات المنصة بتتبدل فورًا من هنا: مفيش طلب بيروح لحد، والقرار قراره.
+ const designLeft=store.executionLeft('design')
+ const motionLeft=store.executionLeft('motion')
  const requestPlan=async(planId:string)=>{
    if(!session.token||!workspaceId){setRequestError('محتاج تسجيل دخول عشان تبعت طلب الاشتراك.');return}
    setRequestBusy(true);setRequestError('')
@@ -146,7 +148,6 @@ export function GenericPage({title,path}:{title:string;path:string}){
      const res=await apiCall<{request:PlanRequestRow|null}>('/api/plan/request',{workspaceId,plan:planId,planLabel:planById(planId).label,planPrice:planById(planId).price},{token:session.token})
      setPlanRequest(res.request??null)
      setNotice('تم إرسال طلب الاشتراك. الفريق هيتواصل معاك بتعليمات الدفع.')
-     setPending(null)
    }catch(err){
      const api=err instanceof ApiError?err:null
      setRequestError(api?(api.status===404?'طلب الاشتراك محتاج نسخة الـworker الجديدة.':api.message):messageFor('unknown'))
@@ -159,7 +160,12 @@ export function GenericPage({title,path}:{title:string;path:string}){
   {isCreate?<div className="content-studio-layout"><section className="panel brief-panel"><SectionTitle title="ابدأ بطلب جديد" subtitle="أدخل المعلومات الأساسية وسيتولى النظام تجهيز مسار العمل المناسب."/><div className="form-grid"><label className="field"><span>العلامة التجارية</span><select><option>العلامة الرئيسية</option><option>علامة التقنية</option></select></label><label className="field"><span>نوع المحتوى</span><select><option>منشور على وسائل التواصل</option><option>مقال</option><option>إعلان</option><option>بريد إلكتروني</option></select></label><label className="field"><span>الهدف</span><select><option>زيادة الوعي</option><option>التفاعل</option><option>زيادة المبيعات</option><option>التثقيف</option></select></label><label className="field"><span>القناة</span><select><option>Instagram</option><option>LinkedIn</option><option>Facebook</option><option>Website</option></select></label><label className="field full-field"><span>وصف المطلوب</span><textarea rows={5} placeholder="اكتب الفكرة أو الرسالة التي تريد تحويلها إلى محتوى..."/></label><label className="field"><span>لغة المحتوى</span><select><option>العربية</option><option>الإنجليزية</option></select></label><label className="field"><span>اللهجة</span><select><option>العربية الفصحى</option><option>المصرية</option><option>السعودية</option><option>الخليجية</option></select></label></div><div className="form-actions"><span className="muted-note">سيختار النظام نمط الكتابة والمنهج المناسب تلقائيًا.</span><button className="button button-primary" onClick={()=>setNotice('تم حفظ الطلب التجريبي. يمكنك متابعة حالة التوليد عند ربط محرك الذكاء الاصطناعي.')}>تجهيز الطلب <ArrowUpRight size={16}/></button></div>{notice&&<div className="inline-success">{notice}</div>}</section><aside className="panel side-info"><div className="side-info-icon"><Sparkles size={22}/></div><h3>كتابة متوافقة مع علامتك</h3><p>سيستخدم النظام معلومات العلامة ونمط الكتابة المناسب والسياق الذي توفره لإعداد المحتوى.</p><div className="info-divider"/><div className="info-point"><strong>١</strong><span>حدد المطلوب والهدف.</span></div><div className="info-point"><strong>٢</strong><span>أضف المراجع والسياق.</span></div><div className="info-point"><strong>٣</strong><span>راجع الناتج واعتمده.</span></div></aside></div>:<>
    {!isBilling&&<div className="quick-stats"><div className="mini-stat"><span>إجمالي العناصر</span><strong>{isBrand?'3':'24'}</strong></div><div className="mini-stat"><span>نشطة</span><strong>{isBrand?'2':'16'}</strong></div><div className="mini-stat"><span>تحتاج إجراء</span><strong>{isBrand?'1':'4'}</strong></div></div>}
    {isBrand&&<div className="panel dna-overview"><div className="dna-heading"><div><Badge tone="success">النسخة الحالية</Badge><h3>العلامة الرئيسية</h3><p>ملف الهوية والاستراتيجية ونبرة التواصل.</p></div><div className="dna-progress"><strong>86%</strong><span>اكتمال البيانات</span></div></div><div className="dna-sections"><div><span>الهوية والتموضع</span><Badge tone="success">مكتمل</Badge></div><div><span>الجمهور المستهدف</span><Badge tone="success">مكتمل</Badge></div><div><span>نبرة التواصل</span><Badge tone="warning">يحتاج مراجعة</Badge></div><div><span>الرسائل والادعاءات</span><Badge tone="info">قيد المراجعة</Badge></div></div></div>}
-   {isBilling&&<><div className="billing-cards"><div className="panel plan-card"><span className="muted-note">الباقة الحالية</span><h2>{plan.label}{plan.managed&&<span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}</h2>{plan.managed&&<p className="managed-note">{MANAGED_BADGE_NOTE}</p>}<Badge tone="success">نشطة</Badge><p>{plan.limit===null?'بلا حد أعلى للمنشورات':'{0} منشور شهريًا'.replace('{0}',arabicDigits(plan.limit))} · {plan.price}</p></div><div className="panel usage-card"><span className="muted-note">استهلاك الشهر الحالي</span><h2>{arabicDigits(usage.percentUsed)}٪</h2>{usage.limit!==null&&<div className="usage-track large"><i style={{width:`${usage.percentUsed}%`}}/></div>}<p>{usage.limit===null?`${arabicDigits(usage.used)} منشور هذا الشهر، والباقة بلا حد أعلى.`:`${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} منشور · متاح ${arabicDigits(usage.percentAvailable)}٪ حتى نهاية الشهر.`}</p></div></div>
+   {isBilling&&<><div className="billing-cards"><div className="panel plan-card"><span className="muted-note">الباقة الحالية</span><h2>{plan.label}{plan.managed&&<span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}</h2><div className="plan-type-row"><Badge tone={plan.managed?'success':'neutral'}>{plan.managed?'منصة + تنفيذ':'منصة فقط'}</Badge><span>{plan.price}</span></div>{plan.managed&&<p className="managed-note">{MANAGED_BADGE_NOTE}</p>}<ul className="plan-limits">
+      <li><span>منشورات شهريًا</span><strong>{plan.limit===null?'بلا حد أعلى':`${arabicDigits(plan.limit)} منشور`}</strong></li>
+      <li><span>طلبات تصميم</span><strong>{designLeft.limit===null?'مش ضمن الباقة':`${arabicDigits(designLeft.used)} من ${arabicDigits(designLeft.limit as number)} هذا الشهر`}</strong></li>
+      <li><span>مونتاج Reels</span><strong>{motionLeft.limit===null?'مش ضمن الباقة':`${arabicDigits(motionLeft.used)} من ${arabicDigits(motionLeft.limit as number)} هذا الشهر`}</strong></li>
+      <li><span>النشر مع الفريق</span><strong>{plan.execution.publish==='open'?'بلا حد':'مش ضمن الباقة'}</strong></li>
+    </ul></div><div className="panel usage-card"><span className="muted-note">استهلاك الشهر الحالي</span><h2>{arabicDigits(usage.percentUsed)}٪</h2>{usage.limit!==null&&<div className="usage-track large"><i style={{width:`${usage.percentUsed}%`}}/></div>}<p>{usage.limit===null?`${arabicDigits(usage.used)} منشور هذا الشهر، والباقة بلا حد أعلى.`:`${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} منشور · متاح ${arabicDigits(usage.percentAvailable)}٪ حتى نهاية الشهر.`}</p></div></div>
    {(planRequest||requestError)&&<section className="panel plan-request-card">
      <SectionTitle title="طلب الاشتراك" subtitle="الباقة مش بتتفعّل من هنا: الفريق بيراجع الطلب، بيبعت تعليمات الدفع، وبعد التحويل بيفعّل."/>
      {requestError&&<div className="inline-warn">{requestError}</div>}
@@ -173,7 +179,15 @@ export function GenericPage({title,path}:{title:string;path:string}){
    </section>}
    {plan.managed
   ? <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="باقتك من كتالوج «المنصة + تنفيذ كامل»."/><p className="muted-note">الباقة دي بيديرها الفريق معاك: الترقية أو التغيير بيتظبط بالكلام معاهم، مش من هنا.</p></section>
-  : <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية."/><div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}><strong>{p.label}</strong><span>{p.limit===null?'بلا حد أعلى للمنشورات':'{0} منشور شهريًا'.replace('{0}',arabicDigits(p.limit))}</span><span>{p.price}</span><button className="button button-outline button-small" onClick={()=>setPending(p.id)} disabled={p.id===plan.id}>{p.id===plan.id?'باقتك الحالية':'اطلب الباقة'}</button></div>)}</div></section>}
+  : <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية."/>
+    <div className="plan-choices">{APP_PLANS.map(p=><div className="plan-choice" key={p.id}>
+      <strong>{p.label}</strong>
+      <span>{p.limit===null?'بلا حد أعلى للمنشورات':'{0} منشور شهريًا'.replace('{0}',arabicDigits(p.limit))}</span>
+      <span>{p.price}</span>
+      <button className="button button-outline button-small" disabled={requestBusy||p.id===plan.id} onClick={()=>void requestPlan(p.id)}>{p.id===plan.id?'باقتك الحالية':'اطلب'}</button>
+      <small className="plan-choice-note">{p.id===plan.id?'الباقة اللي إنت عليها دلوقتي.':'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
+    </div>)}</div>
+  </section>}
   {isBilling&&<section className="panel">
     <SectionTitle title="المنصة + تنفيذ كامل" subtitle="الفريق بينفذ التصميم والمونتاج والنشر، وإنت بتعتمد. الطلب بيوصل للأدمن، وبعد التفعيل بيشتغل في حسابك."/>
     <div className="plan-choices">
@@ -184,6 +198,7 @@ export function GenericPage({title,path}:{title:string;path:string}){
           : 'نشر وإدارة مع الفريق · من غير تصميم أو مونتاج'}</span>
         <span>{p.price}</span>
         <button className="button button-outline button-small" disabled={requestBusy||plan.id===p.id} onClick={()=>void requestPlan(p.id)}>{plan.id===p.id?'باقتك الحالية':'اطلب'}</button>
+        <small className="plan-choice-note">{plan.id===p.id?'الباقة اللي إنت عليها دلوقتي.':'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
       </div>)}
     </div>
     <div className="form-actions">
@@ -195,20 +210,6 @@ export function GenericPage({title,path}:{title:string;path:string}){
 </>}
    {!isBilling&&<section className="panel table-panel"><SectionTitle title="أحدث العناصر" subtitle="قائمة تجريبية لتوضيح شكل البيانات وإجراءاتها." action={<button className="button button-outline button-small"><SlidersHorizontal size={15}/> تخصيص العرض</button>}/><div className="table-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث في العناصر..."/></div><button className="button button-outline button-small"><Filter size={15}/> تصفية</button></div><div className="responsive-table"><table><thead><tr><th>الاسم</th><th>النوع</th><th>المسؤول</th><th>آخر تحديث</th><th>الحالة</th><th></th></tr></thead><tbody>{rows.filter(r=>r.name.includes(query)||r.type.includes(query)).map((r,i)=><tr key={i}><td><div className="table-name"><span className="table-file-icon"><FileText size={16}/></span><strong>{r.name}</strong></div></td><td>{r.type}</td><td>{r.owner}</td><td>{r.date}</td><td><Badge tone={r.tone}>{r.status}</Badge></td><td><button className="icon-button"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table></div><div className="table-footer"><span>عرض {rows.length} من 24 عنصرًا</span><div><button disabled>السابق</button><button className="current-page">1</button><button>2</button><button>3</button><button>التالي</button></div></div></section>}
   </>}
-  {pending&&(()=>{const next=APP_PLANS.find(p=>p.id===pending); if(!next) return null; return <div className="modal-backdrop" onClick={()=>setPending(null)}><div className="modal-card plan-confirm" onClick={e=>e.stopPropagation()}>
-    <div className="modal-head"><h3>طلب اشتراك</h3><button className="icon-button" onClick={()=>setPending(null)}>×</button></div>
-    <p>الباقة مش بتتفعّل فورًا: الطلب بيوصل للفريق، وبيبعتلك تعليمات الدفع، وبعد التحويل بتتفعّل الباقة.</p>
-    <div className="plan-confirm-rows">
-      <div><span>الباقة الحالية</span><strong>{plan.label}</strong></div>
-      <div><span>الباقة الجديدة</span><strong>{next.label}</strong></div>
-      <div><span>السعر</span><strong>{next.price}</strong></div>
-      <div><span>الحد الشهري</span><strong>{next.limit===null?'بلا حد أعلى للمنشورات':`${arabicDigits(next.limit)} منشور في الشهر`}</strong></div>
-    </div>
-    <div className="modal-actions">
-      <button className="button button-outline" onClick={()=>setPending(null)}>إلغاء</button>
-      <button className="button button-primary" disabled={requestBusy} onClick={()=>void requestPlan(next.id)}>{requestBusy?'بيبعت…':'إرسال طلب الاشتراك'}</button>
-    </div>
-  </div></div>})()}
   {showModal&&<div className="modal-backdrop" onClick={()=>setShowModal(false)}><div className="modal-card" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{isCreate?'إنشاء طلب محتوى':'إضافة عنصر جديد'}</h3><button className="icon-button" onClick={()=>setShowModal(false)}>×</button></div><p>هذه نافذة تجريبية. سيتم توصيل الإجراء بالبيانات الفعلية عند استكمال خدمات التطبيق.</p><button className="button button-primary" onClick={()=>setShowModal(false)}>حسنًا</button></div></div>}
   {deleteModal}
  </div>

@@ -24,7 +24,7 @@ export function LegalPage({ path }: { path: string }) {
     return <div className="legal-shell">
       <div className="legal-page">
         <p>المستند ده مش موجود.</p>
-        <Link to="/">ارجع للصفحة الرئيسية</Link>
+        <Link to="/">العودة إلى الصفحة الرئيسية</Link>
       </div>
     </div>
   }
@@ -32,7 +32,7 @@ export function LegalPage({ path }: { path: string }) {
   return <div className="legal-shell">
     <header className="legal-bar">
       <Link className="legal-brand" to="/"><strong>سياق</strong><small>منصة إدارة العلامة وصناعة المحتوى</small></Link>
-      <Link className="legal-back" to="/">الرئيسية <ArrowRight size={14} /></Link>
+      <Link className="legal-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
     </header>
 
     <main className="legal-page">
