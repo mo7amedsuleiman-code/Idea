@@ -114,6 +114,8 @@ interface BrandStore {
   removeTerm: (marketId: string, termId: string) => void
   answerQuestion: (id: string, answer: string) => void
   addDoc: (file: File) => Promise<void>
+  retryDoc: (id: string) => Promise<void>
+  removeDoc: (id: string) => void
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
   approveDiscovery: (reason: string) => DnaVersion | null
@@ -370,13 +372,20 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // One document, one extraction call. The file is read here in the browser,
   // the text goes to the worker, and what comes back is fields with the quote
   // each one came from. Nothing is retried behind the person's back.
-  const addDoc = async (file: File) => {
-    const id = `d-${Date.now()}`
-    const type = (file.name.split('.').pop() || '').toUpperCase()
-    const size = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} ميجابايت` : `${Math.max(1, Math.round(file.size / 1024))} كيلوبايت`
-    setDocs(current => [{ id, name: file.name, type, size, status: 'processing', fields: 0 }, ...current])
+  // الملفات نفسها بتفضل في الذاكرة عشان «جرّب تاني» يعيد القراءة من غير ما
+  // المستخدم يختار الملف من جديد. مش بتتحفظ مع مساحة العمل: الملف مش بيانات،
+  // واللي بيتحفظ هو نتيجة قراءته.
+  const docFiles = useRef<Record<string, File>>({})
+
+  // حقول المستند بتتشال معاه. حقل معلّق على ملف اتشال بيبقى حقل من غير مصدر،
+  // والمستخدم مش هيلاحظ إنه فضل ورا.
+  const dropExtractsOf = (name: string) => setExtracts(current => current.filter(field => field.source !== name))
+
+  // قراءة ملف واستخراج حقوله. نفس المسار بيستخدمه الرفع والـ«جرّب تاني»، عشان
+  // التاني ما يبقاش طريق تاني بنتيجة تانية.
+  const processDoc = async (id: string, file: File) => {
     const fail = (message: string) => {
-      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'failed', note: message } : doc)))
+      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'failed', fields: 0, note: message } : doc)))
       notify(message)
     }
 
@@ -391,6 +400,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       const result = await extractFields(session.token, read.text, file.name)
       const rows = result.fields ?? []
       if (!rows.length) { fail('المحرك مرجّعش حقول من المستند ده. جرّب مستند فيه تفاصيل أكتر.'); return }
+      // حقول المستند بتحلّ محل حقوله القديمة: الملف الواحد ليه قراءة واحدة،
+      // واللي اتقرا قبل كده منه بقى نسخة قديمة من نفس المصدر.
       setExtracts(current => [
         ...rows.map((row, index) => ({
           id: `x-${Date.now()}-${index}`,
@@ -402,14 +413,55 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
           quote: row.quote,
           accepted: false,
         })),
-        ...current,
+        ...current.filter(field => field.source !== file.name),
       ])
-      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length, examples: templateExamples } : doc)))
+      setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length, note: undefined, examples: templateExamples } : doc)))
       notify(`اتقرأ ${file.name}: ${rows.length} حقل مقترح. راجعه قبل الاعتماد.`)
     } catch (err) {
-      const api = err as { message?: string }
+      const api = err as { message?: string; code?: string }
+      // ٤٢٩ من المحرك مش بالضرورة معناها إن الحصة خلصت للنهار: ممكن تكون
+      // مكالمتين ورا بعض بسرعة. الرسالة بتقول الاستنى، مش إن اليوم خالص.
+      if (api && api.code === 'quota_exhausted') {
+        fail('المحرك مشغول أو حصته خلصت. استنى دقيقة واضغط «جرّب تاني».')
+        return
+      }
       fail(api && api.message ? api.message : 'تعذّر استخراج الحقول من المستند.')
     }
+  }
+
+  const addDoc = async (file: File) => {
+    const id = `d-${Date.now()}`
+    const type = (file.name.split('.').pop() || '').toUpperCase()
+    const size = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} ميجابايت` : `${Math.max(1, Math.round(file.size / 1024))} كيلوبايت`
+    // رفع ملف بنفس الاسم بيستبدل القديم: المستخدم بيغيّر ملفه، مش بيجمّع نسخ.
+    // حقول القديم بتتشال معاه قبل ما الجديد يتحلّل.
+    const sameName = docs.some(doc => doc.name === file.name)
+    if (sameName) dropExtractsOf(file.name)
+    docFiles.current[id] = file
+    setDocs(current => [
+      { id, name: file.name, type, size, status: 'processing', fields: 0 },
+      ...current.filter(doc => doc.name !== file.name),
+    ])
+    await processDoc(id, file)
+  }
+
+  const retryDoc = async (id: string) => {
+    const file = docFiles.current[id]
+    if (!file) {
+      notify('الملف الأصلي مش محفوظ في الصفحة. احذفه بالـ× وارفعه تاني.')
+      return
+    }
+    setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'processing', fields: 0, note: undefined } : doc)))
+    await processDoc(id, file)
+  }
+
+  const removeDoc = (id: string) => {
+    const doc = docs.find(item => item.id === id)
+    if (!doc) return
+    delete docFiles.current[id]
+    setDocs(current => current.filter(item => item.id !== id))
+    dropExtractsOf(doc.name)
+    notify(`اتشال ${doc.name}. تقدر ترفع غيره.`)
   }
 
   const toggleExtract = (id: string) =>
@@ -748,7 +800,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
-    updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
+    updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, removeDoc, toggleExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,

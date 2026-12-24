@@ -119,6 +119,13 @@
 .bi-doc-copy{flex:1;min-width:0}
 .bi-doc-copy strong{font-size:10px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bi-doc-copy small{font-size:9px;color:var(--subtle)}
+.bi-doc.failed{border-color:#f0c9c9;background:#fdf6f6}
+.bi-doc-copy .bi-doc-error{display:block;margin-top:3px;font-size:9px;line-height:1.7;color:#a53b3b;white-space:normal}
+.bi-doc-fail{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.bi-doc-retry{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 9px;font-size:9px;color:var(--primary);white-space:nowrap}
+.bi-doc-retry:hover{border-color:var(--primary);background:var(--accent-tint)}
+.bi-doc-remove{flex-shrink:0;width:28px;height:28px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--subtle)}
+.bi-doc-remove:hover{border-color:#f0c9c9;background:#fdf0f0;color:#a53b3b}
 .bi-loading-inline{display:inline-flex;align-items:center;gap:6px;font-size:9px;color:var(--primary)}
 .bi-spin{animation:bi-spin 1s linear infinite}
 @keyframes bi-spin{to{transform:rotate(360deg)}}

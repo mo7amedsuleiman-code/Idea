@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { DOC_TYPES } from './extract'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from './store'
@@ -93,7 +94,7 @@ export function DiscoveryStudio() {
         {step === 2 && <section className="panel">
           <div className="bi-subhead"><h3>ارفع ملفات علامتك</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
           <p className="bi-note">الملف بيتقرأ، وبنسحب منه حقول الهوية: الاسم والقطاع والوصف والنبرة، والرؤية والرسالة والرسائل الأساسية، والتموضع والوعد وما يميّزها، والجمهور، والكلمات المفضلة والممنوعة، والحقائق. كل حقل بيوصلك ومعاه الجملة اللي جه منها في الملف.</p>
-          <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
+          <input ref={fileRef} type="file" accept={DOC_TYPES} hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
           <div className="bi-template">
             <a className="bi-template-shot" href={TEMPLATE_PREVIEW} target="_blank" rel="noreferrer" aria-label="افتح معاينة مستند العلامة بحجم كامل">
               <img src={TEMPLATE_PREVIEW} alt="الصفحة الأولى من مستند العلامة" loading="lazy" />
@@ -103,21 +104,34 @@ export function DiscoveryStudio() {
               <p>نزّله، املا اللي تعرفه، وارفعُه هنا. اللي مش متأكد منه سيبه فاضي — والأمثلة اللي جوّاه أمثلة بس، امحيها واكتب بتاعك.</p>
             </div>
           </div>
-          <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
+          <button
+            className="bi-dropzone"
+            onClick={() => fileRef.current?.click()}
+            onDragOver={e => { e.preventDefault() }}
+            onDrop={e => { e.preventDefault(); const file = e.dataTransfer?.files?.[0]; if (file) void store.addDoc(file) }}
+          >
             <FileUp size={26} />
             <strong>اسحب ملف هنا أو اضغط للاختيار</strong>
             <span>دليل العلامة، عرض تقديمي، قائمة أسعار، أو أي ملف فيه اسم علامتك ونبرتها ومصطلحاتك</span>
-            <span className="bi-drop-line">PDF · DOCX · TXT · MD — بيتقرأ أول ٤٠ ألف حرف، والمستند المصوّر من غير نص ما ينفعش</span>
+            <span className="bi-drop-line">PDF · DOCX · PPTX · TXT · MD — بيتقرأ أول ٤٠ ألف حرف، والمستند المصوّر من غير نص ما ينفعش</span>
           </button>
           <div className="bi-doc-list">
-            {store.docs.map(doc => <div className="bi-doc" key={doc.id}>
+            {store.docs.map(doc => <div className={`bi-doc ${doc.status}`} key={doc.id}>
               <span className="bi-doc-icon"><FileText size={17} /></span>
-              <div className="bi-doc-copy"><strong>{doc.name}</strong><small>{doc.type} · {doc.size}</small></div>
+              <div className="bi-doc-copy">
+                <strong>{doc.name}</strong>
+                <small>{doc.type} · {doc.size}</small>
+                {doc.status === 'failed' && doc.note && <small className="bi-doc-error">{doc.note}</small>}
+              </div>
               {doc.status === 'processing'
                 ? <LoadingInline label="جارٍ التحليل" />
                 : doc.status === 'failed'
-                  ? <Badge tone="danger">ما اتقراش</Badge>
+                  ? <span className="bi-doc-fail">
+                      <Badge tone="danger">ما اتقراش</Badge>
+                      <button className="bi-doc-retry" onClick={() => void store.retryDoc(doc.id)}>جرّب تاني</button>
+                    </span>
                   : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
+              <button className="bi-doc-remove" aria-label={`احذف ${doc.name}`} title="احذف الملف" onClick={() => store.removeDoc(doc.id)}><X size={15} /></button>
             </div>)}
           </div>
           <div className="bi-step-actions"><button className="button button-outline" onClick={() => setStep(1)}>السابق</button><button className="button button-primary" onClick={() => setStep(3)}>التالي: الاستخراج <ArrowLeft size={16} /></button></div>
