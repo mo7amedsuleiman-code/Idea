@@ -1,0 +1,99 @@
+import { Link } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
+import { Badge } from '../components/ui/Badge'
+import { SectionTitle } from '../components/ui/SectionTitle'
+import { arabicDigits } from '../data/brand'
+import { executionLabel, executionStateOf, executionStateText, formatWhen } from '../data/content'
+import { useBrandData } from './brand/store'
+
+// المهام المطلوبة: نفس اللي في الرئيسية، بس بتفصيل. كل صف هو شيء حقيقي في
+// مساحة العمل — منشور مستني مراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية
+// مستنية اعتماد. مفيش أرقام ولا صفوف تجريبية هنا.
+export function Tasks() {
+  const store = useBrandData()
+  const pieces = store.pieces
+
+  const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution && executionStateOf(p.execution) !== 'delivered')
+  const reviewTasks = pieces.filter(p => p.status === 'review')
+  const identityPending = store.pendingFields.length
+  const total = executionTasks.length + reviewTasks.length + (identityPending ? 1 : 0)
+
+  return <div className="generic-page">
+    <div className="welcome-row">
+      <div>
+        <div className="eyebrow"><ClipboardList size={14} /> مساحة العمل</div>
+        <h1>المهام المطلوبة</h1>
+        <p>كل شيء مستني إجراء منك الآن: نص للمراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية للاعتماد.</p>
+      </div>
+      <Badge tone={total ? 'warning' : 'success'}>{total ? `${arabicDigits(total)} بانتظار إجراء` : 'لا شيء'}</Badge>
+    </div>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="طلبات التنفيذ المفتوحة"
+        subtitle={executionTasks.length ? `${arabicDigits(executionTasks.length)} طلب لسه مفتوح` : 'مفيش طلبات تنفيذ مفتوحة.'}
+      />
+      {executionTasks.length === 0
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>كل طلبات التنفيذ اتسلّمت.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead><tr><th>المنشور</th><th>النوع</th><th>الحالة</th><th>اتطلب</th><th></th></tr></thead>
+            <tbody>
+              {executionTasks.map(piece => <tr key={piece.id}>
+                <td><strong>{piece.title || 'بدون عنوان'}</strong><br /><small className="muted-note">{piece.profileName} · {piece.marketName}</small></td>
+                <td>{executionLabel(piece.execution!.type)}</td>
+                <td><Badge tone={executionStateOf(piece.execution) === 'in_progress' ? 'info' : 'warning'}>{executionStateText(piece.execution)}</Badge></td>
+                <td>{piece.execution?.at ? formatWhen(piece.execution.at) : '—'}</td>
+                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>افتح <ArrowLeft size={13} /></Link></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle
+        title="بانتظار المراجعة"
+        subtitle={reviewTasks.length ? `${arabicDigits(reviewTasks.length)} نص محتاج قرارك` : 'مفيش نصوص بانتظار المراجعة.'}
+      />
+      {reviewTasks.length === 0
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>مفيش نص بانتظار المراجعة.</p>
+        : <div className="responsive-table">
+          <table>
+            <thead><tr><th>المنشور</th><th>النوع</th><th>آخر تحديث</th><th></th></tr></thead>
+            <tbody>
+              {reviewTasks.map(piece => <tr key={piece.id}>
+                <td><strong>{piece.title || 'بدون عنوان'}</strong><br /><small className="muted-note">{piece.profileName} · {piece.marketName}</small></td>
+                <td>{piece.typeLabel}</td>
+                <td>{formatWhen(piece.updatedAt)}</td>
+                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>راجع <ArrowLeft size={13} /></Link></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+    </section>
+
+    <section className="panel table-panel">
+      <SectionTitle title="اعتماد تعديلات الهوية" subtitle={identityPending ? `${arabicDigits(identityPending)} تعديل مستني اعتماد` : 'مفيش تعديلات هوية معلّقة.'} />
+      {identityPending === 0
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>ملف الهوية معتمد زي ما هو.</p>
+        : <div className="task-list">
+          <Link className="task-row" to="/brand-intelligence">
+            <span className="task-priority medium" />
+            <div><strong>اعتماد تعديلات الهوية</strong><small>{arabicDigits(identityPending)} معدّل · {store.activeVersion?.label || 'بدون إصدار'}</small></div>
+            <Badge tone="info">اعتماد</Badge>
+          </Link>
+        </div>}
+    </section>
+
+    {total === 0 && <section className="panel">
+      <div className="tasks-empty" style={{ padding: '24px 8px', textAlign: 'center' }}>
+        <CheckCircle2 size={18} />
+        <p style={{ margin: '8px 0 0' }}>كل المهام مكتملة. مفيش حاجة مستنية إجراء منك.</p>
+        <p className="muted-note" style={{ margin: '6px 0 0' }}>أول ما يبقى فيه نص للمراجعة أو طلب تنفيذ، هيظهر هنا.</p>
+      </div>
+    </section>}
+
+    {executionTasks.length > 0 && <p className="muted-note" style={{ paddingInline: 4 }}><Send size={13} /> طلبات التنفيذ بتتسلّم من الاستوديو: تفتح المنشور وترفع المخرج.</p>}
+  </div>
+}

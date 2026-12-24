@@ -185,6 +185,14 @@ export const executionStateLabel: Record<ExecutionState, string> = {
   delivered: 'تم التسليم',
 }
 
+// طلب قديم اتسجل قبل ما الحالة تبقى موجودة: بيتقرأ كأنه «بانتظار البدء»،
+// مش خانة فاضية في الشاشة.
+export const executionStateOf = (execution?: ExecutionRequest | null): ExecutionState =>
+  (execution && execution.state) || 'requested'
+
+export const executionStateText = (execution?: ExecutionRequest | null): string =>
+  executionStateLabel[executionStateOf(execution)]
+
 export const EXECUTION_TYPES: { id: ExecutionType; label: string }[] = [
   { id: 'design', label: 'تصميم' },
   { id: 'motion', label: 'تحريك' },

@@ -5,7 +5,7 @@ import { StatCard } from '../components/ui/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
-import { formatWhen, executionLabel, executionStateLabel } from '../data/content'
+import { formatWhen, executionLabel, executionStateText } from '../data/content'
 import { useBrandData } from './brand/store'
 import { BrandProfileCard } from './brand/ProfileCard'
 
@@ -158,7 +158,7 @@ export function Dashboard() {
         <div className="task-list">
           {tasks.map(p => <Link className="task-row" key={p.id} to={p.execution ? `/content-studio/${p.id}` : '/content-library'}>
             <span className="task-priority high" />
-            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)} · ${executionStateLabel[p.execution.state]}` : ''}</small></div>
+            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)} · ${executionStateText(p.execution)}` : ''}</small></div>
             <Badge tone={p.execution ? 'info' : 'warning'}>{p.execution ? 'تنفيذ' : 'مراجعة'}</Badge>
           </Link>)}
           {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">

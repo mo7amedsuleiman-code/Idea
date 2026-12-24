@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle2, FileText, RotateCcw, Search, Sparkles } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { formatWhen, statusLabel, statusTone, type PieceStatus, executionStateLabel } from '../../data/content'
+import { formatWhen, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
 import { useBrandData } from '../brand/store'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
@@ -97,7 +97,7 @@ export function Library() {
           </div>
 
           {selected.execution && <div className="piece-exec">
-            <span>طلب التنفيذ: {executionStateLabel[selected.execution.state]}</span>
+            <span>طلب التنفيذ: {executionStateText(selected.execution)}</span>
             {selected.execution.deliverable
               ? <a className="button button-outline button-small" href={selected.execution.deliverable.url} download={selected.execution.deliverable.name}>تنزيل المخرج ({selected.execution.deliverable.name})</a>
               : <span className="muted-note">لم يُرفع مخرج بعد.</span>}
