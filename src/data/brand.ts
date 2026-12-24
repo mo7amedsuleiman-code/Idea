@@ -103,6 +103,9 @@ export const PROFILE_LANGUAGES: { id: ProfileLanguage; label: string }[] = [
 // Egypt first: the workspace's own market leads the list.
 export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: string }[]> = {
   ar: [
+    // «لهجة عامة» أول واحدة: أي سوق جديد أو نمط جديد بيبدأ بعربي واضح، مش
+    // بلهجة سوق معيّن. المستخدم هو اللي يختار السعودي أو المصري أو غيره.
+    { id: 'general', label: 'لهجة عامة' },
     { id: 'eg', label: 'مصري' },
     { id: 'sa', label: 'سعودي' },
     { id: 'ae', label: 'إماراتي' },
@@ -283,6 +286,8 @@ export interface DiscoveryDoc {
 
 export interface ExtractedField {
   id: string
+  /** مفتاح الاستخراج اللي جه من المحرك: هو اللي بيحدد بيت الحقل في الهوية. */
+  key?: string
   label: string
   value: string
   confidence: number
@@ -290,6 +295,27 @@ export interface ExtractedField {
   /** The sentence in the document this value came from, quoted as it is. */
   quote?: string
   accepted: boolean
+}
+
+// كل مفتاح استخراج وبيته في الهوية: الحقل اللي بيتكتب فيه، والتاب اللي بيظهر
+// تحته، واللابل اللي بيتعرض. الجدول صريح بدل تخمين بالكلمات: «حقائق عن العلامة»
+// كانت بتقع في «الهوية» لأن الكلمة فيها «حقيقة»، و«الرسائل الأساسية» و«الكلمات
+// المفضلة/الممنوعة» مكانش لهم حقل أصلاً.
+export const EXTRACT_FIELDS: Record<string, { id: string; tab: DnaTabId; label: string }> = {
+  name: { id: 'f-name', tab: 'identity', label: 'اسم العلامة' },
+  sector: { id: 'f-sector', tab: 'identity', label: 'القطاع' },
+  identity: { id: 'f-identity', tab: 'identity', label: 'وصف العلامة' },
+  vision: { id: 'f-vision', tab: 'identity', label: 'الرؤية' },
+  mission: { id: 'f-mission', tab: 'identity', label: 'الرسالة' },
+  positioning: { id: 'f-pos', tab: 'positioning', label: 'التموضع' },
+  promise: { id: 'f-promise', tab: 'positioning', label: 'الوعد' },
+  differentiator: { id: 'f-diff', tab: 'positioning', label: 'ما يميّزنا' },
+  tone: { id: 'f-tone', tab: 'voice', label: 'نبرة العلامة' },
+  messages: { id: 'f-messages', tab: 'voice', label: 'الرسائل الأساسية' },
+  preferred: { id: 'f-preferred', tab: 'voice', label: 'كلمات مفضلة' },
+  banned: { id: 'f-banned', tab: 'voice', label: 'كلمات ممنوعة' },
+  audience: { id: 'f-audience', tab: 'audience', label: 'الجمهور المستهدف' },
+  facts: { id: 'f-facts', tab: 'facts', label: 'حقائق عن العلامة' },
 }
 
 // No brand is planted. A new workspace starts empty, and the screens invite

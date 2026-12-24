@@ -86,7 +86,7 @@ export function DiscoveryStudio() {
 
         {step === 2 && <section className="panel">
           <div className="bi-subhead"><h3>ارفع ملفات علامتك</h3><span>{arabicDigits(store.docs.length)} مستندًا</span></div>
-          <p className="bi-note">الملف بيتقرأ، وبنسحب منه حقول العلامة — الاسم والنبرة والقطاع والمصطلحات — بدل ما تكتبها بإيدك. كل حقل بيوصلك ومعاه الملف اللي جه منه.</p>
+          <p className="bi-note">الملف بيتقرأ، وبنسحب منه حقول الهوية: الاسم والقطاع والوصف والنبرة، والرؤية والرسالة والرسائل الأساسية، والتموضع والوعد وما يميّزها، والجمهور، والكلمات المفضلة والممنوعة، والحقائق. كل حقل بيوصلك ومعاه الجملة اللي جه منها في الملف.</p>
           <input ref={fileRef} type="file" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void store.addDoc(file); e.target.value = '' }} />
           <button className="bi-dropzone" onClick={() => fileRef.current?.click()}>
             <FileUp size={26} />

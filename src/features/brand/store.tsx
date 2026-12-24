@@ -20,6 +20,7 @@ import {
   withSeedGlossary,
   writingProfiles as seedProfiles,
   EGYPT_PROFILE,
+  EXTRACT_FIELDS,
   type AuditEntry,
   type DiscoveryDoc,
   type DiscoveryQuestion,
@@ -390,6 +391,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       setExtracts(current => [
         ...rows.map((row, index) => ({
           id: `x-${Date.now()}-${index}`,
+          key: row.key,
           label: row.label,
           value: row.value,
           confidence: row.confidence,
@@ -424,25 +426,24 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       notify('مفيش حقول مقبولة تتضاف للهوية. اقبل حقلًا واحدًا على الأقل الأول.')
       return null
     }
-    const tabOf = (label: string): DnaTabId => {
-      if (/شريحة|جمهور/.test(label)) return 'audience'
-      if (/نبرة|شخصية|صوت|لغة/.test(label)) return 'voice'
-      if (/حقيقة|مصدر|قيد|ادعاء/.test(label)) return 'facts'
-      if (/تموضع|وعد|قيمة|فرق|ميزة/.test(label)) return 'positioning'
-      return 'identity'
-    }
+    // بيت الحقل معروف بالجدول: بالمفتاح الأول، وباللابل لو المفتاح مش موجود
+    // (استخراج محفوظ من قبل ما الجدول يتعمل).
+    const homeOf = (extract: ExtractedField) =>
+      EXTRACT_FIELDS[extract.key ?? ''] ??
+      Object.values(EXTRACT_FIELDS).find(f => f.label === extract.label.trim())
     const merged = fields.map(field => ({ ...field }))
     accepted.forEach(extract => {
-      const same = merged.find(field => field.label.trim() === extract.label.trim())
+      const home = homeOf(extract)
+      const same = merged.find(field => (home ? field.id === home.id : field.label.trim() === extract.label.trim()))
       if (same) {
         same.value = extract.value
         same.status = 'approved'
         if (extract.source) same.source = extract.source
       } else {
         merged.push({
-          id: `f-x-${extract.id}`,
-          tab: tabOf(extract.label),
-          label: extract.label,
+          id: home?.id ?? `f-x-${extract.id}`,
+          tab: home?.tab ?? 'identity',
+          label: home?.label ?? extract.label,
           value: extract.value,
           status: 'approved',
           source: extract.source || 'استوديو الاكتشاف',

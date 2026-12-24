@@ -155,6 +155,20 @@ const warehouseBrief = (input: JourneyInput) => {
   const positioning = value(input.fields, 'f-pos')
   const promise = value(input.fields, 'f-promise')
   const diff = value(input.fields, 'f-diff')
+  // الحقول اللي الاستخراج بيجيبها من مستندات العلامة لازم توصل للكاتب، وإلا
+  // يبقى بنجمعها وبنسيبها. كل سطر بيتقص عشان البرومبت ما يتضخّمش.
+  const clip = (raw: string, max = 220) => (raw.length > max ? raw.slice(0, max).trim() + '…' : raw)
+  const sector = value(input.fields, 'f-sector')
+  const about = value(input.fields, 'f-identity')
+  const vision = value(input.fields, 'f-vision')
+  const mission = value(input.fields, 'f-mission')
+  const messages = value(input.fields, 'f-messages')
+  const tone = value(input.fields, 'f-tone')
+  const preferred = value(input.fields, 'f-preferred')
+  const bannedWords = value(input.fields, 'f-banned')
+  const brandFacts = value(input.fields, 'f-facts')
+  const audienceField = value(input.fields, 'f-audience')
+  const nameField = value(input.fields, 'f-name')
   // The brand's own product facts travel only when the brief asks for product or
   // service details. Sent with every request they stop being evidence and become
   // the subject: a brief about a discount on candles came back about coffee.
@@ -163,11 +177,20 @@ const warehouseBrief = (input: JourneyInput) => {
   const name = brandNameOf(input.brandName)
   return [
     input.brief ? `المطلوب: ${input.brief}` : 'المطلوب: قطعة تعريفية بالعلامة.',
-    name ? `العلامة: ${name}` : 'العلامة: من غير اسم لحد الآن — ما تكتبش اسم علامة ولا هاشتاق باسمها.',
+    name || nameField ? `العلامة: ${name || clip(nameField, 60)}` : 'العلامة: من غير اسم لحد الآن — ما تكتبش اسم علامة ولا هاشتاق باسمها.',
+    sector ? `القطاع: ${clip(sector, 60)}` : '',
+    about ? `عن العلامة: ${clip(about)}` : '',
+    vision ? `الرؤية: ${clip(vision)}` : '',
+    mission ? `الرسالة: ${clip(mission)}` : '',
+    messages ? `رسائل أساسية: ${clip(messages)}` : '',
+    tone ? `النبرة: ${clip(tone, 120)}` : '',
     positioning || input.tagline ? `التموضع: ${positioning || input.tagline}` : '',
     promise ? `الوعد: ${promise}` : '',
     diff ? `ما يميّزها: ${diff}` : '',
-    input.audience?.name ? `الجمهور: ${input.audience.name}${input.audience.summary ? ' — ' + input.audience.summary : ''}` : '',
+    preferred ? `كلمات مفضلة: ${clip(preferred, 120)}` : '',
+    bannedWords ? `كلمات ممنوعة: ${clip(bannedWords, 120)}` : '',
+    brandFacts ? `حقائق عن العلامة: ${clip(brandFacts)}` : '',
+    input.audience?.name ? `الجمهور: ${input.audience.name}${input.audience.summary ? ' — ' + input.audience.summary : ''}` : audienceField ? `الجمهور: ${clip(audienceField)}` : '',
     input.audience?.needs?.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
     input.audience?.objections?.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
     verified.length ? `حقائق موثّقة: ${verified.map(f => `${f.title}: ${f.detail}`).join(' · ')}` : '',

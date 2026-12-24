@@ -19,14 +19,15 @@ const seedCount = (glossary: { note: string }[]) => glossary.filter(t => t.note.
 export function Markets() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
-  const [selectedId, setSelectedId] = useState(store.markets[0]?.id ?? '')
+  // مفيش سوق مفتوح لوحده: الصفحة بتفتح على القايمة، والمستخدم هو اللي يختار.
+  const [selectedId, setSelectedId] = useState('')
   const [term, setTerm] = useState({ term: '', local: '', note: '' })
   const [manualOpen, setManualOpen] = useState(false)
   const [read, setRead] = useState<{ rows: GlossaryRow[]; skipped: number; source: string } | null>(null)
   const [importError, setImportError] = useState('')
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const rawMarket = store.markets.find(m => m.id === selectedId) ?? store.markets[0]
+  const rawMarket = store.markets.find(m => m.id === selectedId)
   const market = rawMarket ? marketWithDialect(rawMarket) : undefined
 
   const head = <ScreenHead
@@ -61,6 +62,8 @@ export function Markets() {
         <span className="bi-market-coverage">تغطية {arabicDigits(m.coverage)}٪</span>
       </button>)}
     </div>
+
+    {!market && <p className="bi-note">اختار سوقًا من فوق عشان تعدّل لغته ولهجته ومعجمه. مفيش سوق مفتوح لوحده.</p>}
 
     {market && <div className="bi-layout bi-market-detail">
       <section className="panel bi-main">
