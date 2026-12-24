@@ -332,6 +332,38 @@ const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
 ]
 
 // No phrase pairs and no forbidden words are planted for any market.
+// بذرة معجم للسوق السعودي: مفردات يومية بديل الفصحى، عشان أول نص يطلع بلهجة.
+// كلها موسومة «غير مراجعة»: التطبيق ما بيبدّلهاش آليًا في النص، لكنها بتتبعت
+// للمحرك كي يكتب باللهجة، ولحد ما مراجع سعودي يعتمدها تفضل بذرة.
+const seedGlossarySa: GlossaryTerm[] = [
+    { id: 'seed-sa-1', term: 'نقدم لكم', local: 'عندنا', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-2', term: 'يمكنك', local: 'تقدر', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-3', term: 'يجب عليك', local: 'لازم', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-4', term: 'يرجى', local: 'اكتب', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-5', term: 'يسرنا', local: 'نعلن', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-6', term: 'بالإضافة إلى', local: 'غير كذا', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-7', term: 'أيضاً', local: 'بعد', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-8', term: 'الآن', local: 'الحين', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-9', term: 'مرحباً', local: 'هلا', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-10', term: 'أهلاً وسهلاً', local: 'حياك الله', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-11', term: 'من فضلك', local: 'لو سمحت', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-12', term: 'شكراً', local: 'تسلم', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-13', term: 'آسف', local: 'أعتذر', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-14', term: 'جداً', local: 'مرّة', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-15', term: 'دائماً', local: 'دايم', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-16', term: 'فقط', local: 'بس', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-17', term: 'لكن', local: 'بس', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-18', term: 'ربما', local: 'يمكن', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-19', term: 'كيف حالك؟', local: 'وش لونك؟', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-20', term: 'مع السلامة', local: 'في أمان الله', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-21', term: 'نقود', local: 'فلوس', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-22', term: 'جميل', local: 'زين', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-23', term: 'رائع', local: 'رهيب', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-24', term: 'بسرعة', local: 'قوام', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-25', term: 'غداً', local: 'باكر', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+    { id: 'seed-sa-26', term: 'ماذا', local: 'وش', note: 'بذرة غير مراجعة — تحتاج اعتماد مراجع سعودي' },
+]
+
 const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
   sa: { phrases: [], avoid: [] },
   ae: { phrases: [], avoid: [] },
@@ -341,6 +373,7 @@ const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
 
 export const markets: Market[] = marketSeeds.map(market => ({
   ...market,
+  glossary: market.id === 'sa' ? seedGlossarySa : market.glossary,
   phrases: marketExtras[market.id]?.phrases ?? [],
   avoid: marketExtras[market.id]?.avoid ?? [],
 }))
