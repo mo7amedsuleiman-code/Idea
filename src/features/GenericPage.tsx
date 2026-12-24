@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Plus, Search, Filter, MoreHorizontal, FileText, FolderKanban, Sparkles, ArrowUpRight, SlidersHorizontal } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
@@ -45,6 +46,12 @@ export function GenericPage({title,path}:{title:string;path:string}){
  const store=useBrandData()
  const {plan,usage}=store
  const session=useSession()
+ const navigate=useNavigate()
+ const [deleteOpen,setDeleteOpen]=useState(false)
+ const [deleteWord,setDeleteWord]=useState('')
+ const [deleteBusy,setDeleteBusy]=useState(false)
+ const [deleteError,setDeleteError]=useState('')
+ const [dataNotice,setDataNotice]=useState('')
  const workspaceId=session.workspaces[0]?.id??''
  const [planRequest,setPlanRequest]=useState<PlanRequestRow|null>(null)
  const [requestBusy,setRequestBusy]=useState(false)
@@ -69,6 +76,55 @@ export function GenericPage({title,path}:{title:string;path:string}){
      setPhoneNote(api?(api.status===404?'حفظ الرقم محتاج نسخة الـworker الجديدة.':api.message):messageFor('unknown'))
    }finally{setPhoneBusy(false)}
  }
+
+ // تصدير نسخة من بياناتك: المستند اللي في المتصفح هو نفس اللي على السيرفر.
+ const exportData=()=>{
+   try{
+     const raw=localStorage.getItem('siyaq.workspace')
+     const payload={exportedAt:new Date().toISOString(),account:session.user,workspace:raw?JSON.parse(raw):null}
+     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})
+     const url=URL.createObjectURL(blob)
+     const link=document.createElement('a')
+     link.href=url
+     link.download='siyaq-export.json'
+     link.click()
+     URL.revokeObjectURL(url)
+     setDataNotice('نزلت نسخة من بياناتك.')
+   }catch{ setDataNotice('مقدرناش نجهّز النسخة. جرّب تاني.') }
+ }
+
+ const deleteAccount=async()=>{
+   if(!session.token){setDeleteError('محتاج تسجيل دخول.');return}
+   setDeleteBusy(true);setDeleteError('')
+   try{
+     await apiCall('/api/account/delete',{confirm:'DELETE'},{token:session.token})
+     try{
+       localStorage.removeItem('siyaq.workspace')
+       localStorage.removeItem('siyaq.workspace.owner')
+       localStorage.removeItem('siyaq.workspace.sync.v1')
+       localStorage.removeItem('siyaq.workspace.pre-account')
+       sessionStorage.removeItem('siyaq.lastRequest')
+     }catch{ /* التخزين مقفول */ }
+     await session.signOut()
+     navigate('/',{replace:true})
+   }catch(err){
+     const api=err instanceof ApiError?err:null
+     setDeleteError(api?(api.status===404?'حذف الحساب محتاج نسخة الـworker الجديدة.':api.message):messageFor('unknown'))
+   }finally{setDeleteBusy(false)}
+ }
+
+ const deleteModal = <>{deleteOpen&&<div className="modal-backdrop" onClick={()=>setDeleteOpen(false)}><div className="modal-card" onClick={e=>e.stopPropagation()}>
+  <div className="modal-head"><h3>حذف الحساب</h3><button className="icon-button" onClick={()=>setDeleteOpen(false)}>×</button></div>
+  <p>الحذف نهائي: بيتشال حسابك، ومساحاتك اللي إنت صاحبها، ومستنداتها ونسخها المحفوظة، وطلبات التنفيذ والاشتراك، وجلساتك وأكواد الاسترجاع.</p>
+  <p className="muted-note">اللي مابيتشالش: عدّاد استخدام أكواد الدعوة، وأي محتوى كان اتبعت لموديل جوجل قبل الحذف، والإيميلات اللي اتبعتت بالفعل.</p>
+  <label className="field"><span>اكتب «حذف» عشان تتأكد</span><input type="text" value={deleteWord} onChange={e=>setDeleteWord(e.target.value)} /></label>
+  {deleteError&&<div className="inline-warn">{deleteError}</div>}
+  <div className="modal-actions">
+    <button className="button button-outline" onClick={()=>setDeleteOpen(false)}>إلغاء</button>
+    <button className="button button-danger" disabled={deleteBusy||deleteWord.trim()!=='حذف'} onClick={()=>void deleteAccount()}>{deleteBusy?'بيحذف…':'احذف الحساب نهائيًا'}</button>
+  </div>
+</div></div>}</>
+
 
  const loadPlanRequest=useCallback(async()=>{
    if(!isBilling||!session.token||!workspaceId) return
@@ -98,8 +154,8 @@ export function GenericPage({title,path}:{title:string;path:string}){
  }
  const building=['projects','campaigns','calendar','approvals','analytics','integrations'].some(k=>path.includes(k))
  if(building) return <div className="generic-page"><section className="panel"><SectionTitle title={title} subtitle="هذه الشاشة قيد البناء."/><div className="tasks-empty" style={{padding:'28px 8px',textAlign:'center'}}><SlidersHorizontal size={18} /><p style={{margin:'8px 0 0'}}>لم تُبنَ هذه الشاشة بعد. لا تُعرض هنا بيانات تجريبية، وستظهر حين تصبح جاهزة.</p></div></section></div>
- if(isSettings) return <div className="generic-page"><section className="panel workspace-settings"><SectionTitle title="إعدادات مساحة العمل" subtitle="تفضيلات تُحفظ مع المساحة وتؤثر على واجهة الإنشاء."/><div className="field"><span>مستواك في التسويق</span><div className="seg-pair" role="group" aria-label="مستواك في التسويق"><button type="button" className={`seg-option ${store.marketingExpert?'':'is-active'}`} onClick={()=>store.setMarketingExpert(false)}>غير متخصص في التسويق</button><button type="button" className={`seg-option ${store.marketingExpert?'is-active':''}`} onClick={()=>store.setMarketingExpert(true)}>متخصص في التسويق</button></div><small className="field-note">لو متخصص، تظهر أسماء الإطارات في شاشة الإنشاء. غير كده بتختفي وتفضل الاختيارات بلغة العميل.</small></div><div className="field" style={{marginTop:16}}><span>رقم التليفون (واتساب)</span><input type="tel" dir="ltr" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="+966501234567"/><small className="field-note">بكود الدولة. بيظهر لفريق المنصة عشان يتواصل معاك على واتساب في أمور الحساب والاشتراك.</small></div><div className="form-actions"><span className="muted-note">{phoneNote}</span><button className="button button-outline button-small" disabled={phoneBusy} onClick={()=>void savePhone()}>حفظ الرقم</button></div></section></div>
- return <div className="generic-page">{isSettings&&<section className="panel workspace-settings"><SectionTitle title="إعدادات مساحة العمل" subtitle="تفضيلات تُحفظ مع المساحة وتؤثر على واجهة الإنشاء."/><div className="field"><span>مستواك في التسويق</span><div className="seg-pair" role="group" aria-label="مستواك في التسويق"><button type="button" className={`seg-option ${store.marketingExpert?'':'is-active'}`} onClick={()=>store.setMarketingExpert(false)}>غير متخصص في التسويق</button><button type="button" className={`seg-option ${store.marketingExpert?'is-active':''}`} onClick={()=>store.setMarketingExpert(true)}>متخصص في التسويق</button></div><small className="field-note">لو متخصص، تظهر أسماء الإطارات في شاشة الإنشاء. غير كده بتختفي وتفضل الاختيارات بلغة العميل.</small></div><div className="field" style={{marginTop:16}}><span>رقم التليفون (واتساب)</span><input type="tel" dir="ltr" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="+966501234567"/><small className="field-note">بكود الدولة. بيظهر لفريق المنصة عشان يتواصل معاك على واتساب في أمور الحساب والاشتراك.</small></div><div className="form-actions"><span className="muted-note">{phoneNote}</span><button className="button button-outline button-small" disabled={phoneBusy} onClick={()=>void savePhone()}>حفظ الرقم</button></div></section>}<div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> مساحة العمل</div><h1>{title}</h1><p>{pageDescription}</p></div>{!isBilling&&<button className="button button-primary" onClick={()=>setShowModal(true)}><Plus size={17}/>{isCreate?'بدء إنشاء محتوى':'إضافة جديد'}</button>}</div>
+ if(isSettings) return <div className="generic-page"><section className="panel workspace-settings"><SectionTitle title="إعدادات مساحة العمل" subtitle="تفضيلات تُحفظ مع المساحة وتؤثر على واجهة الإنشاء."/><div className="field"><span>مستواك في التسويق</span><div className="seg-pair" role="group" aria-label="مستواك في التسويق"><button type="button" className={`seg-option ${store.marketingExpert?'':'is-active'}`} onClick={()=>store.setMarketingExpert(false)}>غير متخصص في التسويق</button><button type="button" className={`seg-option ${store.marketingExpert?'is-active':''}`} onClick={()=>store.setMarketingExpert(true)}>متخصص في التسويق</button></div><small className="field-note">لو متخصص، تظهر أسماء الإطارات في شاشة الإنشاء. غير كده بتختفي وتفضل الاختيارات بلغة العميل.</small></div><div className="field" style={{marginTop:16}}><span>رقم التليفون (واتساب)</span><input type="tel" dir="ltr" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="+966501234567"/><small className="field-note">بكود الدولة. بيظهر لفريق المنصة عشان يتواصل معاك على واتساب في أمور الحساب والاشتراك.</small></div><div className="form-actions"><span className="muted-note">{phoneNote}</span><button className="button button-outline button-small" disabled={phoneBusy} onClick={()=>void savePhone()}>حفظ الرقم</button></div><div className="danger-zone"><h3>بياناتك</h3><p className="muted-note">تقدر تنزّل نسخة من كل بياناتك، أو تحذف حسابك نهائيًا.</p><div className="form-actions"><button className="button button-outline button-small" onClick={()=>exportData()}>نزّل نسخة من بياناتك</button><button className="button button-danger button-small" onClick={()=>{setDeleteOpen(true);setDeleteWord('');setDeleteError('')}}>احذف الحساب</button></div>{dataNotice&&<p className="muted-note">{dataNotice}</p>}</div></section>{deleteModal}</div>
+ return <div className="generic-page">{isSettings&&<section className="panel workspace-settings"><SectionTitle title="إعدادات مساحة العمل" subtitle="تفضيلات تُحفظ مع المساحة وتؤثر على واجهة الإنشاء."/><div className="field"><span>مستواك في التسويق</span><div className="seg-pair" role="group" aria-label="مستواك في التسويق"><button type="button" className={`seg-option ${store.marketingExpert?'':'is-active'}`} onClick={()=>store.setMarketingExpert(false)}>غير متخصص في التسويق</button><button type="button" className={`seg-option ${store.marketingExpert?'is-active':''}`} onClick={()=>store.setMarketingExpert(true)}>متخصص في التسويق</button></div><small className="field-note">لو متخصص، تظهر أسماء الإطارات في شاشة الإنشاء. غير كده بتختفي وتفضل الاختيارات بلغة العميل.</small></div><div className="field" style={{marginTop:16}}><span>رقم التليفون (واتساب)</span><input type="tel" dir="ltr" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="+966501234567"/><small className="field-note">بكود الدولة. بيظهر لفريق المنصة عشان يتواصل معاك على واتساب في أمور الحساب والاشتراك.</small></div><div className="form-actions"><span className="muted-note">{phoneNote}</span><button className="button button-outline button-small" disabled={phoneBusy} onClick={()=>void savePhone()}>حفظ الرقم</button></div><div className="danger-zone"><h3>بياناتك</h3><p className="muted-note">تقدر تنزّل نسخة من كل بياناتك، أو تحذف حسابك نهائيًا.</p><div className="form-actions"><button className="button button-outline button-small" onClick={()=>exportData()}>نزّل نسخة من بياناتك</button><button className="button button-danger button-small" onClick={()=>{setDeleteOpen(true);setDeleteWord('');setDeleteError('')}}>احذف الحساب</button></div>{dataNotice&&<p className="muted-note">{dataNotice}</p>}</div></section>}<div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> مساحة العمل</div><h1>{title}</h1><p>{pageDescription}</p></div>{!isBilling&&<button className="button button-primary" onClick={()=>setShowModal(true)}><Plus size={17}/>{isCreate?'بدء إنشاء محتوى':'إضافة جديد'}</button>}</div>
   {isCreate?<div className="content-studio-layout"><section className="panel brief-panel"><SectionTitle title="ابدأ بطلب جديد" subtitle="أدخل المعلومات الأساسية وسيتولى النظام تجهيز مسار العمل المناسب."/><div className="form-grid"><label className="field"><span>العلامة التجارية</span><select><option>العلامة الرئيسية</option><option>علامة التقنية</option></select></label><label className="field"><span>نوع المحتوى</span><select><option>منشور على وسائل التواصل</option><option>مقال</option><option>إعلان</option><option>بريد إلكتروني</option></select></label><label className="field"><span>الهدف</span><select><option>زيادة الوعي</option><option>التفاعل</option><option>زيادة المبيعات</option><option>التثقيف</option></select></label><label className="field"><span>القناة</span><select><option>Instagram</option><option>LinkedIn</option><option>Facebook</option><option>Website</option></select></label><label className="field full-field"><span>وصف المطلوب</span><textarea rows={5} placeholder="اكتب الفكرة أو الرسالة التي تريد تحويلها إلى محتوى..."/></label><label className="field"><span>لغة المحتوى</span><select><option>العربية</option><option>الإنجليزية</option></select></label><label className="field"><span>اللهجة</span><select><option>العربية الفصحى</option><option>المصرية</option><option>السعودية</option><option>الخليجية</option></select></label></div><div className="form-actions"><span className="muted-note">سيختار النظام نمط الكتابة والمنهج المناسب تلقائيًا.</span><button className="button button-primary" onClick={()=>setNotice('تم حفظ الطلب التجريبي. يمكنك متابعة حالة التوليد عند ربط محرك الذكاء الاصطناعي.')}>تجهيز الطلب <ArrowUpRight size={16}/></button></div>{notice&&<div className="inline-success">{notice}</div>}</section><aside className="panel side-info"><div className="side-info-icon"><Sparkles size={22}/></div><h3>كتابة متوافقة مع علامتك</h3><p>سيستخدم النظام معلومات العلامة ونمط الكتابة المناسب والسياق الذي توفره لإعداد المحتوى.</p><div className="info-divider"/><div className="info-point"><strong>١</strong><span>حدد المطلوب والهدف.</span></div><div className="info-point"><strong>٢</strong><span>أضف المراجع والسياق.</span></div><div className="info-point"><strong>٣</strong><span>راجع الناتج واعتمده.</span></div></aside></div>:<>
    {!isBilling&&<div className="quick-stats"><div className="mini-stat"><span>إجمالي العناصر</span><strong>{isBrand?'3':'24'}</strong></div><div className="mini-stat"><span>نشطة</span><strong>{isBrand?'2':'16'}</strong></div><div className="mini-stat"><span>تحتاج إجراء</span><strong>{isBrand?'1':'4'}</strong></div></div>}
    {isBrand&&<div className="panel dna-overview"><div className="dna-heading"><div><Badge tone="success">الإصدار النشط V1.4</Badge><h3>العلامة الرئيسية</h3><p>ملف الهوية والاستراتيجية ونبرة التواصل.</p></div><div className="dna-progress"><strong>86%</strong><span>اكتمال البيانات</span></div></div><div className="dna-sections"><div><span>الهوية والتموضع</span><Badge tone="success">مكتمل</Badge></div><div><span>الجمهور المستهدف</span><Badge tone="success">مكتمل</Badge></div><div><span>نبرة التواصل</span><Badge tone="warning">يحتاج مراجعة</Badge></div><div><span>الرسائل والادعاءات</span><Badge tone="info">قيد المراجعة</Badge></div></div></div>}
@@ -133,5 +189,6 @@ export function GenericPage({title,path}:{title:string;path:string}){
     </div>
   </div></div>})()}
   {showModal&&<div className="modal-backdrop" onClick={()=>setShowModal(false)}><div className="modal-card" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{isCreate?'إنشاء طلب محتوى':'إضافة عنصر جديد'}</h3><button className="icon-button" onClick={()=>setShowModal(false)}>×</button></div><p>هذه نافذة تجريبية. سيتم توصيل الإجراء بالبيانات الفعلية عند استكمال خدمات التطبيق.</p><button className="button button-primary" onClick={()=>setShowModal(false)}>حسنًا</button></div></div>}
+  {deleteModal}
  </div>
 }

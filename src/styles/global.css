@@ -192,3 +192,28 @@ a.task-row:hover{background:var(--surface-2)}
 /* رسالة «لسه مش جاهز» جوه التطبيق، بنفس شكل باقي الرسائل. */
 .header-soon{position:fixed;top:76px;inset-inline-start:50%;transform:translateX(50%);z-index:70;background:#2a2320;color:#fff;font-size:12px;padding:10px 16px;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.18);pointer-events:none}
 @media(max-width:800px){.header-soon{top:70px;max-width:88vw;text-align:center}}
+
+/* المستندات القانونية: صفحة قراءة واقفة لوحدها، من غير أي بيانات حساب */
+.legal-shell{min-height:100vh;background:var(--bg);color:var(--text)}
+.legal-bar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:var(--surface)}
+.legal-brand{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit}
+.legal-brand strong{font-size:18px}
+.legal-brand small{font-size:11px;color:var(--muted)}
+.legal-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none}
+.legal-page{max-width:760px;margin:0 auto;padding:36px 24px 64px;line-height:2;font-size:15px}
+.legal-page h1{font-size:26px;margin:0 0 8px}
+.legal-page h2{font-size:17px;margin:26px 0 8px}
+.legal-page p{margin:0 0 10px;color:var(--text)}
+.legal-summary{color:var(--muted)}
+.legal-updated{font-size:12px;color:var(--muted);margin-bottom:18px}
+.legal-draft{background:#fff6e5;border:1px solid #f0d9a8;color:#7a5b12;border-radius:10px;padding:10px 12px;font-size:13px}
+.legal-contact{display:flex;align-items:center;gap:8px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.legal-contact a{color:inherit}
+.legal-other{display:flex;gap:16px;margin-top:18px;font-size:13px}
+.legal-other a{color:var(--muted)}
+
+/* منطقة الخطر في الإعدادات */
+.danger-zone{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.danger-zone h3{margin:0 0 6px;font-size:15px}
+.button-danger{background:#b3261e;color:#fff;border:1px solid #b3261e}
+.button-danger:disabled{opacity:.55}

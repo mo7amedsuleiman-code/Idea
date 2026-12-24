@@ -6,6 +6,8 @@ import { Home } from '../features/Home'
 import { Vision } from '../features/Vision'
 import { TeamPage } from '../features/TeamPage'
 import { Tasks } from '../features/Tasks'
+import { LegalPage } from '../features/legal/LegalPage'
+import { legalDocuments } from '../features/legal/documents'
 import { Dashboard } from '../features/Dashboard'
 import { GenericPage } from '../features/GenericPage'
 import { AuthPage } from '../features/auth/AuthPage'
@@ -38,6 +40,9 @@ export default function App(){
   // /auth is its own full page: no sidebar, no header, no breadcrumb. It is
   // public, and it is where RequireSession sends anyone without a session.
   if(location.pathname==='/auth') return <Routes><Route path="/auth" element={<AuthPage/>}/><Route path="*" element={<Navigate to="/auth" replace/>}/></Routes>
+  // المستندات القانونية صفحات عامة: بتتقري من غير حساب، وبتحمل noindex لحد النشر.
+  const legalPath=legalDocuments.find(doc=>doc.path===location.pathname)?.path
+  if(legalPath) return <Routes><Route path={legalPath} element={<LegalPage path={legalPath}/>}/><Route path="*" element={<Navigate to={legalPath} replace/>}/></Routes>
   const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/vision'||location.pathname==='/team'
   if(isPublicRoute) return <Routes><Route path="/" element={<Home/>}/><Route path="/vision" element={<Vision/>}/><Route path="/team" element={<TeamPage/>}/><Route path="/welcome" element={<Navigate to="/" replace/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
   // /admin is its own place: no workspace sidebar, no brand switcher, no header.
