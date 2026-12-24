@@ -22,6 +22,7 @@ import {
   type DiscoveryDoc,
   type DiscoveryQuestion,
   type DnaField,
+  type DnaTabId,
   type DnaVersion,
   type ExtractedField,
   type GlossaryTerm,
@@ -110,6 +111,7 @@ interface BrandStore {
   addDoc: (name: string) => void
   toggleExtract: (id: string) => void
   acceptAllExtracts: () => void
+  approveDiscovery: (reason: string) => DnaVersion | null
   notify: (message: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
   regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean }>
@@ -331,7 +333,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => {
       setDocs(current => current.map(d => (d.id === id ? { ...d, status: 'extracted', fields: 4 } : d)))
       setExtracts(current => [
-        { id: `x-${Date.now()}`, label: 'حقيقة مستخرجة', value: 'المحمصة تعمل مع مزارع واحد لكل موسم.', confidence: 71, source: name, accepted: false },
+        { id: `x-${Date.now()}`, label: 'حقل مستخرج', value: 'راجع الحقل ده واكتب قيمته من المستند قبل الاعتماد.', confidence: 71, source: name, accepted: false },
         ...current,
       ])
       notify(`اكتمل استخراج ${name}. راجع الحقول قبل الاعتماد.`)
@@ -344,6 +346,63 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const acceptAllExtracts = () => {
     setExtracts(current => current.map(x => ({ ...x, accepted: true })))
     notify('قُبلت كل الحقول المستخرجة. يمكنك اعتمادها في الخطوة الأخيرة.')
+  }
+
+  // Accepting an extract is only a promise until it lands in the DNA: this
+  // writes the accepted ones into the file and opens a new version, so the
+  // approval in the discovery studio is a real change and not a toast.
+  const approveDiscovery = (reason: string) => {
+    const accepted = extracts.filter(extract => extract.accepted && extract.value.trim())
+    if (!accepted.length) {
+      notify('مفيش حقول مقبولة تتضاف للـDNA. اقبل حقلًا واحدًا على الأقل الأول.')
+      return null
+    }
+    const tabOf = (label: string): DnaTabId => {
+      if (/شريحة|جمهور/.test(label)) return 'audience'
+      if (/نبرة|شخصية|صوت|لغة/.test(label)) return 'voice'
+      if (/حقيقة|مصدر|قيد|ادعاء/.test(label)) return 'facts'
+      if (/تموضع|وعد|قيمة|فرق|ميزة/.test(label)) return 'positioning'
+      return 'identity'
+    }
+    const merged = fields.map(field => ({ ...field }))
+    accepted.forEach(extract => {
+      const same = merged.find(field => field.label.trim() === extract.label.trim())
+      if (same) {
+        same.value = extract.value
+        same.status = 'approved'
+        if (extract.source) same.source = extract.source
+      } else {
+        merged.push({
+          id: `f-x-${extract.id}`,
+          tab: tabOf(extract.label),
+          label: extract.label,
+          value: extract.value,
+          status: 'approved',
+          source: extract.source || 'استوديو الاكتشاف',
+        })
+      }
+    })
+    const changed = merged.filter(field => field.value !== (baseline[field.id] ?? ''))
+    const version: DnaVersion = {
+      id: `v-${Date.now()}`,
+      label: nextLabel(versions),
+      createdAt: nowStamp(),
+      author: 'أنت',
+      reason: reason || 'اعتماد من استوديو الاكتشاف',
+      status: 'active',
+      contentCount: 0,
+      changes: changed.map(field => ({ field: field.label, before: baseline[field.id] || '—', after: field.value })),
+    }
+    setFields(merged)
+    setBaseline(valuesOf(merged))
+    setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: version.label, versionId: version.id },
+      ...current,
+    ])
+    setExtracts(current => current.map(extract => ({ ...extract, accepted: true })))
+    notify(`تم اعتماد ${version.label} ونشره، وفيه ${accepted.length} حقلًا من الاكتشاف.`)
+    return version
   }
 
   const completion = Math.round((fields.filter(f => f.value.trim().length > 0).length / fields.length) * 100)
@@ -569,7 +628,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, saveDraft, approve, revertTo, saveProfile, approveProfile, addTerms,
+    setField, saveDraft, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, approvePiece, returnPiece, pieceById,
     sync: sync.info,

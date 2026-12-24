@@ -160,9 +160,9 @@ export function DiscoveryStudio() {
 
     {confirming && <Modal title="اعتماد الـDNA من الاستوديو" onClose={() => setConfirming(false)} footer={<>
       <button className="button button-outline" onClick={() => setConfirming(false)}>إلغاء</button>
-      <button className="button button-primary" onClick={() => { store.approve('اعتماد من استوديو الاكتشاف'); setConfirming(false); navigate('/brand-intelligence') }}>اعتماد ونشر</button>
+      <button className="button button-primary" onClick={() => { const version = store.approveDiscovery('اعتماد من استوديو الاكتشاف'); setConfirming(false); if (version) navigate('/dna-versions') }}>اعتماد ونشر</button>
     </>}>
-      <p>هيتعمل إصدار جديد من الـDNA بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion.label} هيفضل متاحًا في السجل.</p>
+      <p>هيتعمل إصدار جديد من الـDNA بـ{arabicDigits(accepted)} حقلًا مقبولًا من {arabicDigits(store.docs.length)} مستندًا. الإصدار الحالي {store.activeVersion?.label ?? '—'} هيفضل متاحًا في السجل.</p>
     </Modal>}
   </div>
 }
