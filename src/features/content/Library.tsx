@@ -36,8 +36,8 @@ export function Library() {
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><FileText size={14} /> مكتبة المحتوى</div>
-        <h1>كل نص وُلِّد من بيانات العلامة</h1>
-        <p>{counts.all ? `${counts.all} منشور · ${counts.approved} معتمد · ${counts.review} بانتظار المراجعة` : 'لا يوجد محتوى بعد.'}</p>
+        <h1>مكتبة المحتوى</h1>
+        <p>{counts.all ? `${counts.all} منشور · ${counts.approved} معتمد · ${counts.review} بانتظار المراجعة` : 'جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.'}</p>
       </div>
       <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
     </div>
