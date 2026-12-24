@@ -158,7 +158,13 @@ export function Studio() {
     return () => cancelAnimationFrame(frame)
   }, [edit?.body, piece?.id])
 
-  const set = (patch: Partial<typeof form>) => setForm(current => ({ ...current, ...patch }))
+  const set = (patch: Partial<typeof form>) => {
+    setForm(current => ({ ...current, ...patch }))
+    // The mark is about the value the check saw. Once the person changes the
+    // field, the mark goes; the next press checks again.
+    setMissing([])
+    setError('')
+  }
 
   // Every field the store needs before it can build a piece. The list lives
   // here so an empty field is pointed at, never a button that looks dead.
@@ -171,13 +177,21 @@ export function Studio() {
     { key: 'audience', label: 'الشريحة' },
     { key: 'brief', label: 'وصف المطلوب' },
   ]
+  // The check reads the same lists the selects render, not the raw ids. A value
+  // left over from a list that has since changed is not a choice: the select
+  // shows «اختر…» for it, and this says it is empty — the screen and the check
+  // can never disagree about whether a field is filled.
+  const chosenObjective = goalsForType.find(o => o.id === form.objectiveId)
+  const chosenChannel = CHANNELS.find(c => c.id === form.channelId)
+  const chosenMarket = store.markets.find(m => m.id === form.marketId)
+  const chosenProfile = store.profiles.find(p => p.id === form.profileId)
   const gapsNow = () => {
     const empty: Record<string, boolean> = {
-      type: !form.typeId,
-      objective: !form.objectiveId,
-      channel: !form.channelId,
-      market: !form.marketId,
-      profile: !form.profileId,
+      type: !type,
+      objective: !chosenObjective,
+      channel: !chosenChannel,
+      market: !chosenMarket,
+      profile: !chosenProfile,
       audience: !form.audienceName.trim(),
       brief: !form.brief.trim(),
     }
@@ -294,11 +308,13 @@ export function Studio() {
           </div>}
           <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
+              {!chosenChannel && <option value="">اختر…</option>}
               {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
           <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
             <select value={form.marketId} onChange={e => set({ marketId: e.target.value })}>
+              {!chosenMarket && <option value="">اختر…</option>}
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
           </label>
@@ -308,6 +324,7 @@ export function Studio() {
           </label>
           <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة <i className="req">*</i></span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
+              {!chosenProfile && <option value="">اختر…</option>}
               {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
           </label>
@@ -330,6 +347,7 @@ export function Studio() {
             <Sparkles size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
           </button>
         </div>
+        {busy && <p className="muted-note" role="status">المحرك بيكتب الآن… ممكن ياخد لحد دقيقتين. الزرار مقفول لحد ما يرد.</p>}
         {error && <div className="inline-warn">{error}</div>}
         {!piece && warnings.length > 0 && <ul className="warn-list">
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
@@ -340,17 +358,22 @@ export function Studio() {
       </section>
 
       <section className="panel piece-panel">
-        {!piece && failure ? <div className="quota-block engine-fail" role="alert">
+        {/* A failed run says so whether or not a piece is open: on the piece
+            page the button is «إعادة التوليد», and a failure that only renders
+            when no piece exists made that button look dead. */}
+        {failure && <div className="quota-block engine-fail" role="alert">
           <TriangleAlert size={22} />
           <strong>المحرك ما رجّعش نص</strong>
           <span>{failure} — جرّب تاني بعد شوية.</span>
-          <small>ما اتولدش نص، ومفيش قطعة اتحفظت. ما فيش نص بديل بيتعرض مكان المنشور.</small>
-        </div> : !piece && quotaHour ? <div className="quota-block" role="alert">
+          <small>ما اتولدش نص، والقطعة اللي كانت مفتوحة زي ما هي. ما فيش نص بديل بيتعرض مكانها.</small>
+        </div>}
+        {quotaHour && <div className="quota-block" role="alert">
           <Clock size={22} />
           <strong>حصة المحرك خلصت لهذا اليوم</strong>
           <span>تعود الساعة {quotaHour} بتوقيتك.</span>
           <small>ما اتولدش نص، ومفيش قطعة اتحفظت. جرّب تاني بعد الميعاد ده.</small>
-        </div> : !piece ? <div className="empty-piece">
+        </div>}
+        {!piece ? <div className="empty-piece">
           <FileText size={22} />
           <strong>{pieceId ? 'القطعة غير موجودة' : 'لا منشور بعد'}</strong>
           <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». سترى القطعة تمر على أرفف المخزن، ثم تخرج جاهزة.'}</span>
