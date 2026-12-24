@@ -89,11 +89,55 @@ export const DEFAULT_STYLE: ProfileStyle = {
   depth: 'tight',
 }
 
+// Who the profile speaks to. The language comes first, the dialect sits under
+// it, and how formal the Arabic is is its own setting rather than a property of
+// the dialect. The tone is the mood of the speech, not the place it comes from.
+export type ProfileLanguage = 'ar' | 'en'
+export type SpeechFormality = 'fusha' | 'medium' | 'local'
+
+export const PROFILE_LANGUAGES: { id: ProfileLanguage; label: string }[] = [
+  { id: 'ar', label: 'عربي' },
+  { id: 'en', label: 'إنجليزي' },
+]
+
+// Egypt first: the workspace's own market leads the list.
+export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: string }[]> = {
+  ar: [
+    { id: 'eg', label: 'مصري' },
+    { id: 'sa', label: 'سعودي' },
+    { id: 'ae', label: 'إماراتي' },
+    { id: 'jo', label: 'أردني' },
+    { id: 'other', label: 'سوق آخر' },
+  ],
+  en: [
+    { id: 'us', label: 'أمريكان' },
+    { id: 'uk', label: 'بريتش' },
+  ],
+}
+
+export const SPEECH_FORMALITY: { id: SpeechFormality; label: string }[] = [
+  { id: 'fusha', label: 'فصحى' },
+  { id: 'medium', label: 'متوسطة' },
+  { id: 'local', label: 'محلية' },
+]
+
+export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
+  (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).find(d => d.id === dialectId)?.label ?? dialectId
+
 export interface WritingProfile {
   id: string
   name: string
   marketId: string
+  /** Arabic or English; it decides which dialects are offered under it. */
+  language: ProfileLanguage
+  /** One id from PROFILE_DIALECTS for this language. */
   dialect: string
+  /** How formal the Arabic is: its own axis, not a property of the dialect. */
+  formality: SpeechFormality
+  /** The mood of the speech, written freely: independent of the dialect. */
+  tone: string
+  /** The audience segment this profile writes for. */
+  audienceId: string
   status: Status
   updatedAt: string
   owner: string
@@ -272,7 +316,11 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
     id: 'p-msa',
     name: 'صوت أثر — فصحى مبسطة',
     marketId: 'all',
-    dialect: 'العربية الفصحى',
+    language: 'ar',
+    dialect: 'sa',
+    formality: 'fusha',
+    tone: 'رصين وواضح',
+    audienceId: 'seg-1',
     status: 'approved',
     updatedAt: '١٨ ديسمبر ٢٠٢٦',
     owner: 'سارة العتيبي',
@@ -287,7 +335,11 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
     id: 'p-gulf',
     name: 'أثر الخليج — لهجة خليجية',
     marketId: 'sa',
-    dialect: 'الخليجية',
+    language: 'ar',
+    dialect: 'sa',
+    formality: 'medium',
+    tone: 'ودّي وواثق',
+    audienceId: 'seg-1',
     status: 'approved',
     updatedAt: '١٥ ديسمبر ٢٠٢٦',
     owner: 'نورة القحطاني',
@@ -301,7 +353,11 @@ const writingProfileSeeds: Omit<WritingProfile, 'style'>[] = [
     id: 'p-eg',
     name: 'أثر مصر — لهجة مصرية',
     marketId: 'eg',
-    dialect: 'المصرية',
+    language: 'ar',
+    dialect: 'eg',
+    formality: 'local',
+    tone: 'خفيف وقريب',
+    audienceId: 'seg-1',
     status: 'draft',
     updatedAt: '١٩ ديسمبر ٢٠٢٦',
     owner: 'أحمد فتحي',

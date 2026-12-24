@@ -2,9 +2,28 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Check, Eye, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, type WritingProfile, DEFAULT_STYLE, type ProfileStyle } from '../../data/brand'
+import { arabicDigits, audienceSegments, dialectLabel, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
+
+// A profile saved before the speech band existed has no language, formality,
+// tone or segment, and its dialect is a label rather than an id. It is filled in
+// here so an older workspace opens on the new screen with working selects.
+const LEGACY_DIALECTS: Record<string, string> = {
+  'المصرية': 'eg', 'الخليجية': 'sa', 'الشامية': 'jo', 'المغاربية': 'other', 'العربية الفصحى': 'sa',
+}
+const speechOf = (profile: WritingProfile): WritingProfile => {
+  const language: ProfileLanguage = profile.language === 'en' ? 'en' : 'ar'
+  const known = PROFILE_DIALECTS[language].some(d => d.id === profile.dialect)
+  return {
+    ...profile,
+    language,
+    dialect: known ? profile.dialect : (LEGACY_DIALECTS[profile.dialect] ?? PROFILE_DIALECTS[language][0].id),
+    formality: profile.formality ?? 'medium',
+    tone: profile.tone ?? '',
+    audienceId: profile.audienceId ?? '',
+  }
+}
 
 const defaultSample = 'جرّب النمط على نص: اكتب سطرًا هنا وشوف الكلمات الممنوعة بتتعلّم عليه.'
 
@@ -21,10 +40,10 @@ export function WritingProfiles() {
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
 
   useEffect(() => {
-    setDraft(selected ? { ...selected, examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] } : null)
+    setDraft(selected ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] } : null)
   }, [selectedId, store.profiles.length])
 
-  const visible = store.profiles.filter(p => p.name.includes(query) || p.dialect.includes(query))
+  const visible = store.profiles.map(speechOf).filter(p => p.name.includes(query) || dialectLabel(p.language, p.dialect).includes(query))
   const violations = useMemo(() => {
     if (!draft) return []
     return draft.banned.filter(word => word && sample.includes(word))
@@ -57,7 +76,7 @@ export function WritingProfiles() {
         {visible.map(p => <button key={p.id} className={`bi-profile-item ${p.id === selected?.id ? 'active' : ''}`} onClick={() => setSelectedId(p.id)}>
           <span className="bi-profile-copy">
             <strong>{p.name}</strong>
-            <small>{p.dialect} · {p.marketId === 'all' ? 'كل الأسواق' : store.markets.find(m => m.id === p.marketId)?.name} · {p.updatedAt}</small>
+            <small>{PROFILE_LANGUAGES.find(l => l.id === p.language)?.label} · {dialectLabel(p.language, p.dialect)} · {p.marketId === 'all' ? 'كل الأسواق' : store.markets.find(m => m.id === p.marketId)?.name} · {p.updatedAt}</small>
           </span>
           <StatusBadge status={p.status} />
         </button>)}
@@ -76,67 +95,42 @@ export function WritingProfiles() {
           </div>
         </div>
 
-        <div className="form-grid bi-editor-grid">
-          <label className="field"><span>اللهجة</span>
-            <select value={draft.dialect} onChange={e => setDraft({ ...draft, dialect: e.target.value })}>
-              {['العربية الفصحى', 'الخليجية', 'المصرية', 'الشامية'].map(d => <option key={d}>{d}</option>)}
-            </select>
-          </label>
-          <label className="field"><span>مرتبط بالسوق</span>
-            <select value={draft.marketId} onChange={e => setDraft({ ...draft, marketId: e.target.value })}>
-              <option value="all">كل الأسواق</option>
-              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </label>
-        </div>
-
         <div className="bi-block">
-          <div className="bi-subhead"><h3>طريقة الكتابة</h3><span>هذه هي الخيارات التي تبني النص فعليًا</span></div>
+          <div className="bi-subhead"><h3>باند المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها درجة الفصحى والنبرة والشريحة</span></div>
           <div className="form-grid bi-editor-grid">
-            <label className="field"><span>الافتتاح</span>
-              <select value={draft.style.opener} onChange={e => setDraft({ ...draft, style: { ...draft.style, opener: e.target.value as ProfileStyle['opener'] } })}>
-                <option value="statement">بالتموضع</option>
-                <option value="question">بسؤال</option>
-                <option value="scene">بمشهد من حياة القارئ</option>
+            <label className="field"><span>اللغة</span>
+              <select value={draft.language} onChange={e => {
+                const language = e.target.value as ProfileLanguage
+                setDraft({ ...draft, language, dialect: PROFILE_DIALECTS[language][0].id })
+              }}>
+                {PROFILE_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
             </label>
-            <label className="field"><span>طول الفقرة</span>
-              <select value={draft.style.sentence} onChange={e => setDraft({ ...draft, style: { ...draft.style, sentence: e.target.value as ProfileStyle['sentence'] } })}>
-                <option value="short">فكرة واحدة لكل فقرة</option>
-                <option value="medium">فكرتان في الفقرة</option>
-                <option value="long">ثلاث جمل في الفقرة</option>
+            <label className="field"><span>اللهجة</span>
+              <select value={draft.dialect} onChange={e => setDraft({ ...draft, dialect: e.target.value })}>
+                {PROFILE_DIALECTS[draft.language].map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
               </select>
             </label>
             <label className="field"><span>درجة الفصحى</span>
-              <select value={draft.style.formality} onChange={e => setDraft({ ...draft, style: { ...draft.style, formality: e.target.value as ProfileStyle['formality'] } })}>
-                <option value="literary">فصحى مصقولة</option>
-                <option value="plain">فصحى مباشرة</option>
+              <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
+                {SPEECH_FORMALITY.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select>
+              <small className="field-note">اللهجة بلد الكلام، والفصحى درجة صياغته.</small>
+            </label>
+            <label className="field"><span>النبرة</span>
+              <input value={draft.tone} onChange={e => setDraft({ ...draft, tone: e.target.value })} placeholder="مثال: ودّي وواثق" />
+              <small className="field-note">النبرة مزاج الكلام مش بلده: بتفضل مستقلة عن اللهجة.</small>
+            </label>
+            <label className="field"><span>الشريحة</span>
+              <select value={draft.audienceId} onChange={e => setDraft({ ...draft, audienceId: e.target.value })}>
+                <option value="">بدون شريحة محددة</option>
+                {audienceSegments.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </label>
-            <label className="field"><span>المخاطبة</span>
-              <select value={draft.style.address} onChange={e => setDraft({ ...draft, style: { ...draft.style, address: e.target.value as ProfileStyle['address'] } })}>
-                <option value="singular">المفرد</option>
-                <option value="plural">الجمع</option>
-              </select>
-            </label>
-            <label className="field"><span>الختام</span>
-              <select value={draft.style.closer} onChange={e => setDraft({ ...draft, style: { ...draft.style, closer: e.target.value as ProfileStyle['closer'] } })}>
-                <option value="question">بسؤال</option>
-                <option value="invitation">بدعوة للطلب</option>
-                <option value="statement">بعبارة تقريرية</option>
-              </select>
-            </label>
-            <label className="field"><span>ترتيب الأقسام</span>
-              <select value={draft.style.order} onChange={e => setDraft({ ...draft, style: { ...draft.style, order: e.target.value as ProfileStyle['order'] } })}>
-                <option value="audience-first">الجمهور أولًا</option>
-                <option value="claim-first">الادعاء قبل الدليل</option>
-                <option value="proof-first">الدليل قبل الادعاء</option>
-              </select>
-            </label>
-            <label className="field"><span>عدد الأدلة</span>
-              <select value={draft.style.depth} onChange={e => setDraft({ ...draft, style: { ...draft.style, depth: e.target.value as ProfileStyle['depth'] } })}>
-                <option value="tight">دليل واحد</option>
-                <option value="full">دليلان</option>
+            <label className="field"><span>مرتبط بالسوق</span>
+              <select value={draft.marketId} onChange={e => setDraft({ ...draft, marketId: e.target.value })}>
+                <option value="all">كل الأسواق</option>
+                {store.markets.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </label>
           </div>
@@ -163,7 +157,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>مفردات ممنوعة</h3><span>تتعلّم عليها المعاينة فورًا</span></div>
+          <div className="bi-subhead"><h3>ممنوعات العلامة</h3><span>كلمات ما تتقالش في نص العلامة، والمعاينة بتعلّمها فورًا</span></div>
           <div className="bi-chips">
             {draft.banned.map(word => <span className="bi-chip" key={word}>{word}<button aria-label={`حذف ${word}`} onClick={() => setDraft({ ...draft, banned: draft.banned.filter(w => w !== word) })}><X size={12} /></button></span>)}
             <input className="bi-chip-input" placeholder="أضف كلمة واضغط Enter" onKeyDown={e => { if (e.key === 'Enter') { const value = (e.target as HTMLInputElement).value.trim(); if (value && !draft.banned.includes(value)) setDraft({ ...draft, banned: [...draft.banned, value] }); (e.target as HTMLInputElement).value = '' } }} />
@@ -191,7 +185,7 @@ export function WritingProfiles() {
       <button className="button button-outline" onClick={() => setCreating(false)}>إلغاء</button>
       <button className="button button-primary" disabled={!newName.trim()} onClick={() => {
         const id = `p-${Date.now()}`
-        store.saveProfile({ id, name: newName, marketId: 'all', dialect: 'العربية الفصحى', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
+        store.saveProfile({ id, name: newName, marketId: 'all', language: 'ar', dialect: PROFILE_DIALECTS.ar[0].id, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
         setSelectedId(id); setCreating(false); setNewName('')
       }}>إنشاء</button>
     </>}>
