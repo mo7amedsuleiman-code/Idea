@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Download, Globe2, Languages, Plus, Save, Trash2, Upload } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, dialectName, marketOf, PROFILE_DIALECTS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
+import { arabicDigits, dialectName, marketWithDialect, PROFILE_DIALECTS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
 import { glossaryTemplateCsv, readGlossaryFile, type GlossaryRow } from './glossary-import'
@@ -27,7 +27,7 @@ export function Markets() {
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const rawMarket = store.markets.find(m => m.id === selectedId) ?? store.markets[0]
-  const market = rawMarket ? marketOf(rawMarket) : undefined
+  const market = rawMarket ? marketWithDialect(rawMarket) : undefined
 
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
@@ -50,7 +50,7 @@ export function Markets() {
     {head}
     <Toast message={store.notice} />
     <div className="bi-market-grid">
-      {store.markets.map(raw => marketOf(raw)).sort((a, b) => MARKET_ORDER.indexOf(a.id) - MARKET_ORDER.indexOf(b.id)).map(m => <button key={m.id} className={`panel bi-market-card ${m.id === market?.id ? 'active' : ''}`} onClick={() => setSelectedId(m.id)}>
+      {store.markets.map(raw => marketWithDialect(raw)).sort((a, b) => MARKET_ORDER.indexOf(a.id) - MARKET_ORDER.indexOf(b.id)).map(m => <button key={m.id} className={`panel bi-market-card ${m.id === market?.id ? 'active' : ''}`} onClick={() => setSelectedId(m.id)}>
         <div className="bi-market-top">
           <span className="bi-market-flag"><Globe2 size={17} /></span>
           <div><strong>{m.name}</strong><small>{m.code} · {PROFILE_LANGUAGES.find(l => l.id === m.language)?.label}</small></div>

@@ -420,6 +420,10 @@ export const marketDialectCode = (market: Market): string => {
   return marketOf(market).dialect
 }
 
+// السوق بعد التطبيع، ولهجته منسوبة لسوقه: العرض في الشاشات بيستخدم دي،
+// فالسوق ما بيعرضش لهجة تناقض اللي بيتبعت للمحرك.
+export const marketWithDialect = (market: Market): Market => ({ ...marketOf(market), dialect: marketDialectCode(market) })
+
 // اسم المراجع اللي البذرة بتطلب اعتماده: من نفس سوق المصطلح، مش سعودي للكل.
 const SEED_REVIEWERS: Record<string, string> = { sa: 'سعودي', eg: 'مصري', ae: 'إماراتي', jo: 'أردني' }
 export const seedReviewer = (market: Market): string => SEED_REVIEWERS[marketDialectCode(market)] ?? 'من نفس السوق'

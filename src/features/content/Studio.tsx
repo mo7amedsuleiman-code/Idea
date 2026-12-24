@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
 import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
-import { arabicDigits, dialectName, profileTitle } from '../../data/brand'
+import { arabicDigits, dialectName, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
@@ -349,11 +349,11 @@ export function Studio() {
           <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
             <select value={form.marketId} onChange={e => { setMarketPicked(true); set({ marketId: e.target.value }) }}>
               {!chosenMarket && <option value="">اختر…</option>}
-              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
+              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(marketDialectCode(m))}</option>)}
             </select>
           </label>
           {chosenMarket && chosenProfile && chosenMarket.dialect !== chosenProfile.dialect && <div className="field full-field">
-            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(chosenMarket.dialect)}، والنمط المختار {profileTitle(chosenProfile)}. اختر نمطًا يطابق السوق، أو غيّر السوق.</p>
+            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(marketDialectCode(chosenMarket))}، والنمط المختار {profileTitle(chosenProfile)}. اختر نمطًا يطابق السوق، أو غيّر السوق.</p>
             <div className="form-actions">
               {store.profiles.filter(p => p.dialect === chosenMarket.dialect).length > 0
                 ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => p.dialect === chosenMarket.dialect); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
