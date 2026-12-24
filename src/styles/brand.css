@@ -121,6 +121,7 @@
 .bi-doc-copy small{font-size:9px;color:var(--subtle)}
 .bi-doc.failed{border-color:#f0c9c9;background:#fdf6f6}
 .bi-doc-copy .bi-doc-error{display:block;margin-top:3px;font-size:9px;line-height:1.7;color:#a53b3b;white-space:normal}
+.bi-doc-copy .bi-doc-tried{display:block;margin-top:2px;font-size:8.5px;color:var(--subtle)}
 .bi-doc-fail{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
 .bi-doc-retry{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 9px;font-size:9px;color:var(--primary);white-space:nowrap}
 .bi-doc-retry:hover{border-color:var(--primary);background:var(--accent-tint)}
@@ -141,6 +142,14 @@
 .bi-extract-head strong{font-size:11px}
 .bi-extract p{font-size:10px;color:var(--muted);line-height:1.8;margin:6px 0 4px}
 .bi-extract small{font-size:9px;color:var(--subtle);display:flex;align-items:center;gap:5px}
+.bi-extract.edited{border-color:#dfe4f2;background:#fafbff}
+.bi-extract-side{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.bi-edit{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:10px;color:var(--muted);white-space:nowrap}
+.bi-edit:hover{border-color:var(--primary);color:var(--primary)}
+.bi-extract-edit textarea{width:100%;border:1px solid var(--primary);border-radius:8px;padding:9px 10px;font-size:10px;line-height:1.9;font-family:inherit;color:var(--text);background:#fff;outline:0;resize:vertical}
+.bi-extract-edit-actions{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.bi-extract-copy small.bi-extract-original,.bi-extract-original{display:block;margin:3px 0 2px;font-size:9px;line-height:1.7;color:var(--subtle)}
+.bi-review-edited{font-style:normal;font-size:9px;font-weight:600;color:#8a6220;background:var(--warning-tint);border-radius:20px;padding:1px 7px;margin-inline-start:5px}
 .bi-accept{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:10px;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .bi-accept.on{background:var(--success-tint);border-color:#cbead9;color:var(--success)}
 .bi-review-list{display:grid;gap:8px;margin-bottom:6px}
@@ -297,6 +306,8 @@
   .bi-tab{padding:9px 9px;font-size:10px;flex:0 0 auto}
   .bi-extract{flex-direction:column}
   .bi-accept{align-self:stretch;justify-content:center}
+  .bi-extract-side{flex-direction:row;align-self:stretch}
+  .bi-extract-side .bi-accept,.bi-extract-side .bi-edit{flex:1;justify-content:center}
   .bi-doc{flex-wrap:wrap}
   .bi-head-actions .button{flex:1}
   .bi-editor-actions{width:100%}

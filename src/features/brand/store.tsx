@@ -52,6 +52,11 @@ const nextLabel = (versions: DnaVersion[]) => {
   return `V${major}.${(minor ?? 0) + 1}`
 }
 
+// وقت المحاولة، بالساعة والدقيقة: بيبان تحت سبب الفشل عشان الضغط على «جرّب تاني»
+// يبان إنه عمل حاجة حتى لو رجع نفس الخطأ.
+const clockStamp = () =>
+  new Intl.DateTimeFormat('ar-EG-u-nu-arab', { hour: 'numeric', minute: '2-digit' }).format(new Date())
+
 const nowStamp = () =>
   new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
     day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -115,8 +120,12 @@ interface BrandStore {
   answerQuestion: (id: string, answer: string) => void
   addDoc: (file: File) => Promise<void>
   retryDoc: (id: string) => Promise<void>
+  /** الملف الأصلي لسه في الصفحة: «جرّب تاني» ينفع. بعد إعادة تحميل الصفحة ما ينفعش. */
+  canRetry: (id: string) => boolean
   removeDoc: (id: string) => void
   toggleExtract: (id: string) => void
+  /** تعديل قيمة حقل مستخرج في مكانه، من غير الرجوع للمستند. */
+  editExtract: (id: string, value: string) => void
   acceptAllExtracts: () => void
   approveDiscovery: (reason: string) => DnaVersion | null
   notify: (message: string) => void
@@ -422,7 +431,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       // ٤٢٩ من المحرك مش بالضرورة معناها إن الحصة خلصت للنهار: ممكن تكون
       // مكالمتين ورا بعض بسرعة. الرسالة بتقول الاستنى، مش إن اليوم خالص.
       if (api && api.code === 'quota_exhausted') {
-        fail('المحرك مشغول أو حصته خلصت. استنى دقيقة واضغط «جرّب تاني».')
+        fail('المحرك مشغول أو حصته خلصت. استنى دقيقة وجرّب تاني.')
         return
       }
       fail(api && api.message ? api.message : 'تعذّر استخراج الحقول من المستند.')
@@ -451,9 +460,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       notify('الملف الأصلي مش محفوظ في الصفحة. احذفه بالـ× وارفعه تاني.')
       return
     }
-    setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'processing', fields: 0, note: undefined } : doc)))
+    setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'processing', fields: 0, note: undefined, triedAt: clockStamp() } : doc)))
     await processDoc(id, file)
   }
+
+  const canRetry = (id: string) => !!docFiles.current[id]
 
   const removeDoc = (id: string) => {
     const doc = docs.find(item => item.id === id)
@@ -463,6 +474,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     dropExtractsOf(doc.name)
     notify(`اتشال ${doc.name}. تقدر ترفع غيره.`)
   }
+
+  // تعديل القيمة في مكانها. القيمة الأصلية بتتحفظ أول مرة بس، فلو عدّل ورجع
+  // لصيغة المستند، الحقل بيرجع «من المستند» تاني بدل ما يفضل معلّم إنه معدّل.
+  const editExtract = (id: string, value: string) =>
+    setExtracts(current => current.map(field => {
+      if (field.id !== id) return field
+      const original = field.original ?? field.value
+      const next = value.trim()
+      const edited = next !== original.trim()
+      return { ...field, value: next, original: edited ? original : undefined, edited }
+    }))
 
   const toggleExtract = (id: string) =>
     setExtracts(current => current.map(x => (x.id === id ? { ...x, accepted: !x.accepted } : x)))
@@ -486,6 +508,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const homeOf = (extract: ExtractedField) =>
       EXTRACT_FIELDS[extract.key ?? ''] ??
       Object.values(EXTRACT_FIELDS).find(f => f.label === extract.label.trim())
+    // المصدر بيفضل اسم الملف، ومعاه إن القيمة دي اتعدّلت بإيده: الحقل جه من
+    // المستند، بس النص اللي في الهوية مش نص المستند.
+    const sourceOf = (extract: ExtractedField) =>
+      extract.source ? (extract.edited ? `${extract.source} · عدّلته بنفسك` : extract.source) : 'استوديو الاكتشاف'
     const merged = fields.map(field => ({ ...field }))
     accepted.forEach(extract => {
       const home = homeOf(extract)
@@ -493,7 +519,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (same) {
         same.value = extract.value
         same.status = 'approved'
-        if (extract.source) same.source = extract.source
+        same.source = sourceOf(extract)
       } else {
         merged.push({
           id: home?.id ?? `f-x-${extract.id}`,
@@ -501,7 +527,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
           label: home?.label ?? extract.label,
           value: extract.value,
           status: 'approved',
-          source: extract.source || 'استوديو الاكتشاف',
+          source: sourceOf(extract),
         })
       }
     })
@@ -800,7 +826,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
-    updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, removeDoc, toggleExtract, acceptAllExtracts, notify,
+    updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,

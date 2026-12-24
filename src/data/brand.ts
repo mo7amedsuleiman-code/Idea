@@ -284,6 +284,8 @@ export interface DiscoveryDoc {
   fields: number
   /** سبب الفشل بالجملة اللي المستخدم يقدر يتصرف عليها، مش كود. */
   note?: string
+  /** وقت آخر محاولة قراءة، بالساعة والدقيقة. */
+  triedAt?: string
   /** الملف لسه فيه أمثلة التمبلت زي ما هي: الحقول الجاية منها أمثلة مش بيانات. */
   examples?: boolean
 }
@@ -299,6 +301,10 @@ export interface ExtractedField {
   /** The sentence in the document this value came from, quoted as it is. */
   quote?: string
   accepted: boolean
+  /** القيمة اتعدّلت بإيد المستخدم، فهي مش نص المستند زي ما هو. */
+  edited?: boolean
+  /** القيمة زي ما طلعت من المستند قبل التعديل، عشان الفرق يفضل باين. */
+  original?: string
 }
 
 // كل مفتاح استخراج وبيته في الهوية: الحقل اللي بيتكتب فيه، والتاب اللي بيظهر

@@ -26,6 +26,9 @@ export function DiscoveryStudio() {
   const [step, setStep] = useState(1)
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [confirming, setConfirming] = useState(false)
+  // الحقل اللي بيتعدّل دلوقتي، ومسوّدته. حقل واحد في المرة عشان الشاشة تفضل هادية.
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
 
@@ -122,13 +125,18 @@ export function DiscoveryStudio() {
                 <strong>{doc.name}</strong>
                 <small>{doc.type} · {doc.size}</small>
                 {doc.status === 'failed' && doc.note && <small className="bi-doc-error">{doc.note}</small>}
+                {doc.status === 'failed' && doc.triedAt && <small className="bi-doc-tried">آخر محاولة {doc.triedAt}</small>}
               </div>
               {doc.status === 'processing'
                 ? <LoadingInline label="جارٍ التحليل" />
                 : doc.status === 'failed'
                   ? <span className="bi-doc-fail">
                       <Badge tone="danger">ما اتقراش</Badge>
-                      <button className="bi-doc-retry" onClick={() => void store.retryDoc(doc.id)}>جرّب تاني</button>
+                      {/* «جرّب تاني» بيشتغل بس والملف لسه في الصفحة. بعد إعادة التحميل
+                          الملف مش موجود، فالزرار كان بيبان وضغطه ما بيعملش حاجة. */}
+                      {store.canRetry(doc.id)
+                        ? <button className="bi-doc-retry" onClick={() => void store.retryDoc(doc.id)}>جرّب تاني</button>
+                        : <button className="bi-doc-retry" onClick={() => fileRef.current?.click()}>ارفع الملف تاني</button>}
                     </span>
                   : <Badge tone="success">{arabicDigits(doc.fields)} حقول مستخرجة</Badge>}
               <button className="bi-doc-remove" aria-label={`احذف ${doc.name}`} title="احذف الملف" onClick={() => store.removeDoc(doc.id)}><X size={15} /></button>
@@ -139,20 +147,40 @@ export function DiscoveryStudio() {
 
         {step === 3 && <section className="panel">
           <div className="bi-subhead"><h3>الحقول اللي طلعت من ملفاتك</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
-          <p className="bi-note">كل حقل جنبه الملف اللي جه منه ونسبة ثقة: النسبة معناها قد إيه الملف بيدعم الحقل. أقل من ٧٥٪ راجعه بنفسك قبل الاعتماد.</p>
+          <p className="bi-note">كل حقل جنبه الملف اللي جه منه ونسبة ثقة: النسبة معناها قد إيه الملف بيدعم الحقل. أقل من ٧٥٪ راجعه بنفسك قبل الاعتماد. لو القيمة ناقصة أو غلط، «تعديل» بيصحّحها في مكانها من غير ما ترجع للمستند.</p>
           {store.docs.some(doc => doc.examples) && <p className="bi-note"><strong>المستند اللي رفعته فيه أمثلة التمبلت زي ما هي</strong>، فبعض الحقول اللي تحت أمثلة مش بيانات علامتك. عدّلها أو شيلها قبل الاعتماد.</p>}
           <div className="bi-extracts">
-            {store.extracts.map(field => <div className={`bi-extract ${field.accepted ? 'accepted' : ''}`} key={field.id}>
-              <div className="bi-extract-main">
-                <div className="bi-extract-head"><strong>{field.label}</strong><Badge tone={field.confidence >= 85 ? 'success' : field.confidence >= 75 ? 'info' : 'warning'}>{arabicDigits(field.confidence)}٪ ثقة</Badge></div>
-                <p>{field.value}</p>
-                {field.quote && <blockquote className="bi-quote">«{field.quote}»</blockquote>}
-                <small><FileText size={12} /> {field.source}</small>
+            {store.extracts.map(field => {
+              const editing = editingId === field.id
+              return <div className={`bi-extract ${field.accepted ? 'accepted' : ''} ${field.edited ? 'edited' : ''}`} key={field.id}>
+                <div className="bi-extract-main">
+                  <div className="bi-extract-head">
+                    <strong>{field.label}</strong>
+                    {field.edited
+                      ? <Badge tone="info">معدّل</Badge>
+                      : <Badge tone={field.confidence >= 85 ? 'success' : field.confidence >= 75 ? 'info' : 'warning'}>{arabicDigits(field.confidence)}٪ ثقة</Badge>}
+                  </div>
+                  {editing
+                    ? <div className="bi-extract-edit">
+                        <textarea rows={3} value={editDraft} onChange={e => setEditDraft(e.target.value)} aria-label={`تعديل ${field.label}`} />
+                        <div className="bi-extract-edit-actions">
+                          <button className="button button-primary button-small" disabled={!editDraft.trim()} onClick={() => { store.editExtract(field.id, editDraft); setEditingId(null) }}>حفظ التعديل</button>
+                          <button className="button button-outline button-small" onClick={() => setEditingId(null)}>إلغاء</button>
+                        </div>
+                      </div>
+                    : <p>{field.value}</p>}
+                  {field.edited && field.original && <small className="bi-extract-original">الأصل من المستند: {field.original}</small>}
+                  {field.quote && <blockquote className="bi-quote">«{field.quote}»</blockquote>}
+                  <small><FileText size={12} /> {field.source}</small>
+                </div>
+                <div className="bi-extract-side">
+                  <button className={`bi-accept ${field.accepted ? 'on' : ''}`} onClick={() => store.toggleExtract(field.id)}>
+                    {field.accepted ? <><CheckCircle2 size={15} /> مقبول</> : <><CircleDashed size={15} /> راجع</>}
+                  </button>
+                  {!editing && <button className="bi-edit" onClick={() => { setEditingId(field.id); setEditDraft(field.value) }}>تعديل</button>}
+                </div>
               </div>
-              <button className={`bi-accept ${field.accepted ? 'on' : ''}`} onClick={() => store.toggleExtract(field.id)}>
-                {field.accepted ? <><CheckCircle2 size={15} /> مقبول</> : <><CircleDashed size={15} /> راجع</>}
-              </button>
-            </div>)}
+            })}
           </div>
           <div className="bi-step-actions">
             <button className="button button-outline" onClick={() => setStep(2)}>السابق</button>
@@ -166,7 +194,7 @@ export function DiscoveryStudio() {
           <div className="bi-review-list">
             {store.extracts.filter(x => x.accepted).map(x => <div className="bi-review-row" key={x.id}>
               <CheckCircle2 size={15} />
-              <div><strong>{x.label}</strong><p>{x.value}</p></div>
+              <div><strong>{x.label}{x.edited && <em className="bi-review-edited"> معدّل</em>}</strong><p>{x.value}</p></div>
             </div>)}
           </div>
           {accepted === 0 && <div className="bi-inline-warning">مفيش حقول مقبولة. ارجع للاستخراج واقبل حقلًا واحدًا على الأقل.</div>}
