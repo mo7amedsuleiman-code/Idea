@@ -362,6 +362,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
+      sector: brand.sector,
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,

@@ -22,6 +22,8 @@ export interface JourneyInput extends AssembleInput {
   token?: string | null
   /** A framework the person picked by name, or null to let the code choose. */
   frameworkId?: string | null
+  /** The brand's sector, when the workspace has one. */
+  sector?: string
 }
 
 export interface Journey {
@@ -41,6 +43,32 @@ export interface Journey {
 }
 
 const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)?.value ?? '').trim()
+
+// Who the writer writes for. The worker shows `tenant` in its system message as
+// «الجهة: …», so the brand's own line travels there: the name alone when the
+// profile has nothing else, otherwise the name and only the fields that carry a
+// value. One line, Arabic, no empty labels.
+export const tenantLine = (input: {
+  brandName: string
+  sector?: string
+  market?: { name: string }
+  audience?: { name: string }
+  channelLabel?: string
+  profile?: { name: string }
+}): string => {
+  const parts: string[] = []
+  const add = (label: string, raw?: string) => {
+    const v = (raw ?? '').trim()
+    if (v) parts.push(`${label}: ${v}`)
+  }
+  add('قطاع', input.sector)
+  add('السوق', input.market?.name)
+  add('الشريحة', input.audience?.name)
+  add('القناة', input.channelLabel)
+  add('نمط الكتابة', input.profile?.name)
+  const name = input.brandName.trim()
+  return parts.length ? `${name} (${parts.join('، ')})` : name
+}
 
 const styleLine = (style: ProfileStyle) => {
   const opener = style.opener === 'question' ? 'يفتح بسؤال' : style.opener === 'scene' ? 'يفتح بمشهد' : 'يفتح بالتموضع'
@@ -187,7 +215,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       framework: input.frameworkId || null,
       contentType: type.workerType,
       domain: 'media',
-      tenant: input.brandName,
+      tenant: tenantLine(input),
       entries,
       limit: 24,
     }
