@@ -12,7 +12,7 @@
 .bi-aside{display:flex;flex-direction:column;gap:16px;min-width:0}
 
 /* tabs */
-.bi-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto;padding-bottom:0;margin:-4px -2px 18px}
+.bi-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border);overflow:visible;padding-bottom:0;margin:-4px -2px 18px}
 .bi-tab{position:relative;padding:10px 12px;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .bi-tab:hover{color:var(--text)}
 .bi-tab.active{color:var(--primary);border-bottom-color:var(--primary)}

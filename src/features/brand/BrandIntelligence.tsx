@@ -63,7 +63,7 @@ export function BrandIntelligence() {
 
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
-    title="ذكاء العلامة"
+    title="هوية علامتك التجارية"
     subtitle="المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في نسخة واحدة."
     actions={<>
       <button className="button button-outline" onClick={store.saveDraft}><Save size={16} /> حفظ كمسودة</button>
@@ -80,7 +80,7 @@ export function BrandIntelligence() {
       <Link className="button button-primary" to="/discovery"><IdCard size={16} /> ابني هوية (DNA) العلامة</Link>
       <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة سياق</button>
     </div>
-    <p>البناء ذاتي ومجاني: الأسئلة والملفات والاعتماد في إيدك. المساعدة اختيارية لو عايز حد يبنيها معاك.</p>
+    <p>البناء ذاتي ومجاني، والمساعدة اختيارية.</p>
     {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق سياق هيتواصل معاك. السعر المختار: {helpSentPrice}.</p>}
   </div>
 

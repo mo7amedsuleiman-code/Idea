@@ -284,7 +284,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       label: nextLabel(versions),
       createdAt: nowStamp(),
       author: 'أنت',
-      reason: reason || 'تحديث من إدارة ذكاء العلامة.',
+      reason: reason || 'تحديث من إدارة هوية علامتك التجارية.',
       status: 'active',
       contentCount: 0,
       changes: changed.map(f => ({ field: f.label, before: baseline[f.id] || '—', after: f.value })),
@@ -296,7 +296,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نسخة جديدة من الهوية', target: version.label, versionId: version.id },
       ...current,
     ])
-    notify(`اتحفظت ${version.label} واعتمدت. المحتوى الجديد هيستخدمها.`)
+    notify(`حُفظت ${version.label} واعتُمدت. المحتوى الجديد سيستخدمها.`)
     return version
   }
 
@@ -308,17 +308,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       label: nextLabel(versions),
       createdAt: nowStamp(),
       author: 'أنت',
-      reason: `رجوع لـ${target.label}: ${target.reason}`,
+      reason: `رجوع إلى ${target.label}: ${target.reason}`,
       status: 'active',
       contentCount: 0,
       changes: target.changes.map(c => ({ field: c.field, before: c.after, after: c.before })),
     }
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `رجع لنسخة قديمة (${target.label})`, target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `عاد إلى نسخة قديمة (${target.label})`, target: version.label, versionId: version.id },
       ...current,
     ])
-    notify(`اتحفظت ${version.label} كرجوع لـ${target.label}. النسخ القديمة فضلت في السجل.`)
+    notify(`حُفظت ${version.label} رجوعًا إلى ${target.label}. النسخ القديمة بقيت في السجل.`)
   }
 
   const saveProfile = (profile: WritingProfile) => {

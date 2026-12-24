@@ -41,7 +41,7 @@ export function DiscoveryStudio() {
     subtitle="أجب عن الأسئلة أو ارفع ملفاتك، لنستخرج هوية علامتك ونعتمدها معاً."
     actions={<>
       <Badge tone="info">{arabicDigits(answered)} من {arabicDigits(store.questions.length)} سؤال مكتمل</Badge>
-      <Link className="button button-outline" to="/brand-intelligence">ذكاء العلامة <ArrowDownLeft size={16} /></Link>
+      <Link className="button button-outline" to="/brand-intelligence">هوية علامتك التجارية <ArrowDownLeft size={16} /></Link>
     </>}
   />
 

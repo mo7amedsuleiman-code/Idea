@@ -198,7 +198,7 @@ export function Markets() {
         <section className="panel bi-side-card">
           <h3>ماذا يعني هذا؟</h3>
           <p className="bi-side-text">التغطية بتحسب المصطلحات المعتمدة. البذرة غير المراجعة بتوصل للمحرك كإشارة لهجة، وما بتتبدّلش في النص لحد ما مراجع من نفس البلد يعتمدها. وقيود الهوية الإقليمية بتتطبّق فوق إعدادات السوق.</p>
-          <Link className="text-button" to="/brand-intelligence">قيود المحتوى في ذكاء العلامة <ArrowDownLeft size={14} /></Link>
+          <Link className="text-button" to="/brand-intelligence">قيود المحتوى في هوية علامتك التجارية <ArrowDownLeft size={14} /></Link>
         </section>
       </aside>
     </div>}

@@ -83,7 +83,7 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return <div className="bi-state">
     <div className="bi-state-icon danger"><AlertTriangle size={20} /></div>
     <h3>تعذّر تحميل بيانات العلامة</h3>
-    <p>انقطع الاتصال بخدمة ذكاء العلامة. لا يوجد أي تغيير محفوظ من هذه المحاولة.</p>
+    <p>انقطع الاتصال بخدمة هوية العلامة التجارية. لا يوجد أي تغيير محفوظ من هذه المحاولة.</p>
     <button className="button button-outline" onClick={onRetry}><RefreshCw size={15} /> إعادة المحاولة</button>
   </div>
 }
@@ -92,7 +92,7 @@ export function ForbiddenState() {
   return <div className="bi-state">
     <div className="bi-state-icon warning"><Lock size={20} /></div>
     <h3>مفيش صلاحية للوصول</h3>
-    <p>دورك الحالي «مشاهد للقراءة فقط». تعديل ذكاء العلامة متاح لمدير العلامة ومالك المساحة.</p>
+    <p>دورك الحالي «مشاهد للقراءة فقط». تعديل هوية العلامة التجارية متاح لمدير العلامة ومالك المساحة.</p>
     <button className="button button-outline" onClick={() => window.history.back()}>رجوع</button>
   </div>
 }

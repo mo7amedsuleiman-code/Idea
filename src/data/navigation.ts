@@ -10,7 +10,7 @@ export const primaryItems: NavItem[] = [
 ]
 export const navGroups: NavGroup[] = [
   { id:'brand', label:'إدارة العلامة', icon:BrainCircuit, items:[
-    {id:'dna',label:'ذكاء العلامة',path:'/brand-intelligence',icon:BrainCircuit},
+    {id:'dna',label:'هوية علامتك التجارية',path:'/brand-intelligence',icon:BrainCircuit},
     {id:'discovery',label:'استوديو اكتشاف العلامة',path:'/discovery',icon:MessageSquareText},
     {id:'profiles',label:'أنماط الكتابة',path:'/writing-profiles',icon:PenTool},
     {id:'markets',label:'الأسواق واللهجات',path:'/markets',icon:Languages},
