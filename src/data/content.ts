@@ -66,9 +66,17 @@ export interface PieceFramework {
   example?: string
 }
 
-// Technical framework names stay English: label first, name as the fallback for
-// a worker that does not send one yet.
-export const frameworkTitle = (framework: PieceFramework): string => framework.label || framework.name
+// Technical framework names stay English. The worker sends a clean label; when
+// it does not, the name it sends carries an Arabic gloss after a dash, so the
+// gloss is cut here. A name that is all Arabic is left as it is.
+const ARABIC_ONLY = /^[^A-Za-z]*$/
+export const frameworkTitle = (framework: PieceFramework): string => {
+  if (framework.label) return framework.label
+  const name = framework.name || ''
+  const cut = name.replace(/\s*[—–-]\s*[\u0600-\u06FF][\s\S]*$/, '').trim()
+  if (!cut || ARABIC_ONLY.test(cut)) return name
+  return cut
+}
 
 export const CHANNELS: Choice[] = [
   { id: 'instagram', label: 'إنستغرام' },

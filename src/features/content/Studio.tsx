@@ -108,9 +108,13 @@ export function Studio() {
     let cancelled = false
     setFrameworksLoading(true)
     setFrameworksState('idle')
+    // The trust goal has frameworks of its own, written for any content type, so
+    // it asks without a contentType: the worker then skips the type filter
+    // instead of returning only the frameworks tagged for this one.
+    const goal = workerGoalFor(form.objectiveId) ?? null
     apiCall<{ frameworks?: PieceFramework[] }>(
       '/api/frameworks',
-      { goal: workerGoalFor(form.objectiveId) ?? null, contentType: type?.workerType ?? 'social' },
+      goal === 'trust' ? { goal } : { goal, contentType: type?.workerType ?? 'social' },
       { token: session.token },
     )
       .then(res => {
