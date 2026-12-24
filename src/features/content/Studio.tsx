@@ -33,7 +33,13 @@ export function Studio() {
     // No default pattern: the person picks one. A remembered choice still shows
     // up in the list, but the field itself starts empty.
     profileId: '',
-    marketId: store.markets[0]?.id ?? '',
+    // The market is inherited: the active pattern's own market when it still
+    // exists, otherwise the first market of the workspace.
+    marketId: (() => {
+      const active = store.profiles.find(p => p.status === 'approved')
+      const linked = active?.marketId && active.marketId !== 'all' ? store.markets.find(m => m.id === active.marketId) : undefined
+      return linked?.id ?? store.markets[0]?.id ?? ''
+    })(),
     brief: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
     frameworkId: '',
@@ -298,13 +304,6 @@ export function Studio() {
               {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
-          <div className="field full-field"><span>مستواك في التسويق</span>
-            <div className="seg-pair" role="group" aria-label="مستواك في التسويق">
-              <button type="button" className={`seg-option ${store.marketingExpert ? '' : 'is-active'}`} onClick={() => store.setMarketingExpert(false)}>غير متخصص في التسويق</button>
-              <button type="button" className={`seg-option ${store.marketingExpert ? 'is-active' : ''}`} onClick={() => store.setMarketingExpert(true)}>متخصص في التسويق</button>
-            </div>
-            <small className="field-note">بيتحفظ مع مساحة العمل، وبيحدد إذا كانت أسماء الإطارات تظهرلك.</small>
-          </div>
           <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
               {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
@@ -331,6 +330,14 @@ export function Studio() {
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(m.dialect)}</option>)}
             </select>
           </label>
+          {chosenMarket && chosenProfile && chosenMarket.dialect !== chosenProfile.dialect && <div className="field full-field">
+            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(chosenMarket.dialect)}، والنمط المختار {profileTitle(chosenProfile)}. اختر نمطًا يطابق السوق، أو غيّر السوق.</p>
+            <div className="form-actions">
+              {store.profiles.filter(p => p.dialect === chosenMarket.dialect).length > 0
+                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => p.dialect === chosenMarket.dialect); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
+                : <span className="muted-note">مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».</span>}
+            </div>
+          </div>}
           <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة <i className="req">*</i></span>
             <select value={form.profileId} onChange={e => set({ profileId: e.target.value })}>
               <option value="">اختر نمط الكتابة…</option>
