@@ -12,7 +12,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-react'
 import { BrandMark } from '../../components/BrandMark'
 import { ApiError, apiCall, toApiError } from '../../lib/api'
-import { hasWebCrypto, normalizeEmail } from '../../lib/secret'
+import { deriveSecret, hasWebCrypto, normalizeEmail } from '../../lib/secret'
 import { useSession } from '../../lib/session'
 import { RecoveryCodes } from './RecoveryCodes'
 import '../../styles/public.css'
@@ -50,6 +50,10 @@ export function AuthPage() {
   // Until it answers, and if it never does, the field stays: that is the safe
   // default, because the server rejects an account without a valid code.
   const [inviteRequired, setInviteRequired] = useState(true)
+  // استرجاع كلمة المرور: بريد + كود استرجاع من العشرة + كلمة مرور جديدة.
+  const [resetOpen, setResetOpen] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState('')
+  const [resetDone, setResetDone] = useState(false)
 
   useEffect(() => {
     document.title = 'الحساب · سياق'
@@ -83,6 +87,34 @@ export function AuthPage() {
   const fail = (code: string, message: string, where?: string) => {
     setError(new ApiError(code, message, 0))
     setField(where ?? null)
+  }
+
+  const submitReset = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (busy) return
+    setError(null)
+    setField(null)
+    const mail = normalizeEmail(email)
+    if (!EMAIL.test(mail)) return fail('bad_email', 'صيغة البريد الإلكتروني غير صحيحة.', 'email')
+    if (!recoveryCode.trim()) return fail('bad_recovery_code', 'اكتب كود الاسترجاع.', 'recovery')
+    if (password.length < MIN_PASSWORD) return fail('short_password', `كلمة المرور ${MIN_PASSWORD} حروف على الأقل.`, 'password')
+    setBusy(true)
+    try {
+      const secret = await deriveSecret(password, mail)
+      await apiCall('/api/auth/reset', { email: mail, code: recoveryCode.trim().toUpperCase(), secret })
+      setResetDone(true)
+      setResetOpen(false)
+      setPassword('')
+      setRecoveryCode('')
+      switchMode('signin')
+    } catch (err) {
+      const api = toApiError(err)
+      setError(api)
+      if (api.code === 'bad_recovery_code') setField('recovery')
+      if (api.code === 'bad_reset') setField('recovery')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const submit = async (event: React.FormEvent) => {
@@ -158,7 +190,27 @@ export function AuthPage() {
                 : 'بالبريد الإلكتروني وكلمة المرور اللذين أنشأت بهما الحساب.'}
             </p>
 
-            <form onSubmit={submit} noValidate>
+            {resetDone && <p className="pub-field-hint" role="status">تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</p>}
+
+            {resetOpen ? <form onSubmit={submitReset} noValidate>
+              <p className="pub-sub">اكتب بريدك، وكود استرجاع واحد من العشرة التي ظهرت عند إنشاء الحساب، وكلمة مرور جديدة. الكود يُستهلك مرة واحدة، والباقي يبقى صالحًا.</p>
+              <div className={field === 'email' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">البريد الإلكتروني</span>
+                <input type="email" dir="auto" inputMode="email" autoComplete="email" aria-label="البريد الإلكتروني" placeholder="بريدك الإلكتروني" value={email} onChange={e => setEmail(e.target.value)} />
+              </div>
+              <div className={field === 'recovery' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">كود الاسترجاع</span>
+                <input type="text" dir="ltr" autoComplete="off" aria-label="كود الاسترجاع" placeholder="XXXX-XXXX" value={recoveryCode} onChange={e => setRecoveryCode(e.target.value)} />
+              </div>
+              <div className={field === 'password' ? 'pub-field is-error' : 'pub-field'}>
+                <span className="pub-field-label">كلمة المرور الجديدة</span>
+                <input type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" aria-label="كلمة المرور الجديدة" value={password} onChange={e => setPassword(e.target.value)} />
+                <span className="pub-field-hint">{MIN_PASSWORD} حروف على الأقل، وتُشفّر في متصفحك قبل الإرسال.</span>
+              </div>
+              {error && <p className="pub-error" role="alert">{error.message}</p>}
+              <button className="pub-submit" type="submit" disabled={busy}>{busy ? 'جارٍ التغيير…' : 'تغيير كلمة المرور'}</button>
+              <button type="button" className="pub-link-button" onClick={() => { setResetOpen(false); setError(null); setField(null) }}>رجوع لتسجيل الدخول</button>
+            </form> : <form onSubmit={submit} noValidate>
               <div className={field === 'email' ? 'pub-field is-error' : 'pub-field'}>
                 <span className="pub-field-label">البريد الإلكتروني</span>
                 <input
@@ -192,6 +244,7 @@ export function AuthPage() {
                   >{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                 </span>
                 {mode === 'signup' && <span className="pub-field-hint">{MIN_PASSWORD} حروف على الأقل، وتُشفّر في متصفحك قبل الإرسال.</span>}
+                {mode === 'signin' && <button type="button" className="pub-link-button" onClick={() => { setResetOpen(true); setError(null); setField(null) }}>نسيت كلمة المرور؟</button>}
               </div>
 
               {mode === 'signup' && inviteRequired && <div className={field === 'invite' ? 'pub-field is-error' : 'pub-field'}>
@@ -231,7 +284,7 @@ export function AuthPage() {
                   : (mode === 'signup' ? 'افتح الحساب' : 'دخول')}
                 {!busy && <ArrowLeft size={16} />}
               </button>
-            </form>
+            </form>}
 
             <p className="pub-switch">
               {mode === 'signup'

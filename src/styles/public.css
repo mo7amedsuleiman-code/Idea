@@ -478,3 +478,7 @@ a.pub-price-cta{display:flex;align-items:center;justify-content:center;text-deco
   .pub-codes li{font-size:12px;letter-spacing:.05em;padding:9px 4px}
   .pub-code-actions .pub-btn{flex:1 1 100%}
 }
+
+/* استرجاع كلمة المرور: لينك نصي داخل الفورم وزرار رجوع */
+.pub-link-button{background:none;border:0;padding:0;margin-top:6px;font:inherit;font-size:11px;color:var(--primary);text-decoration:underline;cursor:pointer;text-align:start}
+.pub-error{font-size:11px;color:#b3261e;margin:6px 0 0}
