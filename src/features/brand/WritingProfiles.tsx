@@ -15,7 +15,7 @@ const blankPattern = (): WritingProfile => {
     id: `p-${Date.now()}`,
     name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`,
     marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '',
-    status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي',
+    status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت',
     examples: [], rules: [], banned: [], style: DEFAULT_STYLE,
   }
 }
@@ -66,7 +66,7 @@ export function WritingProfiles() {
           const id = `p-${Date.now()}`
           const language: ProfileLanguage = 'ar'
           const dialect = PROFILE_DIALECTS[language][0].id
-          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`, marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'سارة العتيبي', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
+          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`, marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
           setSelectedId(id); setCreating(false)
         }}>إنشاء</button>
       </>}>

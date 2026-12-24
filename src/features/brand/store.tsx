@@ -224,7 +224,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       id: `v-${Date.now()}`,
       label: nextLabel(versions),
       createdAt: nowStamp(),
-      author: 'سارة العتيبي',
+      author: 'أنت',
       reason: reason || 'تحديث من إدارة ذكاء العلامة.',
       status: 'active',
       contentCount: 0,
@@ -234,7 +234,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setFields(current => current.map(f => ({ ...f, status: 'approved' as const })))
     setBaseline(valuesOf(fields))
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'سارة العتيبي', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد إصدارًا جديدًا من الـDNA', target: version.label, versionId: version.id },
       ...current,
     ])
     notify(`تم اعتماد ${version.label} ونشره. المحتوى الجديد سيستخدم هذا الإصدار.`)
@@ -248,7 +248,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       id: `v-${Date.now()}`,
       label: nextLabel(versions),
       createdAt: nowStamp(),
-      author: 'سارة العتيبي',
+      author: 'أنت',
       reason: `رجوع إلى ${target.label}: ${target.reason}`,
       status: 'active',
       contentCount: 0,
@@ -256,7 +256,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     }
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'سارة العتيبي', action: `رجع إلى إصدار سابق (${target.label})`, target: version.label, versionId: version.id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `رجع إلى إصدار سابق (${target.label})`, target: version.label, versionId: version.id },
       ...current,
     ])
     notify(`تم إنشاء ${version.label} كنسخة رجوع عن ${target.label}. الإصدارات القديمة تبقى في السجل.`)
@@ -275,7 +275,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setProfiles(current => current.map(p => (p.id === id ? { ...p, status: 'approved' } : p)))
     const profile = profiles.find(p => p.id === id)
     setAudit(current => [
-      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'سارة العتيبي', action: 'اعتمد نمط كتابة', target: profile?.name ?? id },
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نمط كتابة', target: profile?.name ?? id },
       ...current,
     ])
     notify('تم اعتماد النمط. أصبح متاحًا لمحرر المحتوى.')

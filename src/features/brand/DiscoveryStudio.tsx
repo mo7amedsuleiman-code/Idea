@@ -149,7 +149,7 @@ export function DiscoveryStudio() {
             <div><span>المستندات</span><strong>{arabicDigits(store.docs.length)}</strong></div>
             <div><span>الحقول المقبولة</span><strong>{arabicDigits(accepted)}</strong></div>
           </div>
-          <div className="bi-completion-foot"><span>بدأت الجلسة ٢١ يوليو ٢٠٢٦</span><span>سارة العتيبي</span></div>
+          <div className="bi-completion-foot"><span>الجلسة مفتوحة</span><span>أنت</span></div>
         </section>
         <section className="panel bi-side-card">
           <h3>الخطوات</h3>
