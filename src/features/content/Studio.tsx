@@ -316,7 +316,7 @@ export function Studio() {
                   {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
                 </select>
               : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : 'مفيش إطارات لهذا الهدف.'}</p>}
-            {frameworks.length > 0 && <small className="field-note">لو سبتها تلقائي، الكود يختار الإطار المناسب للهدف ونوع المحتوى.</small>}
+            {frameworks.length > 0 && <small className="field-note">اتركها «تلقائي» ليختار «سياق» الإطار المناسب للهدف.</small>}
           </div>}
           <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
@@ -348,28 +348,28 @@ export function Studio() {
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
             <small className="field-note">
               {modelReady
-                ? 'هذا الوصف يذهب إلى المحرك مع مواد العلامة، والنص يخرج منشورًا: خطّاف، متن، ونداء.'
-                : 'المحرك يكتب للسوق السعودي حاليًا. لهذا السوق يُبنى النص من قواعد التطبيق، ويُعلَن ذلك على المنشور.'}
+                ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
+                : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
             </small>
           </label>
         </div>
         <p className="gen-disclosure">
           <Info size={13} />
-          <span>التوليد يرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، وتبقى المسودة في متصفحك.</span>
+          <span>يُرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، ويُحفظ الناتج في مسوداتك.</span>
         </p>
         <div className="form-actions">
           <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
           <button className="button button-primary" disabled={busy} onClick={generate}>
-            <PenLine size={16} /> {busy ? 'بيولّد…' : 'توليد المنشور'}
+            <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
           </button>
         </div>
-        {busy && <p className="muted-note" role="status">المحرك بيكتب الآن… ممكن ياخد لحد دقيقتين. الزرار مقفول لحد ما يرد.</p>}
+        {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
         {error && <div className="inline-warn">{error}</div>}
         {!piece && warnings.length > 0 && <ul className="warn-list">
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
         </ul>}
         <p className="muted-note studio-note">
-          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق — تُرسل كمواد للمحرك، والاعتماد قرارك.
+          المصدر: إصدار الهوية النشط ({store.activeVersion?.label})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
         </p>
       </section>
 
@@ -530,7 +530,7 @@ export function Studio() {
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
     </>}>
-      <p className="muted-note">الطلب بيتسجل مع النص المعتمد، ويظهر عند الأدمن في «المهام المطلوبة».</p>
+      <p className="muted-note">يُسجَّل الطلب من النص المعتمد ويظهر عند الأدمن في «المهام المطلوبة».</p>
       <div className="field"><span>نوع التنفيذ</span>
         <div className="seg-control">
           {EXECUTION_TYPES.map(t => <button key={t.id} type="button" className={`seg-option ${execType === t.id ? 'is-active' : ''}`} onClick={() => setExecType(t.id)}>{t.label}</button>)}
