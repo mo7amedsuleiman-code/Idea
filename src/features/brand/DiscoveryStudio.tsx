@@ -28,9 +28,9 @@ export function DiscoveryStudio() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="استوديو اكتشاف العلامة"
-    subtitle="أربع خطوات داخل شاشة واحدة: أسئلة، مستندات، استخراج، ثم اعتماد الـDNA."
+    subtitle="أجب عن الأسئلة أو ارفع ملفاتك، لنستخرج هوية علامتك ونعتمدها معاً."
     actions={<>
-      <Badge tone="info">{arabicDigits(answered)} من {arabicDigits(store.questions.length)} سؤالًا مجاب</Badge>
+      <Badge tone="info">{arabicDigits(answered)} من {arabicDigits(store.questions.length)} سؤال مكتمل</Badge>
       <Link className="button button-outline" to="/brand-intelligence">ذكاء العلامة <ArrowDownLeft size={16} /></Link>
     </>}
   />
@@ -73,7 +73,7 @@ export function DiscoveryStudio() {
                   {q.hint && <small>{q.hint}</small>}
                   {q.followUpOf && <em className="bi-followup">سؤال متفرّع</em>}
                 </div>
-                {q.state === 'answered' ? <Badge tone="success">مجاب</Badge> : <Badge tone="warning">مفتوح</Badge>}
+                {q.state === 'answered' ? <Badge tone="success">مكتمل</Badge> : <Badge tone="warning">بانتظار الإجابة</Badge>}
               </div>
               {q.state === 'answered' ? <p className="bi-answer">{q.answer}</p> : <div className="bi-q-answer">
                 {q.options && <div className="bi-options">{q.options.map(o => <button key={o} className="bi-option" onClick={() => store.answerQuestion(q.id, o)}>{o}</button>)}</div>}

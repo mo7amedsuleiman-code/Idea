@@ -20,7 +20,7 @@ const blankPattern = (): WritingProfile => {
   }
 }
 
-const defaultSample = 'جرّب النمط على نص: اكتب سطرًا هنا وشوف الكلمات الممنوعة بتتعلّم عليه.'
+const defaultSample = 'اختبار النمط: أدخل نصاً تجريبياً للتأكد من مطابقته لقواعدك والكلمات المحظورة.'
 
 export function WritingProfiles() {
   const store = useBrandData()
@@ -54,7 +54,7 @@ export function WritingProfiles() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="أنماط الكتابة"
-    subtitle="نمطك هو لغتك ولهجتك: اختارهم، وحطّ النبرة تحتها. مفيش أنماط جاهزة من عندنا."
+    subtitle="خصّص لغة علامتك، لهجتها، ونبرتها بدقة لتعكس صوتك الحقيقي."
     actions={<>
       <Badge tone="info">{arabicDigits(store.profiles.filter(p => p.status === 'approved').length)} أنماط معتمدة</Badge>
       <Link className="button button-outline" to="/markets">الأسواق واللهجات <ArrowDownLeft size={16} /></Link>
@@ -189,7 +189,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>قواعد النمط</h3><button className="text-button" onClick={() => setDraft({ ...draft, rules: [...draft.rules, { id: `r-${Date.now()}`, kind: 'do', text: '' }] })}><Plus size={14} /> قاعدة</button></div>
+          <div className="bi-subhead"><h3>إرشادات الصياغة</h3><button className="text-button" onClick={() => setDraft({ ...draft, rules: [...draft.rules, { id: `r-${Date.now()}`, kind: 'do', text: '' }] })}><Plus size={14} /> قاعدة</button></div>
           {draft.rules.map(rule => <div className={`bi-rule ${rule.kind}`} key={rule.id}>
             <button className={`bi-rule-kind ${rule.kind}`} onClick={() => setDraft({ ...draft, rules: draft.rules.map(r => r.id === rule.id ? { ...r, kind: r.kind === 'do' ? 'dont' : 'do' } : r) })}>{rule.kind === 'do' ? 'نقول' : 'لا نقول'}</button>
             <input value={rule.text} placeholder="اكتب القاعدة…" onChange={e => setDraft({ ...draft, rules: draft.rules.map(r => r.id === rule.id ? { ...r, text: e.target.value } : r) })} />
@@ -198,7 +198,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>ممنوعات العلامة</h3><span>كلمات ما تتقالش في نص العلامة، والمعاينة بتعلّمها فورًا</span></div>
+          <div className="bi-subhead"><h3>كلمات محظورة</h3><span>كلمات يُمنع استخدامها في محتوى العلامة، ويتم رصدها تلقائياً.</span></div>
           <div className="bi-chips">
             {draft.banned.map(word => <span className="bi-chip" key={word}>{word}<button aria-label={`حذف ${word}`} onClick={() => setDraft({ ...draft, banned: draft.banned.filter(w => w !== word) })}><X size={12} /></button></span>)}
             <input className="bi-chip-input" placeholder="أضف كلمة واضغط Enter" onKeyDown={e => { if (e.key === 'Enter') { const value = (e.target as HTMLInputElement).value.trim(); if (value && !draft.banned.includes(value)) setDraft({ ...draft, banned: [...draft.banned, value] }); (e.target as HTMLInputElement).value = '' } }} />

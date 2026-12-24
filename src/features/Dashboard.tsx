@@ -63,7 +63,7 @@ export function Dashboard() {
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><Sparkles size={14} /> مساحة عملك</div>
-        <h1>مرحبًا بعودتك</h1>
+        <h1>أهلاً بك{store.brandName ? `، مساحة عمل ${store.brandName}` : ''}</h1>
         <p>{pieces.length ? `آخر تحديث للمحتوى ${formatWhen(pieces[0].updatedAt)}.` : 'لا يوجد محتوى بعد — ابدأ من الاستوديو.'}</p>
       </div>
       <Link className="button button-primary" to="/content-studio"><Plus size={17} /> إنشاء محتوى جديد</Link>
@@ -73,8 +73,8 @@ export function Dashboard() {
 
     <div className="stats-grid">
       <StatCard label="إجمالي المحتوى" value={count(pieces.length)} change={approved ? `${arabicDigits(approved)} معتمد` : 'لا شيء معتمد بعد'} icon={FileText} />
-      <StatCard label="مسودات" value={count(drafts)} change={drafts ? 'تحتاج إكمالًا' : 'لا مسودات'} icon={PenLine} tone="violet" />
-      <StatCard label="بانتظار المراجعة" value={count(review)} change={review ? 'تحتاج قرارك' : 'لا شيء بانتظارك'} icon={Clock3} tone="amber" />
+      <StatCard label="مسودات" value={count(drafts)} change={drafts ? 'قيد العمل' : 'لا مسودات'} icon={PenLine} tone="violet" />
+      <StatCard label="بانتظار المراجعة" value={count(review)} change={review ? 'تحتاج قرارك' : 'كل المهام مكتملة'} icon={Clock3} tone="amber" />
       <StatCard label="معتمد" value={count(approved)} change={approved ? 'جاهز للنشر' : 'لم يُعتمد شيء بعد'} icon={ShieldCheck} tone="green" />
     </div>
 

@@ -55,7 +55,7 @@ export function Library() {
       <Link className="button button-primary" to="/content-studio">ابدأ من الاستوديو</Link>
     </section> : <div className="library-grid">
       <section className="panel table-panel">
-        <SectionTitle title="المنشورات" subtitle="اضغط على أي منشور لعرض نصه وإجراءاته." />
+        <SectionTitle title="مكتبة المحتوى" subtitle="جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد." />
         <div className="table-toolbar">
           <div className="search-field"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث في العنوان أو النص..." /></div>
         </div>
@@ -78,7 +78,7 @@ export function Library() {
       <section className="panel piece-panel">
         {!selected ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>اختر منشورًا</strong>
+          <strong>اختر منشورًا للمعاينة</strong>
           <span>سيظهر النص هنا مع مصادره وإجراءاته.</span>
         </div> : <>
           <div className="piece-head">
@@ -122,7 +122,7 @@ export function Library() {
             <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
           </div>
           <details className="trace-box">
-            <summary>الطلب ومصادر النص وملاحظات المراجع ({selected.trace.length})</summary>
+            <summary>مصادر الصياغة والمراجعة ({selected.trace.length})</summary>
             <p className="muted-note">الطلب: {selected.brief}</p>
             <ul className="trace">
               {selected.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}

@@ -20,7 +20,7 @@ export function DnaVersions() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="إصدارات الـDNA وسجل التعديلات"
-    subtitle="كل تغيير في الـDNA بيتسجل، وكل محتوى قديم بيفضل مربوط بالإصدار اللي اتولد عليه."
+    subtitle="يُوثَّق كل تعديل على هوية العلامة تلقائياً، ويبقى كل محتوى مرتبطاً بالإصدار الذي صيغ بناءً عليه."
     actions={<>
       <Badge tone="success">الإصدار النشط {store.activeVersion?.label ?? '—'}</Badge>
       <Link className="button button-outline" to="/brand-intelligence">ذكاء العلامة <ArrowDownLeft size={16} /></Link>
@@ -57,7 +57,7 @@ export function DnaVersions() {
             </div>
             <div className="bi-version-actions">
               <button className="text-button" onClick={() => { setFromId(v.id); setToId(store.activeVersion?.id ?? '') }}><GitCompare size={14} /> قارن بالنشط</button>
-              {v.status !== 'active' && <button className="text-button" onClick={() => setReverting(v.id)}><RotateCcw size={14} /> رجوع لهذا الإصدار</button>}
+              {v.status !== 'active' && <button className="text-button" onClick={() => setReverting(v.id)}><RotateCcw size={14} /> استعادة هذا الإصدار</button>}
             </div>
           </li>)}
         </ol>

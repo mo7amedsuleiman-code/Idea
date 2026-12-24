@@ -185,7 +185,7 @@ export function Studio() {
     { key: 'channel', label: 'القناة' },
     { key: 'market', label: 'السوق' },
     { key: 'profile', label: 'نمط الكتابة' },
-    { key: 'brief', label: 'وصف المطلوب' },
+    { key: 'brief', label: 'فكرة المحتوى أو الرسالة الأساسية' },
   ]
   // The check reads the same lists the selects render, not the raw ids. A value
   // left over from a list that has since changed is not a choice: the select
@@ -273,8 +273,8 @@ export function Studio() {
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><Sparkles size={14} /> إنشاء محتوى</div>
-        <h1>اكتب فكرتك… واحصل على منشور</h1>
-        <p>اختار نوع المحتوى والقناة والسوق، اكتب اللي عايزه — والنص يطلع بلهجة سوقك ونبرة علامتك.</p>
+        <h1>إنشاء محتوى جديد</h1>
+        <p>حدد الفكرة والقناة، وسيتولى «سياق» صياغتها وفق هوية علامتك.</p>
       </div>
     </div>
 
@@ -333,7 +333,7 @@ export function Studio() {
               {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
             </select>
           </label>
-          <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>وصف المطلوب <i className="req">*</i></span>
+          <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
             <small className="field-note">
               {modelReady
@@ -423,8 +423,8 @@ export function Studio() {
             <div className={`piece-status ${flags.length ? 'has-flags' : 'is-clean'}`} role="status">
               {flags.length ? <TriangleAlert size={15} /> : <CheckCircle2 size={15} />}
               <span>
-                {flags.length ? `${arabicDigits(flags.length)} ملاحظة محتاجة نظرك` : 'عدّت كل الفحوصات'}
-                {typeof piece.reviewScore === 'number' ? ` · درجة ${arabicDigits(piece.reviewScore)}` : ''}
+                {flags.length ? `${arabicDigits(flags.length)} ملاحظة محتاجة نظرك` : 'مطابق للهوية'}
+                {typeof piece.reviewScore === 'number' ? ` · ${arabicDigits(piece.reviewScore)}٪` : ''}
                 {twoPasses ? ' · مروران على المحرك' : ''}
                 {piece.engine === 'assembler' ? ' · من قواعد التطبيق' : ''}
               </span>
@@ -499,7 +499,7 @@ export function Studio() {
           </div>
 
           <details className="trace-box">
-            <summary>مصادر النص وملاحظات المراجع ({piece.trace.length})</summary>
+            <summary>مصادر الصياغة والمراجعة ({piece.trace.length})</summary>
             <ul className="trace">
               {piece.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
             </ul>

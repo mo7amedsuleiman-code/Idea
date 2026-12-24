@@ -36,7 +36,7 @@ export function BrandIntelligence() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="ذكاء العلامة"
-    subtitle={`كل ما تعرفه المنصة عن «${store.brandName}»: الهوية والجمهور والنبرة والقيود، في إصدار واحد معتمد.`}
+    subtitle="المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في إصدار واحد."
     actions={<>
       <Link className="button button-outline" to="/discovery"><Sparkles size={16} /> استوديو الاكتشاف</Link>
       <button className="button button-outline" onClick={store.saveDraft}><Save size={16} /> حفظ كمسودة</button>

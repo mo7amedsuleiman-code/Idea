@@ -28,7 +28,7 @@ export function Markets() {
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
     title="الأسواق واللهجات واللغات"
-    subtitle="لكل سوق لغته ولهجته ومصطلحاته قبل التوليد، ومعجم محلي يحكم الكلمات."
+    subtitle="اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد."
     actions={<>
       <Badge tone="info">{arabicDigits(store.markets.length)} أسواق</Badge>
       <Link className="button button-outline" to="/writing-profiles">أنماط الكتابة <ArrowDownLeft size={16} /></Link>
@@ -163,7 +163,7 @@ export function Markets() {
         </div>
 
         <button className="text-button bi-manual-toggle" onClick={() => setManualOpen(open => !open)}>
-          <Plus size={14} /> {manualOpen ? 'إخفاء الإدخال اليدوي' : 'إدخال يدوي لمصطلح واحد'}
+          <Plus size={14} /> {manualOpen ? 'إخفاء الإدخال اليدوي' : 'إضافة مصطلح يدوياً'}
         </button>
         {manualOpen && <div className="form-grid bi-editor-grid">
           <label className="field"><span>المصطلح</span><input value={term.term} onChange={e => setTerm({ ...term, term: e.target.value })} placeholder="مصطلح" /></label>
@@ -189,7 +189,7 @@ export function Markets() {
         </section>
         <section className="panel bi-side-card">
           <h3>ماذا يعني هذا؟</h3>
-          <p className="bi-side-text">السوق اللي تغطيته أقل من ٦٠٪ بيتولّد محتواه بالفصحى الافتراضية، لحد ما يكمّل معجمه. القيود الإقليمية في الـDNA بتتطبّق فوق إعداد السوق.</p>
+          <p className="bi-side-text">الأسواق التي تقل تغطيتها عن ٦٠٪ ستُصاغ بالفصحى الافتراضية حتى يكتمل معجمها. وتُطبَّق قيود الهوية الإقليمية تلقائياً فوق إعدادات السوق.</p>
           <Link className="text-button" to="/brand-intelligence">قيود المحتوى في ذكاء العلامة <ArrowDownLeft size={14} /></Link>
         </section>
       </aside>
