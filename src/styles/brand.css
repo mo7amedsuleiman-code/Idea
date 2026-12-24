@@ -355,3 +355,11 @@
 .bi-profile-edit{opacity:.55}
 .bi-profile-item:hover .bi-profile-edit,.bi-profile-item.active .bi-profile-edit{opacity:1}
 .bi-editor-note{margin:8px 0 0;font-size:10.5px;font-weight:600;color:#8a6220;background:var(--warning-tint);border:1px solid #f5c68a;border-radius:8px;padding:7px 10px;line-height:1.8}
+
+/* شريط إعداد مدمج بدل البطاقة الفاضية */
+.setup-banner{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.setup-banner-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-tint);color:var(--primary)}
+.setup-banner-copy{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.setup-banner-copy strong{font-size:12px}
+.setup-banner-copy small{font-size:10px;color:var(--muted);line-height:1.7}
+.setup-banner-count{font-size:10px;color:var(--subtle);white-space:nowrap}

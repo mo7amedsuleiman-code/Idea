@@ -6,6 +6,7 @@
 
 import { useRef, useState } from 'react'
 import { Facebook, Instagram, Linkedin, Image as ImageIcon, Trash2, Upload } from 'lucide-react'
+import { arabicDigits } from '../../data/brand'
 import { useBrandData } from './store'
 import { LOGO_MAX_PX, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandLinkId, type BrandLinks } from './profile'
 
@@ -73,6 +74,22 @@ export function BrandProfileCard() {
   }
 
   const linked = SOCIALS.filter(social => profile.links[social.id])
+  // The empty card becomes one line of setup that disappears once the brand has
+  // a name, a logo and one account. A half-empty card is a lot of space for a
+  // task the person already knows they have.
+  const setupSteps = [!!profile.name?.trim(), !!profile.logo, linked.length > 0]
+  const setupDone = setupSteps.filter(Boolean).length
+  const incomplete = setupDone < setupSteps.length
+
+  if (incomplete && !editing) return <section className="panel setup-banner">
+    <span className="setup-banner-icon" aria-hidden="true"><ImageIcon size={18} /></span>
+    <div className="setup-banner-copy">
+      <strong>أكمل إعداد علامتك</strong>
+      <small>الاسم والشعار وحساب واحد على الأقل — تظهر هويتك في كل نص يخرج من المساحة.</small>
+    </div>
+    <span className="setup-banner-count">{arabicDigits(setupDone)} من {arabicDigits(setupSteps.length)}</span>
+    <button className="button button-outline button-small" onClick={openEditor}>إكمال الإعداد</button>
+  </section>
 
   return <section className="panel profile-card">
     <div className="profile-top">
