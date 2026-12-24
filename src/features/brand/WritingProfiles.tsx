@@ -127,7 +127,10 @@ export function WritingProfiles() {
               // pattern that was approved: it goes back for approval, and the
               // screen says so instead of leaving it approved and changed.
               const wasApproved = store.profiles.find(p => p.id === draft.id)?.status === 'approved'
-              const next = { ...draft, status: wasApproved ? ('review' as const) : draft.status }
+              // The stored name follows the choices: it is the language and the
+              // dialect as the list shows them, so a pattern made as «عربي /
+              // سعودي» is never saved under the dialect it started with.
+              const next = { ...draft, name: profileTitle(draft), status: wasApproved ? ('review' as const) : draft.status }
               store.saveProfile(next)
               setDraft(next)
               setReapproved(wasApproved)
