@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, Ref
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
-import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { useSession } from '../../lib/session'
@@ -529,8 +529,16 @@ export function Studio() {
             {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {/* A piece that was approved can be handed to the team for design,
                 motion or publishing. The request names the approved text. */}
-            {piece.status === 'approved' && <button className="button button-primary" onClick={() => { setExecFor(piece.id); setExecType('design') }}><Send size={15} /> اطلب تنفيذ</button>}
-            {piece.execution && <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {formatWhen(piece.execution.at)}</span>}
+            {piece.status === 'approved' && piece.execution?.state !== 'requested' && piece.execution?.state !== 'in_progress' && <button className="button button-primary" onClick={() => { setExecFor(piece.id); setExecType('design') }}><Send size={15} /> {piece.execution ? 'اطلب تنفيذ جديد' : 'اطلب تنفيذ'}</button>}
+            {piece.execution && <>
+              <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateLabel[piece.execution.state]} · {formatWhen(piece.execution.at)}</span>
+              {piece.execution.state === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
+              {piece.execution.state !== 'delivered' && <label className="button button-outline file-button">
+                رفع المخرج
+                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
+              </label>}
+              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
+            </>}
             {piece.status === 'approved' && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
           </div>
           {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}

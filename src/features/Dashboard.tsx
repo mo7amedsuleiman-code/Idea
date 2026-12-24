@@ -5,7 +5,7 @@ import { StatCard } from '../components/ui/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
-import { formatWhen, executionLabel } from '../data/content'
+import { formatWhen, executionLabel, executionStateLabel } from '../data/content'
 import { useBrandData } from './brand/store'
 import { BrandProfileCard } from './brand/ProfileCard'
 
@@ -60,7 +60,8 @@ export function Dashboard() {
   // What needs attention: pieces waiting for review, and approved pieces whose
   // execution was requested and not yet reported back.
   const reviewTasks = pieces.filter(p => p.status === 'review')
-  const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution)
+  const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution && p.execution.state !== 'delivered')
+  const deliveredCount = pieces.filter(p => p.execution?.state === 'delivered').length
   const tasks = [...executionTasks, ...reviewTasks]
 
   return <div className="dashboard-page">
@@ -155,9 +156,9 @@ export function Dashboard() {
       <section className="panel tasks-panel">
         <SectionTitle title="المهام المطلوبة" subtitle="أشياء تحتاج إلى انتباهك" action={<Badge tone={tasks.length ? 'warning' : 'success'}>{tasks.length ? `${arabicDigits(tasks.length)} بانتظار إجراء` : 'لا شيء'}</Badge>} />
         <div className="task-list">
-          {tasks.map(p => <Link className="task-row" key={p.id} to="/content-library">
+          {tasks.map(p => <Link className="task-row" key={p.id} to={p.execution ? `/content-studio/${p.id}` : '/content-library'}>
             <span className="task-priority high" />
-            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)}` : ''}</small></div>
+            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)} · ${executionStateLabel[p.execution.state]}` : ''}</small></div>
             <Badge tone={p.execution ? 'info' : 'warning'}>{p.execution ? 'تنفيذ' : 'مراجعة'}</Badge>
           </Link>)}
           {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">
@@ -166,6 +167,7 @@ export function Dashboard() {
             <Badge tone="info">اعتماد</Badge>
           </Link>}
           {tasks.length === 0 && store.pendingFields.length === 0 && <p className="tasks-empty"><CheckCircle2 size={14} /> كل المهام مكتملة.</p>}
+          {deliveredCount > 0 && <p className="muted-note" style={{ paddingTop: 10 }}>تم تسليم {arabicDigits(deliveredCount)} مخرجًا — الملفات في مكتبة المحتوى.</p>}
         </div>
       </section>
     </div>

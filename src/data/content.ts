@@ -168,10 +168,21 @@ export interface ContentPiece {
 
 export type ExecutionType = 'design' | 'motion' | 'publish'
 
+export type ExecutionState = 'requested' | 'in_progress' | 'delivered'
+
 export interface ExecutionRequest {
   type: ExecutionType
   at: string
   by: string
+  state: ExecutionState
+  /** The delivered file, as a data URL the workspace carries with the piece. */
+  deliverable?: { name: string; url: string; at: string }
+}
+
+export const executionStateLabel: Record<ExecutionState, string> = {
+  requested: 'بانتظار البدء',
+  in_progress: 'قيد التنفيذ',
+  delivered: 'تم التسليم',
 }
 
 export const EXECUTION_TYPES: { id: ExecutionType; label: string }[] = [

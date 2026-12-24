@@ -121,6 +121,8 @@ interface BrandStore {
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   requestExecution: (id: string, type: import('../../data/content').ExecutionType) => void
+  setExecutionState: (id: string, state: import('../../data/content').ExecutionState) => void
+  attachDeliverable: (id: string, file: File) => Promise<void>
   approvePiece: (id: string) => void
   returnPiece: (id: string, note: string) => void
   pieceById: (id: string) => ContentPiece | undefined
@@ -636,11 +638,46 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const requestExecution = (id: string, type: import('../../data/content').ExecutionType) => {
     const now = new Date().toISOString()
     const label = executionLabel(type)
-    setPieces(current => current.map(p => (p.id === id
-      ? { ...p, execution: { type, at: now, by: 'أنت' }, updatedAt: now, history: [{ at: now, action: `طلب تنفيذ: ${label}`, by: 'أنت' }, ...p.history] }
-      : p)))
+    // A new request replaces the old one, so the old delivered file is named in
+    // the history before it goes: nothing leaves the record without a trace.
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      const previous = p.execution?.deliverable
+      const entry = { at: now, action: `طلب تنفيذ: ${label}`, by: 'أنت', ...(previous ? { note: `المخرج السابق: ${previous.name}` } : {}) }
+      return { ...p, execution: { type, at: now, by: 'أنت', state: 'requested' as const }, updatedAt: now, history: [entry, ...p.history] }
+    }))
     setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `طلب تنفيذ: ${label}`, target: pieces.find(p => p.id === id)?.title || id }, ...current])
     notify(`تم تسجيل طلب التنفيذ (${label}). الطلب ظاهر في «المهام المطلوبة».`)
+  }
+
+  // The queue moves: a request starts, then a file is delivered, and the person
+  // who asked sees both the state and the file on the piece.
+  const setExecutionState = (id: string, state: import('../../data/content').ExecutionState) => {
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => (p.id === id && p.execution
+      ? { ...p, execution: { ...p.execution, state }, updatedAt: now, history: [{ at: now, action: `تنفيذ: ${state === 'in_progress' ? 'بدأ التنفيذ' : state === 'delivered' ? 'تم التسليم' : 'بانتظار البدء'}`, by: 'أنت' }, ...p.history] }
+      : p)))
+    notify(state === 'delivered' ? 'تم تسليم المخرج. ظاهر على المنشور وفي المكتبة.' : 'تم تحديث حالة التنفيذ.')
+  }
+
+  const attachDeliverable = async (id: string, file: File) => {
+    // The file travels inside the workspace document, so it has a ceiling; a
+    // larger file is refused here instead of failing at the next sync.
+    if (file.size > 1024 * 1024) {
+      notify('الحد الأقصى للمخرج ١ ميجابايت. اضغط الملف أو ارفع نسخة أصغر.')
+      return
+    }
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('unreadable'))
+      reader.readAsDataURL(file)
+    })
+    const now = new Date().toISOString()
+    setPieces(current => current.map(p => (p.id === id && p.execution
+      ? { ...p, execution: { ...p.execution, state: 'delivered' as const, deliverable: { name: file.name, url, at: now } }, updatedAt: now, history: [{ at: now, action: `تم التسليم: ${file.name}`, by: 'أنت' }, ...p.history] }
+      : p)))
+    notify('تم تسليم المخرج. ظاهر على المنشور وفي المكتبة.')
   }
 
   const approvePiece = (id: string) => {
@@ -687,7 +724,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     completion, activeVersion, pendingFields,
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, toggleExtract, acceptAllExtracts, notify,
-    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, approvePiece, returnPiece, pieceById,
+    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,
