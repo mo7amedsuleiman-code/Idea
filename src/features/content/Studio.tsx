@@ -101,11 +101,6 @@ export function Studio() {
   // والفورم الكامل بيفتح بس لما الشخص يضغط «تعديل الطلب». أول مرة — مفيش فكرة
   // ولا منشور — الفورم بيفتح لوحده، لأن مفيش حاجة تتلخّص أصلًا.
   const [editing, setEditing] = useState(false)
-  const [briefOpen, setBriefOpen] = useState(false)
-  // «المزيد» بيظهر لما الفكرة تكون مقطوعة فعلًا في الكارت — بالقياس مش بعدد
-  // حروف، لأن نفس النص بيتقطع على الموبايل ومش بيتقطع على الديسكتوب.
-  const briefRef = useRef<HTMLParagraphElement>(null)
-  const [briefClamped, setBriefClamped] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
@@ -144,7 +139,6 @@ export function Studio() {
     setFrameworkOverride('')
     // منشور تاني = الطلب اتغيّر: الفورم الكامل يتقفل والكارت يعرض الطلب الجديد.
     setEditing(false)
-    setBriefOpen(false)
   }, [piece?.id, piece?.updatedAt])
 
   // The passage is shown one shelf at a time: the piece enters, stops at each
@@ -297,7 +291,6 @@ export function Studio() {
         channel: piece.channelLabel,
         market: piece.marketName,
         profile: piece.profileName,
-        brief: piece.brief,
       }
     : {
         brand: store.brandName,
@@ -306,18 +299,7 @@ export function Studio() {
         channel: chosenChannel?.label ?? '',
         market: chosenMarket?.name ?? '',
         profile: chosenProfile ? profileTitle(chosenProfile) : '',
-        brief: form.brief,
       }
-
-  useEffect(() => {
-    if (briefOpen) return
-    const el = briefRef.current
-    if (!el) return
-    const check = () => setBriefClamped(el.scrollHeight - el.clientHeight > 1)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [briefOpen, requestSummary.brief, piece?.id, formOpen])
 
   const fieldClass = (key: string, extra = '') =>
     `field${extra ? ` ${extra}` : ''}${missing.includes(key) ? ' is-missing' : ''}`
@@ -551,21 +533,9 @@ export function Studio() {
             <span className="card-chip"><i>السوق</i> {requestSummary.market}</span>
             <span className="card-chip"><i>نمط الكتابة</i> {requestSummary.profile}</span>
           </div>
-          {requestSummary.brief.trim()
-            ? <div className={`card-brief${briefOpen ? ' is-open' : ''}`}>
-                <p ref={briefRef}>{requestSummary.brief}</p>
-                {(briefOpen || briefClamped) && <button type="button" className="link-button" onClick={() => setBriefOpen(open => !open)}>{briefOpen ? 'أقل' : 'المزيد'}</button>}
-              </div>
-            : <button type="button" className="card-brief is-empty" onClick={() => setEditing(true)}>اكتب فكرة المحتوى…</button>}
-          <div className="card-actions">
-            {!piece && <button className="button button-primary" disabled={busy} onClick={generate}>
-              <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
-            </button>}
-            <button type="button" className="button button-outline" onClick={() => setEditing(true)}>
-              <PenLine size={15} /> تعديل الطلب
-            </button>
-          </div>
-          {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين.</p>}
+          <button type="button" className="button button-outline" onClick={() => setEditing(true)}>
+            <PenLine size={15} /> تعديل الطلب
+          </button>
         </section>
         )}
         {error && <div className="inline-warn">{error}</div>}
@@ -597,6 +567,29 @@ export function Studio() {
         </div>}
 
         {pieceId && !piece && <div className="inline-warn">المنشور غير موجود — ربما حُذف، أو أن الرابط لا يخص هذه المساحة.</div>}
+
+        {!piece && <section className="panel gen-stage">
+          <div className="stage-head">
+            <div>
+              <div className="eyebrow"><PenLine size={13} /> مساحة التوليد</div>
+              <p className="stage-hint">اكتب الفكرة هنا، والنص بيظهر في نفس المكان ده.</p>
+            </div>
+          </div>
+          <textarea
+            className="stage-idea"
+            value={form.brief}
+            onChange={e => set({ brief: e.target.value })}
+            placeholder="عن أي شيء المنشور؟ اكتب الفكرة كما تشرحها لزميل…"
+            aria-label="فكرة المحتوى"
+          />
+          <div className="stage-foot">
+            <span className="muted-note">المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.</span>
+            <button className="button button-primary stage-generate" disabled={busy} onClick={generate}>
+              <PenLine size={17} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
+            </button>
+          </div>
+          {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
+        </section>}
 
         {piece && <>
         <section className="panel piece-sheet">

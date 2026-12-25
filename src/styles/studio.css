@@ -110,13 +110,13 @@
 .other-notes textarea{min-height:58px}
 .field-optional{font-size:10px;color:var(--muted);font-weight:400;margin-inline-start:6px}
 
-/* ---- استوديو المحتوى: عمود واحد بعرض قراءة مريح (٧٦٠px) في الحالتين:
-   مفيش نتيجة → الفورم لوحده. فيه نتيجة → نفس الفورم فوق، والنص تحته،
-   وبعده التحذيرات وملاحظات المحرك وقراءة الطلب وتعديل قبل الاعتماد والمصادر. */
-.studio-solo{display:flex;justify-content:center}
-.studio-flow{width:100%;max-width:760px;display:flex;flex-direction:column;gap:14px}
+/* ---- استوديو المحتوى: عمود واحد بعرض مساحة العمل (مفيش فراغ ميت حواليه).
+   فوق: كارت الطلب. تحته على طول: مساحة التوليد — الفكرة وزر التوليد قبل ما
+   النص يتولد، والنص والأدوات والتحذيرات والملاحظات في نفس المساحة بعده. */
+.studio-solo{display:block;width:100%}
+.studio-flow{width:100%;max-width:none;display:flex;flex-direction:column;gap:14px}
 .request-solo{min-width:0}
-.request-solo .form-grid{grid-template-columns:1fr;gap:13px}
+.request-solo .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .request-solo .field textarea{min-height:132px;font-size:12px}
 .request-solo .other-notes textarea{min-height:64px;font-size:11px}
 .request-solo .form-actions{flex-direction:column;align-items:stretch;gap:10px}
@@ -126,7 +126,27 @@
    كارت صغير — اسم العلامة والشرائح والفكرة — والفورم بيفتح بـ«تعديل الطلب». */
 .request-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .request-head .section-title{margin:0}
-.request-card{padding:15px 16px}
+.request-card{
+  padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:space-between;gap:10px
+}
+.request-card .card-chips{flex:1 1 420px;min-width:0}
+
+/* مساحة التوليد: ظاهرة من الأول وواخدة حيز كبير، الفكرة جواها وزر التوليد
+   معاها — مش فراغ تحت الكارت. */
+.gen-stage{display:flex;flex-direction:column;gap:12px;padding:16px 18px 18px}
+.stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stage-hint{margin:5px 0 0;font-size:11px;color:var(--muted)}
+.stage-gaps{font-size:10px;color:#912018;background:#fef3f2;border:1px solid #fda29b;border-radius:20px;padding:4px 10px}
+.stage-idea{
+  width:100%;min-height:190px;resize:vertical;border:1px solid var(--border);border-radius:11px;
+  padding:14px 15px;background:var(--surface);color:var(--text);outline:0;
+  font-size:14px;line-height:2.05;font-family:inherit
+}
+.stage-idea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(200,16,46,.09)}
+.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.stage-foot .muted-note{max-width:60ch;line-height:1.8}
+.stage-generate{height:46px;min-width:240px;font-size:13px}
 .card-chips{display:flex;flex-wrap:wrap;gap:6px}
 .card-chip{
   display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text);
@@ -183,12 +203,21 @@
   .piece-toolbar{flex-direction:column;align-items:stretch;gap:9px}
   .piece-toolbar .piece-actions{justify-content:space-between}
 }
+@media(max-width:900px){
+  .request-solo .form-grid{grid-template-columns:1fr;gap:13px}
+}
 @media(max-width:640px){
   .studio-flow{gap:12px}
-  .request-card{padding:13px}
+  .request-card{padding:12px;flex-direction:column;align-items:stretch}
+  /* في العمود، أساس 420px كان بيرفع الشرائح لطول 420px: الأساس بيتقاس بالطول
+     هنا، مش بالعرض. */
+  .request-card .card-chips{flex:0 0 auto;width:100%;align-items:flex-start}
+  .request-card .button{width:100%}
   .card-chip{font-size:10px;padding:3px 8px}
-  .card-actions{flex-direction:column-reverse;align-items:stretch}
-  .card-actions .button{width:100%;height:42px}
+  .gen-stage{padding:13px}
+  .stage-idea{min-height:160px;font-size:13px;padding:12px}
+  .stage-foot{flex-direction:column;align-items:stretch}
+  .stage-generate{width:100%}
   .icon-collapse{width:38px;height:34px;padding:0}
   .icon-collapse .btn-label{display:none}
   .piece-actions .button-primary{flex:1 0 100%;order:-1}
