@@ -122,6 +122,30 @@
 .request-solo .form-actions{flex-direction:column;align-items:stretch;gap:10px}
 .request-solo .form-actions .button{width:100%;height:44px}
 
+/* كارت الطلب: بعد أول طلب (وقبل التوليد كمان) الفورم الطويل بيتقفل ويبقى
+   كارت صغير — اسم العلامة والشرائح والفكرة — والفورم بيفتح بـ«تعديل الطلب». */
+.request-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.request-head .section-title{margin:0}
+.request-card{padding:15px 16px}
+.card-chips{display:flex;flex-wrap:wrap;gap:6px}
+.card-chip{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:20px;
+  padding:4px 10px;line-height:1.7;white-space:nowrap
+}
+.card-chip i{font-style:normal;color:var(--subtle);font-size:10px}
+.card-chip.is-brand{background:var(--accent-tint);border-color:#e8c9bb;color:var(--primary);font-weight:600}
+.card-chip.is-brand i{color:var(--primary);opacity:.75}
+.card-brief{margin:11px 0 0}
+.card-brief p{
+  margin:0;font-size:12.5px;line-height:2;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.card-brief.is-open p{display:block;overflow:visible;-webkit-line-clamp:unset}
+.card-brief .link-button{margin-top:2px;font-size:11px}
+.card-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px}
+.card-actions .button{height:38px}
+
 .piece-sheet{padding:0;overflow:hidden}
 .piece-toolbar{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
@@ -161,6 +185,10 @@
 }
 @media(max-width:640px){
   .studio-flow{gap:12px}
+  .request-card{padding:13px}
+  .card-chip{font-size:10px;padding:3px 8px}
+  .card-actions{flex-direction:column-reverse;align-items:stretch}
+  .card-actions .button{width:100%;height:42px}
   .icon-collapse{width:38px;height:34px;padding:0}
   .icon-collapse .btn-label{display:none}
   .piece-actions .button-primary{flex:1 0 100%;order:-1}
@@ -169,3 +197,9 @@
   .piece-sheet .framework-line{padding:0 12px}
   .piece-sheet .piece-foot{padding:10px 14px 12px}
 }
+.card-brief.is-empty{
+  display:block;width:100%;text-align:start;margin:11px 0 0;padding:10px 12px;
+  border:1px dashed var(--border);border-radius:10px;background:transparent;
+  color:var(--subtle);font-size:12px;font-family:inherit;cursor:pointer
+}
+.card-brief.is-empty:hover{border-color:var(--primary);color:var(--primary)}

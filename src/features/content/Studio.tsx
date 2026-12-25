@@ -97,6 +97,15 @@ export function Studio() {
   // 'failed' means the list could not be read at all: the picker disappears and
   // nothing is said. 'ok' with an empty list means this goal has no frameworks.
   const [frameworksState, setFrameworksState] = useState<'idle' | 'ok' | 'failed'>('idle')
+  // الطلب بيتعرض كارت صغير (اسم العلامة + الشرائح + الفكرة + «تعديل الطلب»)،
+  // والفورم الكامل بيفتح بس لما الشخص يضغط «تعديل الطلب». أول مرة — مفيش فكرة
+  // ولا منشور — الفورم بيفتح لوحده، لأن مفيش حاجة تتلخّص أصلًا.
+  const [editing, setEditing] = useState(false)
+  const [briefOpen, setBriefOpen] = useState(false)
+  // «المزيد» بيظهر لما الفكرة تكون مقطوعة فعلًا في الكارت — بالقياس مش بعدد
+  // حروف، لأن نفس النص بيتقطع على الموبايل ومش بيتقطع على الديسكتوب.
+  const briefRef = useRef<HTMLParagraphElement>(null)
+  const [briefClamped, setBriefClamped] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
@@ -133,6 +142,9 @@ export function Studio() {
     setEdit({ title: piece.title, body: piece.body, cta: piece.cta })
     setFrameworkOpen(false)
     setFrameworkOverride('')
+    // منشور تاني = الطلب اتغيّر: الفورم الكامل يتقفل والكارت يعرض الطلب الجديد.
+    setEditing(false)
+    setBriefOpen(false)
   }, [piece?.id, piece?.updatedAt])
 
   // The passage is shown one shelf at a time: the piece enters, stops at each
@@ -271,22 +283,64 @@ export function Studio() {
   const dayLabel = (iso: string) =>
     new Intl.DateTimeFormat('ar-EG-u-nu-arab', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T00:00:00'))
 
+  // الفورم الكامل بيفتح بالطلب، أو لما مفيش أي اختيار يتلخّص أصلًا (مساحة عمل
+  // جديدة من غير نمط أو سوق). غير كده الكارت الصغير هو الحالة الافتراضية، قبل
+  // التوليد وبعده.
+  const formOpen = editing || !(type && chosenChannel && chosenMarket && chosenProfile)
+  // الشرائح بتقرا من المنشور المحفوظ لما يكون فيه منشور (طلبه هو اللي اتبعت
+  // فعلًا)، ومن الفورم لما الشخص بيكتب طلب جديد.
+  const requestSummary = piece && !editing
+    ? {
+        brand: piece.brandName,
+        type: piece.typeLabel,
+        objective: piece.objectiveLabel,
+        channel: piece.channelLabel,
+        market: piece.marketName,
+        profile: piece.profileName,
+        brief: piece.brief,
+      }
+    : {
+        brand: store.brandName,
+        type: type?.label ?? '',
+        objective: chosenObjective?.label ?? '',
+        channel: chosenChannel?.label ?? '',
+        market: chosenMarket?.name ?? '',
+        profile: chosenProfile ? profileTitle(chosenProfile) : '',
+        brief: form.brief,
+      }
+
+  useEffect(() => {
+    if (briefOpen) return
+    const el = briefRef.current
+    if (!el) return
+    const check = () => setBriefClamped(el.scrollHeight - el.clientHeight > 1)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [briefOpen, requestSummary.brief, piece?.id, formOpen])
+
   const fieldClass = (key: string, extra = '') =>
     `field${extra ? ` ${extra}` : ''}${missing.includes(key) ? ' is-missing' : ''}`
+
+  // الحقل الناقص بيتفتح الفورم عشانه، والقفلة عليه بعد ما الـDOM يترسم.
+  useEffect(() => {
+    if (!missing.length) return
+    const first = document.querySelector(`[data-missing="${missing[0]}"]`)
+    if (!first) return
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const input = first.querySelector('input,select,textarea') as HTMLElement | null
+    if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 350)
+  }, [missing])
 
   const generate = async () => {
     if (inFlight.current) return
     if (gaps.length) {
       setMissing(gaps)
+      // الفورم الكامل هو اللي فيه الحقول، فبيتفتح عشان الناقص يتشاف ويتصلّح.
+      setEditing(true)
       setError(!store.profiles.length && gaps.includes('profile')
         ? 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول، وبعدين ولّد.'
         : `لسه ناقص: ${gapLabels.join('، ')}.`)
-      const first = document.querySelector(`[data-missing="${gaps[0]}"]`)
-      if (first) {
-        first.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        const input = first.querySelector('input,select,textarea') as HTMLElement | null
-        if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 350)
-      }
       return
     }
     setMissing([])
@@ -302,6 +356,8 @@ export function Studio() {
       setWarnings(result.piece ? result.warnings : [])
       if (result.piece) {
         setActiveId(result.piece.id)
+        // النص وصل: الطلب بيرجع كارت صغير فوقه.
+        setEditing(false)
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
       }
     } catch (err) {
@@ -381,8 +437,6 @@ export function Studio() {
 
     <div className="studio-solo">
       <div className="studio-flow">
-        <section className="panel request-solo">
-          <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
             ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
@@ -394,6 +448,12 @@ export function Studio() {
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
           <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
         </div>}
+        {formOpen ? (
+        <section className="panel request-solo">
+          <div className="request-head">
+            <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
+            {editing && <button type="button" className="button button-outline button-small" onClick={() => setEditing(false)}>إغلاق</button>}
+          </div>
         <div className="form-grid">
           <label className="field"><span>العلامة التجارية</span>
             <select value={store.brandName} disabled><option>{store.brandName}</option></select>
@@ -477,14 +537,41 @@ export function Studio() {
           </button>
         </div>
         {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
-        {error && <div className="inline-warn">{error}</div>}
-        {!piece && warnings.length > 0 && <ul className="warn-list">
-          {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
-        </ul>}
         <p className="muted-note studio-note">
           المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
         </p>
         </section>
+        ) : (
+        <section className="panel request-card">
+          <div className="card-chips">
+            <span className="card-chip is-brand"><i>العلامة</i> {requestSummary.brand}</span>
+            <span className="card-chip"><i>نوع المحتوى</i> {requestSummary.type}</span>
+            <span className="card-chip"><i>الهدف</i> {requestSummary.objective}</span>
+            <span className="card-chip"><i>القناة</i> {requestSummary.channel}</span>
+            <span className="card-chip"><i>السوق</i> {requestSummary.market}</span>
+            <span className="card-chip"><i>نمط الكتابة</i> {requestSummary.profile}</span>
+          </div>
+          {requestSummary.brief.trim()
+            ? <div className={`card-brief${briefOpen ? ' is-open' : ''}`}>
+                <p ref={briefRef}>{requestSummary.brief}</p>
+                {(briefOpen || briefClamped) && <button type="button" className="link-button" onClick={() => setBriefOpen(open => !open)}>{briefOpen ? 'أقل' : 'المزيد'}</button>}
+              </div>
+            : <button type="button" className="card-brief is-empty" onClick={() => setEditing(true)}>اكتب فكرة المحتوى…</button>}
+          <div className="card-actions">
+            {!piece && <button className="button button-primary" disabled={busy} onClick={generate}>
+              <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
+            </button>}
+            <button type="button" className="button button-outline" onClick={() => setEditing(true)}>
+              <PenLine size={15} /> تعديل الطلب
+            </button>
+          </div>
+          {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين.</p>}
+        </section>
+        )}
+        {error && <div className="inline-warn">{error}</div>}
+        {!piece && warnings.length > 0 && <ul className="warn-list">
+          {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
+        </ul>}
 
         {failure && <div className="quota-block engine-fail" role="alert">
           <TriangleAlert size={22} />
