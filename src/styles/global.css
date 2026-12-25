@@ -333,7 +333,7 @@ a.task-row:hover{background:var(--surface-2)}
 .cal-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:11px}
 .cal-table{width:100%;border-collapse:separate;border-spacing:0;min-width:820px}
 .cal-table thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);color:var(--muted);font-size:10px;font-weight:600;padding:11px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
-.cal-table td{padding:9px 10px;border-bottom:1px solid var(--surface-3);vertical-align:top;font-size:11px;background:#fff}
+.cal-table td{padding:8px 8px;border-bottom:1px solid var(--surface-3);vertical-align:top;font-size:11px;background:#fff}
 .cal-table tr.is-today td{background:#FFF8F4}
 .cal-table tr.is-today .cal-date strong{color:var(--primary)}
 .cal-week{background:var(--accent-tint);color:var(--primary);font-weight:600;white-space:nowrap;text-align:center;vertical-align:middle}
@@ -369,19 +369,20 @@ a.task-row:hover{background:var(--surface-2)}
 }
 
 /* عرض أنسب للجدول: الموضوع أعرض خانة، وأسابيع متبادلة اللون */
-.cal-table th:nth-child(1),.cal-table td.cal-week{width:88px}
-.cal-table th:nth-child(2),.cal-table td.cal-date{width:96px}
-.cal-table th:nth-child(3),.cal-table td.cal-day{width:70px}
-.cal-table th:nth-child(4){width:96px}
-.cal-table th:nth-child(5){width:120px}
-.cal-table th:nth-child(8){width:120px}
+.cal-table th:nth-child(1),.cal-table td.cal-week{width:78px}
+.cal-table th:nth-child(2),.cal-table td.cal-date{width:86px}
+.cal-table th:nth-child(3),.cal-table td.cal-day{width:58px}
+.cal-table th:nth-child(4){width:72px}
+.cal-table th:nth-child(5){width:110px}
+.cal-table th:nth-child(8){width:100px}
+.cal-table th:nth-child(9),.cal-table td[data-label="انشر"]{width:74px}
 .cal-table tr.week-even td{background:#FCFAF7}
 .cal-table tr.week-even.is-today td{background:#FFF8F4}
 .cal-table tr.week-even .cal-week{background:var(--surface-3)}
 .cal-week{vertical-align:top;padding-top:12px !important}
 .cal-table td.cal-date strong{font-size:12px}
-.cal-table td[data-label="الموضوع / الكابشن"]{min-width:220px}
-.cal-table td[data-label="بريف المصمم"]{min-width:180px}
+.cal-table td[data-label="الموضوع / الكابشن"]{min-width:190px}
+.cal-table td[data-label="بريف المصمم"]{min-width:130px}
 .calendar-chip{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.5}
 @media(max-width:800px){
   .calendar-head{flex-direction:column;align-items:stretch;gap:10px}
@@ -389,4 +390,17 @@ a.task-row:hover{background:var(--surface-2)}
   .calendar-tools{justify-content:space-between;gap:8px}
   .calendar-tools .seg-pair{display:flex;flex-direction:row}
   .seg-pair .seg-option{white-space:nowrap}
+}
+
+/* التقويم: اختيار الموضوع من المكتبة، وعمود النشر */
+.cal-library{position:relative;margin-top:4px}
+.cal-lib-btn{list-style:none;display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--primary);cursor:pointer;padding:3px 0}
+.cal-lib-btn::-webkit-details-marker{display:none}
+.cal-lib-menu{position:absolute;z-index:30;margin-top:6px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-2);padding:6px;min-width:260px;max-height:260px;overflow:auto;display:grid;gap:2px}
+.cal-lib-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-radius:7px;font-size:11px;text-align:right;color:var(--text)}
+.cal-lib-item:hover{background:var(--surface-2)}
+.cal-lib-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-publish{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--surface-2);color:var(--subtle);border-radius:7px;padding:5px 9px;font-size:10px;cursor:not-allowed}
+@media(max-width:800px){
+  .cal-lib-menu{position:static;box-shadow:none;border:0;padding:4px 0;min-width:0;max-height:none}
 }

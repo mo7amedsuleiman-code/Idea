@@ -2,7 +2,17 @@
 // studio writes into it, review moves its status, the library lists it and the
 // dashboard counts it. There is no second shape for content anywhere.
 
-export type PieceStatus = 'draft' | 'review' | 'approved'
+// حالات المنشور الخمسة: واحدة بس، مستخدمة في التقويم والمهام والمراجعات
+// والمكتبة والاستوديو. مفيش قاموس تاني.
+export type PieceStatus = 'idea' | 'draft' | 'review' | 'in_progress' | 'published'
+
+export const PIECE_STATUSES: PieceStatus[] = ['idea', 'draft', 'review', 'in_progress', 'published']
+
+/** اتخطّى المراجعة: في المكتبة، وجاهز للتنفيذ أو النشر. */
+export const isApproved = (status: PieceStatus) => status === 'in_progress' || status === 'published'
+
+/** النص لسه بيتكتب: يقدر صاحبه يعدّله. */
+export const isEditable = (status: PieceStatus) => status === 'idea' || status === 'draft' || status === 'review'
 
 export interface Choice {
   id: string
@@ -211,15 +221,19 @@ export const executionLabel = (type: ExecutionType): string =>
   EXECUTION_TYPES.find(t => t.id === type)?.label ?? type
 
 export const statusLabel: Record<PieceStatus, string> = {
-  draft: 'مسودة',
-  review: 'بانتظار المراجعة',
-  approved: 'معتمد',
+  idea: 'فكرة',
+  draft: 'درافت',
+  review: 'قيد المراجعة',
+  in_progress: 'قيد التنفيذ',
+  published: 'منشور',
 }
 
-export const statusTone: Record<PieceStatus, 'neutral' | 'warning' | 'success'> = {
+export const statusTone: Record<PieceStatus, 'neutral' | 'warning' | 'info' | 'success'> = {
+  idea: 'neutral',
   draft: 'neutral',
   review: 'warning',
-  approved: 'success',
+  in_progress: 'info',
+  published: 'success',
 }
 
 export const formatWhen = (iso?: string) => {

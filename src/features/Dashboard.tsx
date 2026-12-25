@@ -5,7 +5,7 @@ import { StatCard } from '../components/ui/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
-import { formatWhen, executionLabel, executionStateText } from '../data/content'
+import { formatWhen, executionLabel, executionStateText, isApproved } from '../data/content'
 import { useBrandData } from './brand/store'
 import { BrandProfileCard } from './brand/ProfileCard'
 
@@ -28,7 +28,7 @@ export function Dashboard() {
   const limit = usage.limit
   const pieces = store.pieces
 
-  const approved = pieces.filter(p => p.status === 'approved').length
+  const approved = pieces.filter(p => isApproved(p.status)).length
   const drafts = pieces.filter(p => p.status === 'draft').length
   const review = pieces.filter(p => p.status === 'review').length
 
@@ -60,7 +60,7 @@ export function Dashboard() {
   // What needs attention: pieces waiting for review, and approved pieces whose
   // execution was requested and not yet reported back.
   const reviewTasks = pieces.filter(p => p.status === 'review')
-  const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution && p.execution.state !== 'delivered')
+  const executionTasks = pieces.filter(p => isApproved(p.status) && p.execution && p.execution.state !== 'delivered')
   const deliveredCount = pieces.filter(p => p.execution?.state === 'delivered').length
   const tasks = [...executionTasks, ...reviewTasks]
 

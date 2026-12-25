@@ -32,7 +32,7 @@ import {
   type GlossaryTerm,
   type Market,
   type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf } from '../../data/brand'
-import { CHANNELS, CONTENT_TYPES, OBJECTIVES, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
+import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
@@ -762,7 +762,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const now = new Date().toISOString()
     setPieces(current => current.map(p => {
       if (p.id !== id) return p
-      if (p.status === 'approved') return p
+      if (!isEditable(p.status)) return p
       return {
         ...p,
         ...patch,
@@ -868,7 +868,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (patch.scheduledAt !== undefined) next.scheduledAt = clean
       if (patch.status !== undefined && patch.status !== p.status) {
         next.status = patch.status
-        if (patch.status === 'approved') { next.approvedAt = now; next.approvedBy = 'أنت' }
+        if (isApproved(patch.status)) { next.approvedAt = now; next.approvedBy = 'أنت' }
       }
       const what = patch.status !== undefined && patch.status !== p.status ? `حالة النص: ${patch.status}`
         : patch.scheduledAt !== undefined ? 'تاريخ النشر المخطط'
@@ -889,7 +889,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setPieces(current => current.map(p => (p.id === id
       ? {
           ...p,
-          status: 'approved',
+          status: 'in_progress',
           updatedAt: now,
           approvedAt: now,
           approvedBy: 'أنت',

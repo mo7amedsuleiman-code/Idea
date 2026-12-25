@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, Ref
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
-import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
+import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
@@ -549,13 +549,13 @@ export function Studio() {
           {edit && <details className="edit-box">
             <summary>تعديل قبل الاعتماد</summary>
             <label className="field"><span>Hook</span>
-              <input type="text" value={edit.title} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, title: e.target.value })} />
+              <input type="text" value={edit.title} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, title: e.target.value })} />
             </label>
             <label className="field"><span>النص</span>
-              <textarea ref={bodyRef} className="piece-body" rows={6} value={edit.body} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, body: e.target.value })} />
+              <textarea ref={bodyRef} className="piece-body" rows={6} value={edit.body} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, body: e.target.value })} />
             </label>
             <label className="field"><span>Call to Action</span>
-              <input type="text" value={edit.cta} disabled={piece.status === 'approved'} onChange={e => setEdit({ ...edit, cta: e.target.value })} />
+              <input type="text" value={edit.cta} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, cta: e.target.value })} />
             </label>
           </details>}
 
@@ -566,17 +566,17 @@ export function Studio() {
           </label>
 
           <div className="piece-actions">
-            {piece.status !== 'approved' && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {piece.status !== 'approved' && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
             {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
-            {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {/* A piece that was approved can be handed to the team for design,
                 motion or publishing. The request names the approved text, and
                 the plan decides whether it is offered and how much is left. */}
-            {piece.status === 'approved' && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
+            {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
               ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
               : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
-            {piece.status === 'approved' && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
+            {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
             {piece.execution && <>
               <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
               {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
@@ -586,7 +586,7 @@ export function Studio() {
               </label>}
               {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
             </>}
-            {piece.status === 'approved' && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
           </div>
           {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
 

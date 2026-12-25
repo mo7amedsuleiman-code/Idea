@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
-import { formatWhen } from '../data/content'
+import { formatWhen, isApproved } from '../data/content'
 import { useBrandData } from './brand/store'
 import { canApprove, canEditText, useCaps } from './team/caps'
 
@@ -15,7 +15,7 @@ export function Approvals() {
   const caps = useCaps()
   const queue = store.pieces.filter(p => p.status === 'review')
   const approved = store.pieces
-    .filter(p => p.status === 'approved')
+    .filter(p => isApproved(p.status))
     .sort((a, b) => (b.approvedAt || '').localeCompare(a.approvedAt || ''))
     .slice(0, 6)
   const [busy, setBusy] = useState('')

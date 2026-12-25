@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
-import { executionLabel, executionStateOf, executionStateText, formatWhen } from '../data/content'
+import { executionLabel, executionStateOf, executionStateText, formatWhen, isApproved } from '../data/content'
 import { useBrandData } from './brand/store'
 
 // المهام المطلوبة: نفس اللي في الرئيسية، بس بتفصيل. كل صف هو شيء حقيقي في
@@ -17,7 +17,7 @@ export function Tasks() {
   const pieces = store.pieces
   const [filter, setFilter] = useState<Filter>('all')
 
-  const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution && executionStateOf(p.execution) !== 'delivered')
+  const executionTasks = pieces.filter(p => isApproved(p.status) && p.execution && executionStateOf(p.execution) !== 'delivered')
   const reviewTasks = pieces.filter(p => p.status === 'review')
   const identityPending = store.pendingFields.length
   const total = executionTasks.length + reviewTasks.length + (identityPending ? 1 : 0)

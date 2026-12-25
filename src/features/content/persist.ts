@@ -180,7 +180,13 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     questions: byId(seedQuestions, data.questions),
     docs: byId(seedDocs, data.docs),
     extracts: byId(seedExtracts, data.extracts),
-    pieces: Array.isArray(data.pieces) ? data.pieces : [],
+    // «معتمد» اتقسم لـ«قيد التنفيذ» و«منشور»: أي قطعة محفوظة بالحالة القديمة
+    // بتتقرأ كـ«قيد التنفيذ»، فالبيانات القديمة ماتضيعش ومفيش قاموسين.
+    pieces: Array.isArray(data.pieces)
+      ? (data.pieces as ContentPiece[]).map(piece => (piece && (piece as { status?: string }).status === 'approved'
+        ? { ...piece, status: 'in_progress' as const }
+        : piece))
+      : [],
   }
 }
 

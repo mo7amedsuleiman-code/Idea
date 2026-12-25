@@ -3,15 +3,17 @@ import { Link } from 'react-router-dom'
 import { CheckCircle2, FileText, RotateCcw, Search, Sparkles } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { formatWhen, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
+import { formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
   { id: 'all', label: 'الكل' },
-  { id: 'draft', label: 'مسودة' },
-  { id: 'review', label: 'بانتظار المراجعة' },
-  { id: 'approved', label: 'معتمد' },
+  { id: 'idea', label: statusLabel.idea },
+  { id: 'draft', label: statusLabel.draft },
+  { id: 'review', label: statusLabel.review },
+  { id: 'in_progress', label: statusLabel.in_progress },
+  { id: 'published', label: statusLabel.published },
 ]
 
 export function Library() {
@@ -28,9 +30,11 @@ export function Library() {
   const selected = selectedId ? store.pieceById(selectedId) : undefined
   const counts = {
     all: store.pieces.length,
+    idea: store.pieces.filter(p => p.status === 'idea').length,
     draft: store.pieces.filter(p => p.status === 'draft').length,
     review: store.pieces.filter(p => p.status === 'review').length,
-    approved: store.pieces.filter(p => p.status === 'approved').length,
+    in_progress: store.pieces.filter(p => p.status === 'in_progress').length,
+    published: store.pieces.filter(p => p.status === 'published').length,
   }
 
   return <div className="content-page">
@@ -38,7 +42,7 @@ export function Library() {
       <div>
         <div className="eyebrow"><FileText size={14} /> مكتبة المحتوى</div>
         <h1>مكتبة المحتوى</h1>
-        <p>{counts.all ? `${counts.all} منشور · ${counts.approved} معتمد · ${counts.review} بانتظار المراجعة` : 'جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.'}</p>
+        <p>{counts.all ? `${counts.all} منشور · ${counts.in_progress + counts.published} جاهز · ${counts.review} قيد المراجعة` : 'جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.'}</p>
       </div>
       <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
     </div>
@@ -121,7 +125,7 @@ export function Library() {
             </div>
           </>}
 
-          {selected.status === 'approved' && <p className="piece-approved">اعتُمد في {formatWhen(selected.approvedAt)} بواسطة {selected.approvedBy}.</p>}
+          {isApproved(selected.status) && <p className="piece-approved">اعتُمد في {formatWhen(selected.approvedAt)} بواسطة {selected.approvedBy}.</p>}
           {selected.status === 'draft' && <div className="piece-actions">
             <Link className="button button-outline" to={`/content-studio/${selected.id}`}>فتح في الاستوديو</Link>
           </div>}
