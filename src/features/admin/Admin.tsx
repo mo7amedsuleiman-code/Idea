@@ -7,7 +7,7 @@ import { ApiError, adminIdentityRequests, adminIdentityUpdate, apiCall, messageF
 import { useSession } from '../../lib/session'
 import { formatWhen } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
-import { ALL_PLANS, APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_PLANS, isManagedPlan, planById } from '../plan'
+import { ALL_PLANS, APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_PLANS, UNKNOWN_PLAN_LABEL, isManagedPlan, planById, planName } from '../plan'
 
 // One page, for the platform owner only: every account, its workspace, its
 // plan, its state. The worker decides who may open it (a session whose email is
@@ -546,8 +546,8 @@ export function Admin() {
     <section className="panel table-panel">
       <SectionTitle
         title="الحسابات"
-        subtitle={loading ? 'بيقرأ من السيرفر…' : `${accounts.length} حساب · ${active} نشط`}
-        action={<span className="muted-note"><Users size={14} /> {accounts.length}</span>}
+        subtitle={loading ? 'بيقرأ من السيرفر…' : `${arabicDigits(accounts.length)} حساب · ${arabicDigits(active)} نشط`}
+        action={<span className="muted-note"><Users size={14} /> {arabicDigits(accounts.length)}</span>}
       />
       {error && <div className="inline-warn">{error}</div>}
       {notice && <div className="inline-success">{notice}</div>}
@@ -561,7 +561,7 @@ export function Admin() {
             </thead>
             <tbody>
               {accounts.map(account => {
-                const known = ALL_PLANS.some(p => p.id === account.plan)
+                const knownLabel = planName(account.plan)
                 const managedAccount = isManagedPlan(account.plan) || account.accountKind === 'managed'
                 const busy = busyId === account.workspaceId
                 return <tr key={account.workspaceId}>
@@ -582,7 +582,7 @@ export function Admin() {
                       disabled={busy}
                       onChange={e => void changePlan(account, e.target.value)}
                     >
-                      {!known && account.plan && <option value={account.plan}>{account.plan}</option>}
+                      {!knownLabel && account.plan && <option value={account.plan}>{UNKNOWN_PLAN_LABEL}</option>}
                       <optgroup label="المنصة فقط">
                         {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
                       </optgroup>
@@ -593,12 +593,6 @@ export function Admin() {
                   </td>
                   <td>
                     <Badge tone={managedAccount ? 'success' : 'neutral'}>{managedAccount ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge>
-                    <div className="admin-kind-switch" role="group" aria-label="نوع الاشتراك">
-                      <button type="button" className={managedAccount ? 'is-on' : ''} disabled={busy || managedAccount}
-                        onClick={() => void changePlan(account, MANAGED_PLANS[0].id)}>منصة + تنفيذ</button>
-                      <button type="button" className={!managedAccount ? 'is-on' : ''} disabled={busy || !managedAccount}
-                        onClick={() => void changePlan(account, APP_PLANS[0].id)}>منصة فقط</button>
-                    </div>
                   </td>
                   <td><Badge tone={account.disabled ? 'warning' : 'success'}>{account.disabled ? 'متوقف' : 'نشط'}</Badge></td>
                   <td>{account.createdAt ? formatWhen(account.createdAt) : '—'}</td>
@@ -703,7 +697,7 @@ export function Admin() {
       <div className="plan-instructions">
         <label className="field">
           <span>تعليمات الدفع الافتراضية (بتتبعت واتساب مع كل طلب)</span>
-          <textarea rows={3} value={instructionsDraft} onChange={event => setInstructionsDraft(event.target.value)} placeholder="مثال: التحويل على حساب البنك الأهلي 1234… أو InstaPay على 0100…، وبعد التحويل ابعت صورة التحويل على نفس الرقم." />
+          <textarea rows={3} value={instructionsDraft} onChange={event => setInstructionsDraft(event.target.value)} placeholder="اكتب هنا اسم البنك أو محفظة الدفع اللي التحويل عليها، واطلب صورة الإيصال على نفس الرقم. الأرقام اللي بتكتبها هنا هي اللي بتتبعت للعميل." />
         </label>
         <div className="piece-actions">
           <button className="button button-outline button-small" disabled={instructionsBusy} onClick={() => void saveInstructions()}>حفظ التعليمات</button>
@@ -791,7 +785,7 @@ export function Admin() {
 
           <label className="field" style={{ marginTop: 12 }}>
             <span>تعليمات دفع خاصة بالطلب ده (اختياري — تغلب على الافتراضية)</span>
-            <textarea rows={3} value={planNoteDraft} onChange={event => setPlanNoteDraft(event.target.value)} placeholder="مثال: تحويل بنكي على حساب … أو InstaPay على … ثم ابعت صورة التحويل." />
+            <textarea rows={3} value={planNoteDraft} onChange={event => setPlanNoteDraft(event.target.value)} placeholder="اكتب تعليمات الدفع للطلب ده: اسم البنك أو محفظة الدفع، وصورة الإيصال على نفس الرقم." />
           </label>
           <div className="piece-actions">
             <button className="button button-outline button-small" disabled={busy} onClick={() => void updatePlanRequest(openedPlan, { note: planNoteDraft })}>حفظ التعليمات</button>

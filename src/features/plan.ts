@@ -70,6 +70,16 @@ export const DEFAULT_PLAN_ID = APP_PLANS[0].id
 export const planById = (id?: string | null): AppPlan =>
   ALL_PLANS.find(plan => plan.id === id) ?? APP_PLANS[0]
 
+/**
+ * اسم الباقة لو موجودة في الكتالوج، وnull لو مش موجودة.
+ * الشاشات بتستخدمها عشان ما تعرضش id خام للشخص لو الباقة اتشالت من الكتالوج.
+ */
+export const planName = (id?: string | null): string | null =>
+  ALL_PLANS.find(plan => plan.id === id)?.label ?? null
+
+/** الاسم اللي بيتقال لما الباقة مش في الكتالوج خالص. */
+export const UNKNOWN_PLAN_LABEL = 'باقة غير معروفة'
+
 export const isManagedPlan = (id?: string | null): boolean =>
   MANAGED_PLANS.some(plan => plan.id === id)
 
