@@ -1,37 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { HERO, SPLASH_BADGE } from './splash-copy'
 import { markets } from '../data/brand'
-import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, planTabs, plansByTab, pricingHead, services, sprint, type MarketId, type PlanTabId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
 import { PRODUCT } from '../data/product'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
-
-// The Egypt / outside-Egypt control. One piece of state drives all three
-// blocks, so the same two buttons appear above the packages, above the
-// identity block and above the services, and all three move together.
-const PRICE_TABS = ['داخل مصر', 'خارج مصر'] as const
-
-function PriceSwitch({ active, onPick, label, small }: {
-  active: number
-  onPick: (i: number) => void
-  label: string
-  small?: boolean
-}) {
-  return <div className={small ? 'pub-market-switch is-inline' : 'pub-market-switch'} role="group" aria-label={label}>
-    {PRICE_TABS.map((tab, i) => <button
-      key={tab}
-      type="button"
-      aria-pressed={active === i}
-      className={active === i ? 'pub-market-tab is-active' : 'pub-market-tab'}
-      onClick={() => onPick(i)}
-    >{tab}</button>)}
-  </div>
-}
 
 // The nav mark introduces itself once per page load: returning to the home page
 // inside the same session finds it already settled.
@@ -69,12 +46,6 @@ const tone = 'رصين وواضح'
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [marketTab, setMarketTab] = useState(0)
-  // Pricing has its own two-way switch (inside Egypt / outside Egypt), separate
-  // from the markets selector, which drives the dialect samples only. The
-  // numbers live in pricing.ts, keyed by market.
-  const [priceTab, setPriceTab] = useState(0)
-  const [planTab, setPlanTab] = useState<PlanTabId>('platform')
-  const priceMarket: MarketId = priceTab === 0 ? 'eg' : 'gulf'
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
 
   // A link from an inner page arrives as /#how: scroll once the sections exist.
@@ -272,86 +243,6 @@ export function Home() {
               <span>المصدر: معجم العلامة</span>
               <span>السوق: مصري</span>
             </div>
-          </div>
-        </section>
-
-        <section className="pub-section" id="pricing">
-          <div className="pub-section-head">
-            <span className="pub-eyebrow"><Sparkles size={13} /> الأسعار</span>
-            <h2>{pricingHead.headline}</h2>
-            <p>{pricingHead.sub}</p>
-          </div>
-
-          <div className="pub-plan-controls">
-            <div className="pub-plan-tabs" role="tablist" aria-label="الباقات">
-              {planTabs.map(t => <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={planTab === t.id}
-                className={planTab === t.id ? 'pub-plan-tab is-active' : 'pub-plan-tab'}
-                onClick={() => setPlanTab(t.id)}
-              >{t.label}</button>)}
-            </div>
-            <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة الأسعار" small />
-          </div>
-
-          <div className="pub-sprint">
-            <div className="pub-sprint-copy">
-              <strong>{sprint.title}</strong>
-              <p>{sprint.line}</p>
-            </div>
-            <div className="pub-sprint-price">
-              <b>{formatMarketPrice(sprint.prices[priceMarket], priceMarket)}</b>
-              <small>{cadenceLabel[sprint.prices[priceMarket].cadence ?? 'once']}</small>
-            </div>
-          </div>
-
-          <div className="pub-pricing">
-            {plansByTab[planTab].map(p => <div className={`pub-price-card${p.recommended ? ' is-pick' : ''}`} key={p.id}>
-              <span className={`pub-price-badge${p.recommended ? '' : ' is-empty'}`} aria-hidden={!p.recommended}>{p.recommended ? '★ ' + (planTab === 'platform' ? 'الأكثر طلبًا' : 'الموصى بها') : '\u00a0'}</span>
-              <div className="pub-price-head"><strong>{p.label}</strong>{p.tag && <span>{p.tag}</span>}</div>
-              <div className="pub-price-amount"><b>{formatMarketPrice(p.prices[priceMarket], priceMarket)}</b><small>{cadenceLabel[p.prices[priceMarket].cadence ?? 'monthly']}</small></div>
-              {p.blurb && <p className="pub-price-blurb">{p.blurb}</p>}
-              <ul className="pub-price-list">
-                {masterFeatures.map(f => {
-                  const value = p.features[f.id]
-                  const off = value === false
-                  return <li key={f.id} className={off ? 'is-off' : undefined}>
-                    <span className="pub-feat-mark">
-                      {typeof value === 'number' || typeof value === 'string'
-                        ? <b className={typeof value === 'string' ? 'is-text' : undefined}>{value}</b>
-                        : off ? <X size={12} strokeWidth={3} aria-hidden /> : <Check size={12} strokeWidth={3} aria-hidden />}
-                    </span>
-                    <span className="pub-feat-label">{f.label}</span>
-                  </li>
-                })}
-              </ul>
-              {p.cta && <Link className="pub-price-cta" to={`/auth?tab=signup&plan=${p.id}`}>{p.cta}</Link>}
-            </div>)}
-          </div>
-
-          <h3 className="pub-subhead">بناء هوية العلامة</h3>
-          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة أسعار الهوية" small />
-          <div className="pub-identity">
-            {identityOptions.map(o => <div className="pub-identity-opt" key={o.id}>
-              <strong>{o.title}</strong>
-              <span className="pub-identity-price">{formatMarketPrice(o.prices[priceMarket], priceMarket)}</span>
-              <p>{o.note}</p>
-            </div>)}
-          </div>
-
-          <h3 className="pub-subhead">خدمات منفصلة</h3>
-          <PriceSwitch active={priceTab} onPick={setPriceTab} label="عملة أسعار الخدمات" small />
-          <div className="pub-services">
-            {services.map(row => {
-              const price = row.prices[priceMarket]
-              const amount = `${formatMarketPrice(price, priceMarket)}${price.cadence ? ` ${cadenceLabel[price.cadence]}` : ''}${row.note ? ` ${row.note}` : ''}`
-              return <div className="pub-service" key={row.id}>
-                <span className="pub-service-label">{row.label}{row.detail && <span className="pub-service-detail">{row.detail}</span>}</span>
-                <span className="pub-service-price">{amount}</span>
-              </div>
-            })}
           </div>
         </section>
 
