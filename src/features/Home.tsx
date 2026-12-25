@@ -96,9 +96,9 @@ export function Home() {
     <main>
       {/* الهيرو عمودين: الكلام يمين، وسكرينات المنتج شمال */}
       <section className="pub-home-hero">
-        <div className="pub-hero-copy">
-          <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
+        <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
 
+        <div className="pub-hero-copy">
           <h1 className="pub-home-head">
             <span className="pub-head-line">{HERO.line1}</span>
             <span className="pub-head-line is-blue">{HERO.line2}</span>

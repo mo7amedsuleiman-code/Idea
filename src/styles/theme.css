@@ -196,9 +196,10 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 
 /* الهيرو عمودين: الكلام يمين (العنوان من جزئين، الوصف، الزرارين، سطر الثقة)،
    وسكرينات المنتج شمال في كومة مايلة بلافتات. على الموبايل عمود واحد. */
-.pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:52px;align-items:center;text-align:right}
-.pub-hero-copy{min-width:0}
-.pub-home .pub-home-head{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:16px 0 0;max-width:560px;text-wrap:balance}
+.pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"tag tag" "copy shots";column-gap:52px;row-gap:20px;align-items:start;text-align:right}
+.pub-home .pub-home-tag{grid-area:tag;justify-self:start;margin:0}
+.pub-hero-copy{grid-area:copy;min-width:0}
+.pub-home .pub-home-head{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:0;max-width:560px;text-wrap:balance}
 .pub-head-line{display:block}
 .pub-head-line.is-blue{color:var(--primary)}
 .pub-home .pub-home-def{font-size:14px;line-height:1.95;max-width:520px;margin:16px 0 0}
@@ -206,19 +207,23 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 .pub-hero-trust{margin:14px 0 0;font-size:11px;color:var(--subtle)}
 
 /* كومة السكرينات: واحدة قدّام، واتنين وراها مايلين، كل واحدة بلافتتها */
-.pub-shots{position:relative;margin:0;padding:0;aspect-ratio:1.06;min-width:0}
+.pub-shots{grid-area:shots;position:relative;margin:0;padding:0;aspect-ratio:1.06;min-width:0;align-self:start}
 .pub-shot{position:absolute;margin:0;z-index:1}
-.pub-shot figcaption{display:inline-flex;align-items:center;font-size:10px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;box-shadow:var(--shadow-1);margin-bottom:7px;position:relative;z-index:2;white-space:nowrap}
+/* اللافتة جوه الكارت نفسه، عشان أعلى السكرين يبقى على نفس خط أعلى العنوان بالظبط */
+.pub-shot figcaption{position:absolute;bottom:100%;right:6px;margin-bottom:7px;z-index:4;display:inline-flex;align-items:center;font-size:10px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;box-shadow:var(--shadow-1);white-space:nowrap}
 .pub-shot img{width:100%;display:block;border-radius:11px;border:1px solid var(--border);box-shadow:0 18px 40px rgba(15,23,42,.16);background:#fff}
 .pub-shot.is-main{width:84%;right:0;top:13%;z-index:3}
-.pub-shot.is-back-top{width:54%;left:0;top:0;transform:rotate(3deg);z-index:1}
+.pub-shot.is-back-top{width:54%;left:0;top:8px;transform:rotate(3deg);z-index:1}
 .pub-shot.is-back-bottom{width:54%;left:4%;bottom:0;transform:rotate(-3deg);z-index:2}
 @media(max-width:900px){
-  .pub-home .pub-home-hero{grid-template-columns:1fr;gap:30px;padding:30px 16px 8px;text-align:center}
-  .pub-home .pub-home-head{margin:16px auto 0;max-width:640px}
+  .pub-home .pub-home-hero{grid-template-columns:1fr;grid-template-areas:"tag" "copy" "shots";row-gap:22px;padding:30px 16px 8px;text-align:center}
+  .pub-home .pub-home-tag{justify-self:center}
+  .pub-home .pub-home-head{margin:0 auto;max-width:640px}
   .pub-home .pub-home-def{margin:16px auto 0;max-width:560px;font-size:12.5px}
   .pub-home .pub-hero-actions{flex-direction:column;align-items:stretch;width:100%;max-width:420px;margin-left:auto;margin-right:auto}
   .pub-hero-trust{margin-top:12px}
   .pub-shots{aspect-ratio:auto;display:grid;grid-template-columns:1fr;gap:20px;padding:0}
-  .pub-shots .pub-shot,.pub-shots .pub-shot.is-main,.pub-shots .pub-shot.is-back-top,.pub-shots .pub-shot.is-back-bottom{position:static;width:auto;transform:none;inset:auto}
+  .pub-shots .pub-shot,.pub-shots .pub-shot.is-main,.pub-shots .pub-shot.is-back-top,.pub-shots .pub-shot.is-back-bottom{position:relative;width:auto;transform:none;inset:auto}
+  /* على الموبايل اللافتة جوه الكارت، عشان ماتركبش على النص اللي فوقه */
+  .pub-shots .pub-shot figcaption{bottom:auto;top:8px;right:8px;margin:0;background:rgba(255,255,255,.94)}
 }
