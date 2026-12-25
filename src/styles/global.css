@@ -437,13 +437,15 @@ a.task-row:hover{background:var(--surface-2)}
 /* القائمة الجانبية: تتقسم على ارتفاع الشاشة بدل ما تعمل سكرول وسهم */
 .sidebar-scroll{overflow:hidden;min-height:0;padding:12px 12px 8px;scrollbar-width:none;-ms-overflow-style:none}
 .sidebar-scroll::-webkit-scrollbar{width:0;height:0;display:none}
-.sidebar-home{height:34px}
-.nav-caption{padding:0 12px 6px}
-.nav-list{gap:2px}
-.nav-link,.nav-group-trigger{height:36px;gap:10px}
-.nav-sublink{height:30px}
-.nav-divider{margin:10px 7px}
-.nav-group{margin-bottom:2px}
-.nav-sublist{padding:2px 0 3px 0}
-.sidebar-footer{padding:8px 12px}
-.collapse-button{height:32px}
+.sidebar-home{height:32px}
+.nav-caption{padding:0 12px 4px;font-size:9.5px}
+.nav-list{gap:1px}
+.nav-link,.nav-group-trigger{height:33px;gap:9px;font-size:11.5px}
+.nav-link svg,.nav-group-trigger svg{width:17px;height:17px}
+.nav-sublink{height:27px;font-size:10.5px}
+.nav-sublink svg{width:15px;height:15px}
+.nav-divider{margin:7px 7px}
+.nav-group{margin-bottom:1px}
+.nav-sublist{padding:1px 0 2px 0}
+.sidebar-footer{padding:6px 12px}
+.collapse-button{width:28px;height:26px;margin:0 auto;gap:0}
