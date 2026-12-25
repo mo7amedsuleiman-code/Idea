@@ -147,6 +147,7 @@ interface BrandStore {
   attachDeliverable: (id: string, file: File) => Promise<void>
   approvePiece: (id: string) => void
   returnPiece: (id: string, note: string) => void
+  schedulePiece: (id: string, day: string | null) => void
   pieceById: (id: string) => ContentPiece | undefined
   // The server copy of this workspace: its state, and the decisions the person
   // can still make about it.
@@ -830,6 +831,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify('تم تسليم المخرج. ظاهر على المنشور وفي المكتبة.')
   }
 
+  // تاريخ النشر المخطط بيتحفظ على المنشور نفسه، وبيقرأه التقويم من هنا.
+  // يوم بلا وقت: التوقيت الفعلي بيتقرر مع الفريق وقت النشر.
+  const schedulePiece = (id: string, day: string | null) => {
+    const now = new Date().toISOString()
+    const clean = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined
+    setPieces(current => current.map(p => (p.id === id
+      ? { ...p, scheduledAt: clean, updatedAt: now, history: [{ at: now, action: clean ? `تاريخ النشر المخطط: ${clean}` : 'اتشال تاريخ النشر المخطط', by: 'أنت' }, ...p.history] }
+      : p)))
+    notify(clean ? 'تاريخ النشر المخطط اتحفظ.' : 'اتشال تاريخ النشر المخطط.')
+  }
+
   const approvePiece = (id: string) => {
     const now = new Date().toISOString()
     setPieces(current => current.map(p => (p.id === id
@@ -886,7 +898,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, pieceById,
+    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,

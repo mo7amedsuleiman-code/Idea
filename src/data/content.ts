@@ -157,6 +157,8 @@ export interface ContentPiece {
   framework?: PieceFramework | null
   shelves?: ShelfResult[]
   // lifecycle
+  /** تاريخ النشر المخطط: يوم واحد بلا وقت، بيتحدد من الاستوديو أو التقويم. */
+  scheduledAt?: string
   status: PieceStatus
   version: number
   createdAt: string

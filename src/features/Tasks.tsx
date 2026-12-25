@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
@@ -9,14 +10,25 @@ import { useBrandData } from './brand/store'
 // المهام المطلوبة: نفس اللي في الرئيسية، بس بتفصيل. كل صف هو شيء حقيقي في
 // مساحة العمل — منشور مستني مراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية
 // مستنية اعتماد. مفيش أرقام ولا صفوف تجريبية هنا.
+type Filter = 'all' | 'review' | 'execution' | 'identity'
+
 export function Tasks() {
   const store = useBrandData()
   const pieces = store.pieces
+  const [filter, setFilter] = useState<Filter>('all')
 
   const executionTasks = pieces.filter(p => p.status === 'approved' && p.execution && executionStateOf(p.execution) !== 'delivered')
   const reviewTasks = pieces.filter(p => p.status === 'review')
   const identityPending = store.pendingFields.length
   const total = executionTasks.length + reviewTasks.length + (identityPending ? 1 : 0)
+  const show = (kind: Filter) => filter === 'all' || filter === kind
+
+  const chips: { id: Filter; label: string; count: number }[] = [
+    { id: 'all', label: 'الكل', count: total },
+    { id: 'review', label: 'بانتظار مراجعتك', count: reviewTasks.length },
+    { id: 'execution', label: 'طلبات التنفيذ', count: executionTasks.length },
+    { id: 'identity', label: 'تعديلات الهوية', count: identityPending ? 1 : 0 },
+  ]
 
   return <div className="generic-page">
     <div className="welcome-row">
@@ -28,7 +40,16 @@ export function Tasks() {
       <Badge tone={total ? 'warning' : 'success'}>{total ? `${arabicDigits(total)} بانتظار إجراء` : 'لا شيء'}</Badge>
     </div>
 
-    <section className="panel table-panel">
+    <div className="task-filters" role="group" aria-label="تصفية المهام">
+      {chips.map(chip => <button
+        key={chip.id}
+        className={`task-filter ${filter === chip.id ? 'is-active' : ''}`}
+        aria-pressed={filter === chip.id}
+        onClick={() => setFilter(chip.id)}
+      >{chip.label}<em>{arabicDigits(chip.count)}</em></button>)}
+    </div>
+
+    {show('execution') && <section className="panel table-panel">
       <SectionTitle
         title="طلبات التنفيذ المفتوحة"
         subtitle={executionTasks.length ? `${arabicDigits(executionTasks.length)} طلب لسه مفتوح` : 'مفيش طلبات تنفيذ مفتوحة.'}
@@ -49,9 +70,9 @@ export function Tasks() {
             </tbody>
           </table>
         </div>}
-    </section>
+    </section>}
 
-    <section className="panel table-panel">
+    {show('review') && <section className="panel table-panel">
       <SectionTitle
         title="بانتظار المراجعة"
         subtitle={reviewTasks.length ? `${arabicDigits(reviewTasks.length)} نص محتاج قرارك` : 'مفيش نصوص بانتظار المراجعة.'}
@@ -71,9 +92,9 @@ export function Tasks() {
             </tbody>
           </table>
         </div>}
-    </section>
+    </section>}
 
-    <section className="panel table-panel">
+    {show('identity') && <section className="panel table-panel">
       <SectionTitle title="اعتماد تعديلات الهوية" subtitle={identityPending ? `${arabicDigits(identityPending)} تعديل مستني اعتماد` : 'مفيش تعديلات هوية معلّقة.'} />
       {identityPending === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>ملف الهوية معتمد زي ما هو.</p>
@@ -84,7 +105,7 @@ export function Tasks() {
             <Badge tone="info">اعتماد</Badge>
           </Link>
         </div>}
-    </section>
+    </section>}
 
     {total === 0 && <section className="panel">
       <div className="tasks-empty" style={{ padding: '24px 8px', textAlign: 'center' }}>

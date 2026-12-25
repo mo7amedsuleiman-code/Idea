@@ -56,6 +56,7 @@ interface SessionValue {
   workspaces: WorkspaceRef[]
   signIn(email: string, password: string): Promise<void>
   signUp(input: SignUpInput): Promise<SignUpResult>
+  renameWorkspace(workspaceId: string, name: string): Promise<void>
   signOut(): Promise<void>
 }
 
@@ -136,6 +137,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // اسم المساحة بيتغيّر على السيرفر الأول، وبعدها في الجلسة المحلية: الاسم
+  // اللي في الهيدر هو نفس اللي في قاعدة البيانات، مش نسخة محلية بتتباعد.
+  const renameWorkspace = useCallback(async (workspaceId: string, name: string) => {
+    if (!session) throw new ApiError('no_session', 'محتاج تسجيل دخول.', 401)
+    const res = await apiCall<{ name: string }>('/api/workspace/rename', { workspaceId, name }, { token: session.token })
+    const next: StoredSession = {
+      ...session,
+      workspaces: session.workspaces.map(w => w.id === workspaceId ? { ...w, name: res.name || name } : w),
+    }
+    writeSession(next)
+    setSession(next)
+  }, [session])
+
   // Local first: the token is gone from this browser before the network call,
   // so a failed logout can never leave someone signed in by accident.
   const signOut = useCallback(async () => {
@@ -153,6 +167,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     workspaces: session?.workspaces ?? [],
     signIn,
     signUp,
+    renameWorkspace,
     signOut,
   }), [session, signIn, signUp, signOut])
 

@@ -558,6 +558,11 @@ export function Studio() {
           </details>}
 
 
+          <label className="field piece-schedule"><span>تاريخ النشر المخطط</span>
+            <input type="date" value={piece.scheduledAt || ''} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
+            <small className="field-note">يوم واحد بلا وقت. بيظهر في تقويم المحتوى.</small>
+          </label>
+
           <div className="piece-actions">
             {piece.status !== 'approved' && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
             {piece.status !== 'approved' && <button className="button button-outline" disabled={busy} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
