@@ -107,9 +107,8 @@ export function Studio() {
   ])].filter(Boolean)
   const twoPasses = (shelves.find(shelf => shelf.id === 'review')?.changed.length ?? 0) > 0
   const modelReady = modelSupportsMarket(form.marketId)
-  // The owner always sees the framework; everyone else only when they say they
-  // work in marketing. In every other case no framework name reaches the screen.
-  const isAdmin = !!session.user?.admin
+  // الإطار ظاهر لأي حد على المنشور: الاسم التقني بيبان، ومصدره مكتوب تحته،
+  // والاختيار البديل وإعادة التوليد لسه للمسوّقين بس.
   // «زيادة الثقة» belongs to marketing content only: a support reply or a UI
   // line has no trust framework to write with.
   const goalsForType = OBJECTIVES.filter(o => o.id !== 'trust' || type?.workerType === 'social' || type?.workerType === 'ads')
@@ -489,7 +488,7 @@ export function Studio() {
             </div>
           </div>
 
-          {(isAdmin || store.marketingExpert) && piece.framework && <div className="framework-line">
+          {piece.framework && <div className="framework-line">
             <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
               الإطار: <strong>{frameworkTitle(piece.framework)}</strong>
             </button>
