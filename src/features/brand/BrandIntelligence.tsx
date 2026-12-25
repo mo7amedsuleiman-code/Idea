@@ -92,7 +92,7 @@ export function BrandIntelligence() {
     {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق {PRODUCT.name} هيتواصل معاك. السعر المختار: {helpSentPrice}.</p>}
   </div>
 
-  const helpModal = helpOpen && <Modal title="اطلب مساعدة {PRODUCT.name}" onClose={() => setHelpOpen(false)} footer={<>
+  const helpModal = helpOpen && <Modal title={`اطلب مساعدة ${PRODUCT.name}`} onClose={() => setHelpOpen(false)} footer={<>
     <button className="button button-outline" onClick={() => setHelpOpen(false)}>إلغاء</button>
     <button className="button button-primary" disabled={helpBusy || !helpPrice} onClick={() => void sendHelp()}>{helpBusy ? 'بيبعت…' : 'ابعت الطلب'}</button>
   </>}>

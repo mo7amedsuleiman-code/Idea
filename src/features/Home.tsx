@@ -94,38 +94,41 @@ export function Home() {
     <PublicNav intro={intro} />
 
     <main>
+      {/* الهيرو عمودين: الكلام يمين، وسكرينات المنتج شمال */}
       <section className="pub-home-hero">
-        <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
+        <div className="pub-hero-copy">
+          <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
 
-        <h1 className="pub-home-head">
-          <span className="pub-head-line">{HERO.line1}</span>
-          <span className="pub-head-line is-blue">{HERO.line2}</span>
-        </h1>
+          <h1 className="pub-home-head">
+            <span className="pub-head-line">{HERO.line1}</span>
+            <span className="pub-head-line is-blue">{HERO.line2}</span>
+          </h1>
 
-        <p className="pub-home-def">{HERO.def}</p>
+          <p className="pub-home-def">{HERO.def}</p>
 
-        <div className="pub-hero-actions">
-          <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
-          <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
+          <div className="pub-hero-actions">
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
+            <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
+          </div>
+
+          <p className="pub-hero-trust">منصة {PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
         </div>
 
-        <p className="pub-hero-trust">{PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
-      </section>
-
-      {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب */}
-      <section className="pub-shots" aria-label="من داخل المنصة">
-        <figure className="pub-shot is-side">
-          <figcaption>هوية العلامة</figcaption>
-          <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
-        </figure>
-        <figure className="pub-shot is-main">
-          <figcaption>الاستوديو</figcaption>
-          <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
-        </figure>
-        <figure className="pub-shot is-side">
-          <figcaption>المراجعة والاعتماد</figcaption>
-          <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
-        </figure>
+        {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب */}
+        <div className="pub-shots" aria-label="من داخل المنصة">
+          <figure className="pub-shot is-back-top">
+            <figcaption>هوية العلامة</figcaption>
+            <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
+          </figure>
+          <figure className="pub-shot is-main">
+            <figcaption>الاستوديو</figcaption>
+            <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
+          </figure>
+          <figure className="pub-shot is-back-bottom">
+            <figcaption>المراجعة والاعتماد</figcaption>
+            <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
+          </figure>
+        </div>
       </section>
 
       <div className="pub-trust-strip">

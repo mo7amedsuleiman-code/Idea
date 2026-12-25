@@ -250,7 +250,7 @@ export function Team() {
               </div>
               <div className="piece-actions">
                 <button className="button button-outline button-small" onClick={() => copy(row.code, row.id)}>{copied === row.id ? 'اتنسخ' : <><Copy size={13} /> انسخ الكود</>}</button>
-                <a className="button button-outline button-small" href={`mailto:${row.email}?subject=${encodeURIComponent(`دعوة للفريق · ${PRODUCT.name}`)}&body=${encodeURIComponent(`دعوتك لمساحة «${workspace?.name || ''}» في سياق.\nكود الدعوة: ${row.code}`)}`}><Mail size={13} /> إيميل</a>
+                <a className="button button-outline button-small" href={`mailto:${row.email}?subject=${encodeURIComponent(`دعوة للفريق · ${PRODUCT.name}`)}&body=${encodeURIComponent(`دعوتك لمساحة «${workspace?.name || ''}» في ${PRODUCT.name}.\nكود الدعوة: ${row.code}`)}`}><Mail size={13} /> إيميل</a>
                 <button className="button button-outline button-small" disabled={busy === row.id} onClick={() => void revoke(row)}>إلغاء</button>
               </div>
             </div>)}

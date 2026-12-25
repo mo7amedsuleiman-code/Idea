@@ -20,9 +20,8 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
   return <header className="pub-nav">
     <div className="pub-wrap pub-nav-inner">
       <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label={PRODUCT.name}>
-        <span className="pub-brand-slot" aria-hidden="true" />
+        <span className="pub-brand-slot"><BrandMark size={26} stroke={2.6} arm={9} /></span>
         <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
-        <span className="pub-brand-frame"><BrandMark width="100%" height="100%" stroke={2.4} arm={8} /></span>
       </Link>
       <nav className="pub-nav-links">
         <a href={at('how')}>كيف يعمل</a>

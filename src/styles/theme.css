@@ -183,7 +183,7 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
   --success:#12855F;--warning:#B26A00;
 }
 .pub-home{background:#fff}
-.pub-home .pub-brand .pub-brand-frame,.pub-home .pub-hero-lockup{color:var(--orange)}
+.pub-home .pub-brand-slot,.pub-home .pub-hero-lockup{color:var(--orange)}
 .pub-home .pub-brand-copy strong{color:var(--text)}
 .pub-home .pub-btn-primary{box-shadow:0 2px 6px rgba(44,70,224,.22)}
 .pub-home .pub-plan-tab.is-active{box-shadow:0 2px 8px rgba(44,70,224,.18)}
@@ -194,26 +194,31 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 .pub-home .pub-nav{border-bottom:1px solid var(--border);background:#fff}
 @media(max-width:560px){.pub-home .pub-home-line{font-size:clamp(21px,6.6vw,30px);padding:0 12px}.pub-home .pub-home-def{padding:0 16px}}
 
-/* الهيرو الجديد: عنوان من جزئين، وصف سطرين، زرارين، سطر ثقة، وصور المنتج تحته */
-.pub-home .pub-home-hero{min-height:0;padding:46px 20px 20px}
-.pub-home .pub-home-head{font-size:clamp(26px,4.5vw,50px);line-height:1.3;font-weight:700;letter-spacing:-1.2px;margin:16px auto 0;max-width:880px;text-wrap:balance}
+/* الهيرو عمودين: الكلام يمين (العنوان من جزئين، الوصف، الزرارين، سطر الثقة)،
+   وسكرينات المنتج شمال في كومة مايلة بلافتات. على الموبايل عمود واحد. */
+.pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:52px;align-items:center;text-align:right}
+.pub-hero-copy{min-width:0}
+.pub-home .pub-home-head{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:16px 0 0;max-width:560px;text-wrap:balance}
 .pub-head-line{display:block}
 .pub-head-line.is-blue{color:var(--primary)}
-.pub-home .pub-home-def{font-size:14px;line-height:1.95;max-width:640px;margin:16px auto 0}
-.pub-home .pub-hero-actions{margin-top:22px}
-.pub-hero-trust{margin:16px 0 0;font-size:11px;color:var(--subtle)}
+.pub-home .pub-home-def{font-size:14px;line-height:1.95;max-width:520px;margin:16px 0 0}
+.pub-home .pub-hero-actions{margin-top:24px;justify-content:flex-start}
+.pub-hero-trust{margin:14px 0 0;font-size:11px;color:var(--subtle)}
 
-.pub-shots{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,.85fr);gap:16px;align-items:start;max-width:1200px;margin:8px auto 36px;padding:0 24px}
-.pub-shot{margin:0;position:relative;min-width:0}
-.pub-shot figcaption{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:20px;padding:5px 11px;box-shadow:var(--shadow-1);margin-bottom:9px;position:relative;z-index:2}
-.pub-shot img{width:100%;display:block;border-radius:12px;border:1px solid var(--border);box-shadow:0 20px 44px rgba(15,23,42,.14);background:#fff}
-.pub-shot.is-side{transform:rotate(-1.6deg);margin-top:34px}
-.pub-shot.is-side:last-child{transform:rotate(1.6deg)}
-.pub-shot.is-main{z-index:2}
+/* كومة السكرينات: واحدة قدّام، واتنين وراها مايلين، كل واحدة بلافتتها */
+.pub-shots{position:relative;margin:0;padding:0;aspect-ratio:1.06;min-width:0}
+.pub-shot{position:absolute;margin:0;z-index:1}
+.pub-shot figcaption{display:inline-flex;align-items:center;font-size:10px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;box-shadow:var(--shadow-1);margin-bottom:7px;position:relative;z-index:2;white-space:nowrap}
+.pub-shot img{width:100%;display:block;border-radius:11px;border:1px solid var(--border);box-shadow:0 18px 40px rgba(15,23,42,.16);background:#fff}
+.pub-shot.is-main{width:84%;right:0;top:13%;z-index:3}
+.pub-shot.is-back-top{width:54%;left:0;top:0;transform:rotate(3deg);z-index:1}
+.pub-shot.is-back-bottom{width:54%;left:4%;bottom:0;transform:rotate(-3deg);z-index:2}
 @media(max-width:900px){
-  .pub-shots{grid-template-columns:1fr;gap:22px;padding:0 16px;margin-bottom:26px}
-  .pub-shot.is-side,.pub-shot.is-side:last-child{transform:none;margin-top:0}
-  .pub-home .pub-home-hero{padding:30px 16px 8px}
-  .pub-home .pub-home-def{font-size:12.5px}
+  .pub-home .pub-home-hero{grid-template-columns:1fr;gap:30px;padding:30px 16px 8px;text-align:center}
+  .pub-home .pub-home-head{margin:16px auto 0;max-width:640px}
+  .pub-home .pub-home-def{margin:16px auto 0;max-width:560px;font-size:12.5px}
   .pub-home .pub-hero-actions{flex-direction:column;align-items:stretch;width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+  .pub-hero-trust{margin-top:12px}
+  .pub-shots{aspect-ratio:auto;display:grid;grid-template-columns:1fr;gap:20px;padding:0}
+  .pub-shots .pub-shot,.pub-shots .pub-shot.is-main,.pub-shots .pub-shot.is-back-top,.pub-shots .pub-shot.is-back-bottom{position:static;width:auto;transform:none;inset:auto}
 }

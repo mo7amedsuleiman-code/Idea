@@ -267,16 +267,22 @@
    had, so nothing else in the nav moves at any point. --pub-brand-shift is
    half of the 36px slot plus 11px gap the frame absorbs, i.e. where the
    wordmark sits centred inside the frame. */
-.pub-brand{position:relative;--pub-brand-shift:23.5px}
-.pub-brand-slot{width:36px;height:36px;flex-shrink:0}
-.pub-brand .pub-brand-frame{position:absolute;inset:0;color:var(--primary);pointer-events:none}
-.pub-brand .pub-brand-copy{position:relative;z-index:1;transform:translateX(var(--pub-brand-shift))}
-@keyframes pub-brand-word-in{from{transform:translateX(0)}to{transform:translateX(var(--pub-brand-shift))}}
-.pub-brand.is-intro .pub-brand-copy{animation:pub-brand-word-in .62s cubic-bezier(0,0,.58,1) .18s both}
+.pub-brand{position:relative}
+/* The mark is a fixed 34px viewfinder beside the wordmark, not a frame around
+   it: the name is Latin and long now, so the frame keeps its size and the
+   wordmark sits next to it. On the intro the wordmark slides in once. */
+.pub-brand-slot{width:34px;height:34px;display:grid;place-items:center;flex-shrink:0;color:var(--primary)}
+.pub-brand-copy strong{font-family:var(--font-brand);font-weight:800;font-size:15px;letter-spacing:0;white-space:nowrap}
+@keyframes pub-brand-word-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+.pub-brand.is-intro .pub-brand-copy{animation:pub-brand-word-in .5s cubic-bezier(0,0,.58,1) .18s both}
 @media (prefers-reduced-motion:reduce){
   .pub-brand.is-intro .pub-brand-copy{animation:none}
 }
-.pub-brand-copy strong{font-family:var(--font-brand);font-weight:800;font-size:16px;letter-spacing:-.01em}
+@media (max-width:430px){
+  .pub-brand-slot{width:30px;height:30px}
+  .pub-brand-copy strong{font-size:12.5px}
+  .pub-nav-signin{display:none}
+}
 .pub-nav-menu{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);place-items:center}
 .pub-nav-sheet{position:absolute;top:100%;right:0;left:0;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow-2);padding:6px 18px 14px;display:grid;z-index:40}
 .pub-nav-sheet a{padding:14px 2px;font-size:15.5px;font-weight:600;line-height:1.4;color:var(--text);border-bottom:1px solid var(--surface-3)}

@@ -253,7 +253,7 @@ export function Admin() {
     const api = asApiError(err)
     if (!api) return messageFor('unknown')
     if (api.status === 404) return 'مسار الطابور لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
-    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف «قيد مراجعة {PRODUCT.name}».'
+    if (api.status === 403 || api.code === 'not_admin') return `الحساب الده مش مصرّح له يشوف «قيد مراجعة ${PRODUCT.name}».`
     return api.message
   }
 
