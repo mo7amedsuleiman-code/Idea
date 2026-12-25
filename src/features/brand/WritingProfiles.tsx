@@ -15,7 +15,7 @@ const blankPattern = (): WritingProfile => {
     id: `p-${Date.now()}`,
     name: `${PROFILE_LANGUAGES[0].label} / ${DIALECT_OPTIONS(language)[0].label}`,
     marketId: 'all', language, dialect, dialectOther: '', formality: 'medium', tone: '', audienceId: '',
-    status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت',
+    status: 'approved', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت',
     examples: [], rules: [], banned: [], style: DEFAULT_STYLE,
   }
 }
@@ -77,7 +77,7 @@ export function WritingProfiles() {
     title="أنماط الكتابة"
     subtitle="خصّص لغة علامتك، لهجتها، ونبرتها بدقة لتعكس صوتك الحقيقي."
     actions={<>
-      <Badge tone="info">{arabicDigits(store.profiles.filter(p => p.status === 'approved').length)} أنماط معتمدة</Badge>
+      <Badge tone="info">{arabicDigits(store.profiles.length)} أنماط</Badge>
       <Link className="button button-outline" to="/markets">الأسواق واللهجات <ArrowDownLeft size={16} /></Link>
       <button className="button button-primary" onClick={() => { setSelectedId(''); setDraft(blankPattern()); setDraftIsNew(true) }}><Plus size={16} /> نمط جديد</button>
     </>}
@@ -107,11 +107,11 @@ export function WritingProfiles() {
           const id = `p-${Date.now()}`
           const language: ProfileLanguage = 'ar'
           const dialect = DIALECT_OPTIONS(language)[0].id
-          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${DIALECT_OPTIONS(language)[0].label}`, marketId: 'all', language, dialect, dialectOther: '', formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
+          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${DIALECT_OPTIONS(language)[0].label}`, marketId: 'all', language, dialect, dialectOther: '', formality: 'medium', tone: '', audienceId: '', status: 'approved', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
           setSelectedId(id); setCreating(false)
         }}>إنشاء</button>
       </>}>
-        <p>النمط الجديد يبدأ فاضي وبحالة مسودة، ويحتاج اعتماد قبل استخدامه في التوليد. اسمه بيتبني من اختياراتك: اللغة واللهجة.</p>
+        <p>النمط الجديد يبدأ فاضي، واسمه بيتبني من اختياراتك: اللغة واللهجة. أول ما تحفظه يبقى متاح في توليد المحتوى زي أي نمط تاني.</p>
       </Modal>
   )
 
@@ -135,9 +135,9 @@ export function WritingProfiles() {
               <strong>{profileTitle(p)}</strong>
               <small>{p.tone ? `النبرة: ${p.tone}` : 'بدون نبرة محددة'}</small>
             </span>
-            <StatusBadge status={p.status} />
+            <span className="bi-style-saved">{p.tone || 'بدون نبرة محددة'}</span>
           </button>
-          {/* التعديل متاح لكل نمط، المعتمد زي غيره: الاعتماد مش قفل. */}
+          {/* التعديل والحذف متاحين لكل نمط، مفيش حالة اعتماد. */}
           <button className="icon-button bi-profile-edit" aria-label={`تعديل ${profileTitle(p)}`} title="تعديل النمط" onClick={() => setSelectedId(p.id)}>
             <Pencil size={14} />
           </button>
@@ -159,25 +159,25 @@ export function WritingProfiles() {
         <div className="bi-editor-head">
           <div className="bi-editor-title">
             <h2 className="bi-title-text">{unsaved(draft.id) ? 'أنشئ نمط الكتابة' : profileTitle(draft)}</h2>
-            {!unsaved(draft.id) && <div className="bi-editor-meta"><StatusBadge status={draft.status} /><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>}
-            {reapproved && <p className="bi-editor-note" role="status">اتعدّل — محتاج اعتماد تاني قبل ما يُستخدم في التوليد.</p>}
+            {!unsaved(draft.id) && <div className="bi-editor-meta"><span>آخر تحديث {draft.updatedAt}</span><span>· {draft.owner}</span></div>}
+
           </div>
           <div className="bi-editor-actions">
             <button className="button button-outline" onClick={() => {
               // A pattern that was approved and is now edited is no longer the
               // pattern that was approved: it goes back for approval, and the
               // screen says so instead of leaving it approved and changed.
-              const wasApproved = store.profiles.find(p => p.id === draft.id)?.status === 'approved'
+              const wasApproved = false
               // The stored name follows the choices: it is the language and the
               // dialect as the list shows them, so a pattern made as «عربي /
               // سعودي» is never saved under the dialect it started with.
-              const next = { ...draft, name: profileTitle(draft), status: wasApproved ? ('review' as const) : draft.status }
+              const next = { ...draft, name: profileTitle(draft), status: 'approved' as const }
               store.saveProfile(next)
               setDraft(next)
               setDraftIsNew(false)
               setReapproved(wasApproved)
             }}>حفظ النمط</button>
-            <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id); setReapproved(false) }}><Check size={15} /> اعتماد</button>
+
             {!unsaved(draft.id) && <button className="button button-outline" onClick={() => setDeleteId(draft.id)}><Trash2 size={15} /> حذف</button>}
           </div>
         </div>

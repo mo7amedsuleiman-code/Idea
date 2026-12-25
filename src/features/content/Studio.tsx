@@ -33,8 +33,9 @@ export function Studio() {
   // بنرجع للوراثة القديمة من الـDNA. الاختيار اليدوي في الجلسة بيكسب دايمًا.
   const DEFAULT_MARKET_ID = 'eg'
   const defaultMarket = store.markets.find(m => m.id === DEFAULT_MARKET_ID) ?? store.markets[0]
+  // كل أنماط العلامة متاحة للتوليد: مفيش حالة اعتماد.
   const inheritedProfile = (() => {
-    const approved = store.profiles.filter(p => p.status === 'approved')
+    const approved = store.profiles
     const egypt = approved.find(p => p.id === EGYPT_PROFILE_ID)
       ?? approved.find(p => p.dialect === 'eg' && (!p.marketId || p.marketId === 'all' || p.marketId === DEFAULT_MARKET_ID))
     if (egypt) return egypt
@@ -249,7 +250,7 @@ export function Studio() {
     if (profilePicked) return
     const market = store.markets.find(m => m.id === form.marketId)
     if (!market) return
-    const match = store.profiles.find(p => p.status === 'approved' && p.dialect === market.dialect)
+    const match = store.profiles.find(p => p.dialect === market.dialect)
     if (match && match.id !== form.profileId) setForm(current => ({ ...current, profileId: match.id }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.marketId])
@@ -398,13 +399,13 @@ export function Studio() {
           <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة</span>
             <select value={form.profileId} onChange={e => { setProfilePicked(true); set({ profileId: e.target.value }) }}>
               {!inheritedProfile && <option value="">اختر نمط الكتابة…</option>}
-              {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)} · {p.status === 'approved' ? 'معتمد' : 'غير معتمد'}</option>)}
+              {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)}</option>)}
             </select>
             {inheritedProfile
               ? <small className="field-note">{profilePicked
-                  ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع للموروث من الهوية</button></>
-                  : 'موروث من نسخة الهوية الحالية — غيّره من القائمة وقت ما تحتاج.'}</small>
-              : <small className="field-note">دي كل أنماط العلامة. <Link className="link-button" to="/writing-profiles">أنشئ نمطًا أو اعتمد واحدًا</Link> لو محتاج.</small>}
+                  ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع لنمط العلامة</button></>
+                  : 'ده نمط العلامة الافتراضي — غيّره من القائمة وقت ما تحتاج.'}</small>
+              : <small className="field-note">دي كل أنماط العلامة، وكلها متاحة. <Link className="link-button" to="/writing-profiles">أضف نمطًا</Link> لو محتاج.</small>}
           </label>
           <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
