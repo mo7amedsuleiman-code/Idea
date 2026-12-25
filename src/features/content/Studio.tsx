@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, Ref
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
+import { resolveGoalFramework } from './frameworks'
 import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
@@ -107,6 +108,14 @@ export function Studio() {
   ])].filter(Boolean)
   const twoPasses = (shelves.find(shelf => shelf.id === 'review')?.changed.length ?? 0) > 0
   const modelReady = modelSupportsMarket(form.marketId)
+  // الإطار اللي الكود هياخده للهدف والنوع الحاليين، قبل التوليد. نفس جدول
+  // الوركر، والقايمة اللي رجعت منه هي اللي بتحكم.
+  const autoFramework = resolveGoalFramework(workerGoalFor(form.objectiveId), frameworks)
+  const autoFrameworkLabel = !workerGoalFor(form.objectiveId)
+    ? 'تلقائي · المحرك يختار'
+    : autoFramework
+      ? `تلقائي · ${frameworkTitle(autoFramework)}`
+      : 'تلقائي · مفيش إطار للهدف في نوع المحتوى ده'
   // الإطار ظاهر لأي حد على المنشور: الاسم التقني بيبان، ومصدره مكتوب تحته،
   // والاختيار البديل وإعادة التوليد لسه للمسوّقين بس.
   // «زيادة الثقة» belongs to marketing content only: a support reply or a UI
@@ -150,11 +159,10 @@ export function Studio() {
   // marketing; if the call fails for any reason the list stays empty, the
   // picker disappears, and generation carries on with the code's own choice.
   useEffect(() => {
+    // القايمة بتتقرأ لأي حد: الاختيار البديل تحت النتيجة متاح للكل، ومحتاجها.
+    // (اختيار الإطار قبل التوليد في الفورم لسه للمسوّقين.)
     if (!store.marketingExpert) {
-      setFrameworks([])
-      setFrameworksState('idle')
       setForm(current => (current.frameworkId ? { ...current, frameworkId: '' } : current))
-      return
     }
     let cancelled = false
     setFrameworksLoading(true)
@@ -376,14 +384,16 @@ export function Studio() {
               {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </label>
-          {store.marketingExpert && (frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>الإطار</span>
+          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>الإطار</span>
             {frameworks.length > 0
               ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
-                  <option value="">تلقائي (الكود يختار)</option>
+                  <option value="">{autoFrameworkLabel}</option>
                   {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
                 </select>
-              : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : 'مفيش إطارات لهذا الهدف.'}</p>}
-            {frameworks.length > 0 && <small className="field-note">اتركها «تلقائي» ليختار «سياق» الإطار المناسب للهدف.</small>}
+              : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : autoFrameworkLabel}</p>}
+            <small className="field-note">{form.frameworkId
+              ? 'هيتكتب بالإطار اللي اخترته.'
+              : 'ده الإطار اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
           </div>}
           <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
@@ -509,7 +519,7 @@ export function Studio() {
                 <p>{piece.framework.example}</p>
               </div>}
               {frameworkSourceLabel(piece.frameworkSource) && <p className="framework-source">{frameworkSourceLabel(piece.frameworkSource)}</p>}
-              {store.marketingExpert && frameworks.length > 0 && <div className="framework-override">
+              {frameworks.length > 0 && <div className="framework-override">
                 <label className="field"><span>غيّر الإطار</span>
                   <select value={frameworkOverride || piece.framework.id} onChange={e => setFrameworkOverride(e.target.value)} disabled={busy}>
                     {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
