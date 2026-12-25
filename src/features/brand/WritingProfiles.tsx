@@ -177,7 +177,7 @@ export function WritingProfiles() {
               <input value={draft.dialectOther ?? ''} onChange={e => setDraft({ ...draft, dialectOther: e.target.value })} placeholder="اكتب اسم اللهجة" />
             </label>}
             {draft.language === 'en' && <p className="field-note full-field">المحرك دلوقتي بيكتب عربي بس: النمط الإنجليزي بيتحفظ باختياراته، والنص اللي بيطلع حاليًا عربي. تشغيل الإنجليزي محتاج نسخة جديدة من الوركر.</p>}
-            {draft.dialect === 'other' && <p className="field-note full-field">اللهجة اللي بتكتبها بتتبعت للمحرك باسمها، بس المحرك عنده بنك وتعليمات للمصري والسعودي والإماراتي والأردني. غيرهم بيتكتب عربي واضح، والرد بيقول إن اللهجة مش معروفة.</p>}
+            {draft.dialect === 'other' && <p className="field-note full-field">اسم اللهجة اللي بتكتبه بيوصل للمحرك في وصف العلامة، لكن النص بيتكتب بلهجة السوق المرتبط بالنمط. المحرك عنده بنك وتعليمات للمصري والسعودي والإماراتي والأردني بس، فاللهجة دي لسه من غير بنك.</p>}
             <label className="field"><span>درجة الفصحى</span>
               <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
                 {SPEECH_FORMALITY.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
