@@ -45,7 +45,7 @@ export function BrandIntelligence() {
 
   const sendHelp = async () => {
     if (helpBusy) return
-    const workspaceId = session.workspaces[0]?.id
+    const workspaceId = session.activeWorkspace?.id
     if (!session.token || !workspaceId) { setHelpError('الطلب محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
     if (!helpPrice) { setHelpError('اختار السعر الأول.'); return }
     setHelpBusy(true); setHelpError('')

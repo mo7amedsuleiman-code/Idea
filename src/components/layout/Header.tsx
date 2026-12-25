@@ -16,9 +16,10 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const location=useLocation()
   // The account, when there is one. With no session the block keeps exactly
   // what it showed before accounts existed.
-  const {signedIn,user,workspaces,signOut}=useSession()
+  const {signedIn,user,workspaces,activeWorkspace,setActiveWorkspace,signOut}=useSession()
+  const [switchOpen,setSwitchOpen]=useState(false)
   const accountEmail=signedIn?user?.email??null:null
-  const accountWorkspace=signedIn?(workspaces[0]?.name||'مساحة العمل'):null
+  const accountWorkspace=signedIn?(activeWorkspace?.name||workspaces[0]?.name||'مساحة العمل'):null
   const initial=(signedIn?(user?.name?.trim()||user?.email||'م'):'م').trim().charAt(0)
   const workspaceName=accountWorkspace??'مساحتي'
   // The brand's own logo, when the workspace has one. The header sits outside
@@ -33,7 +34,12 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   return <header className="topbar">
     <div className="topbar-start">
       <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
-      <div className="context-wrap"><span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span></div>
+      <div className="context-wrap">
+        {workspaces.length>1
+          ? <button className="context-button" onClick={()=>setSwitchOpen(v=>!v)} aria-expanded={switchOpen}>{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span><ChevronDown size={14}/></button>
+          : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span>}
+        {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.caps?.manager?'مدير':'عضو'}</small></button>)}</div>}
+      </div>
     </div>
     <div className="topbar-end">
       

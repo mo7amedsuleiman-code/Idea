@@ -176,7 +176,7 @@ const Ctx = createContext<BrandStore | null>(null)
 
 export function BrandDataProvider({ children }: { children: ReactNode }) {
   const session = useSession()
-  const workspaceId = session.workspaces[0]?.id ?? null
+  const workspaceId = session.activeWorkspace?.id ?? null
   const persisted = useMemo(loadStore, [])
 
   const [fields, setFields] = useState<DnaField[]>(persisted?.fields ?? seedFields)

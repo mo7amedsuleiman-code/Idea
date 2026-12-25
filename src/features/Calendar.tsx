@@ -6,6 +6,7 @@ import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
 import { statusLabel, statusTone } from '../data/content'
 import { useBrandData } from './brand/store'
+import { canEditText, useCaps } from './team/caps'
 
 const WEEK = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -19,6 +20,7 @@ const todayKey = dayKey(new Date())
 // مفيش منشور مخترع هنا، والمنشور اللي لسه من غير تاريخ ظاهر في قايمة تحته.
 export function Calendar() {
   const store = useBrandData()
+  const caps = useCaps()
   const navigate = useNavigate()
   const [cursor, setCursor] = useState(() => new Date())
   const [picker, setPicker] = useState<Record<string, string>>({})
@@ -105,6 +107,8 @@ export function Calendar() {
                 <td><input
                   type="date"
                   className="calendar-date"
+                  disabled={!canEditText(caps)}
+                  title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'}
                   value={picker[piece.id] || ''}
                   onChange={e => {
                     const value = e.target.value

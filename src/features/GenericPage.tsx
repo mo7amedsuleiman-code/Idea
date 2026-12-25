@@ -6,6 +6,7 @@ import { arabicDigits } from '../data/brand'
 import { useBrandData } from './brand/store'
 import { APP_PLANS, MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, MANAGED_PLANS, planById } from './plan'
 import { useSession } from '../lib/session'
+import { useCaps } from './team/caps'
 import { ApiError, apiCall, messageFor } from '../lib/api'
 
 // طلب اشتراك بلا دفع إلكتروني: العميل بيطلب، الأدمن بيتواصل ويفعّل.
@@ -37,7 +38,8 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
   const store = useBrandData()
   const { plan, usage } = store
   const session = useSession()
-  const workspaceId = session.workspaces[0]?.id ?? ''
+  const caps = useCaps()
+  const workspaceId = session.activeWorkspace?.id ?? ''
   const [planRequest, setPlanRequest] = useState<PlanRequestRow | null>(null)
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestError, setRequestError] = useState('')
@@ -74,6 +76,9 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
   }, [isBilling, session.token, workspaceId])
   useEffect(() => { void loadPlanRequest() }, [loadPlanRequest])
 
+  // الباقة بتتغير من المدير بس: العضو بيشوف باقته من غير أزرار طلب.
+  const planLocked = !caps.manager
+
   if (!isBilling) {
     const building = BUILDING.some(key => path.includes(key))
     return <div className="generic-page">
@@ -104,6 +109,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
         <p>تابع باقتك واستهلاك مساحة العمل والفواتير.</p>
       </div>
     </div>
+    {planLocked && <div className="inline-warn">الباقة والاشتراك بيتغيروا من مدير المساحة. إنت شايف الباقة الحالية واستهلاكك بس.</div>}
 
     <div className="billing-cards">
       <div className="panel plan-card">
@@ -148,7 +154,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
           <strong>{p.label}</strong>
           <span>{p.limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(p.limit)} منشور شهريًا`}</span>
           <span>{p.price}</span>
-          <button className="button button-outline button-small" disabled={requestBusy || p.id === plan.id} onClick={() => void requestPlan(p.id)}>{p.id === plan.id ? 'باقتك الحالية' : 'اطلب'}</button>
+          <button className="button button-outline button-small" disabled={requestBusy || planLocked || p.id === plan.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{p.id === plan.id ? 'باقتك الحالية' : 'اطلب'}</button>
           <small className="plan-choice-note">{p.id === plan.id ? 'الباقة اللي إنت عليها دلوقتي.' : 'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
         </div>)}</div>
       </section>}
@@ -162,13 +168,13 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
             ? `${arabicDigits(p.execution.design)} طلب تصميم${p.execution.motion ? ` · ${arabicDigits(p.execution.motion)} مونتاج` : ' · من غير مونتاج'}`
             : 'نشر وإدارة مع الفريق · من غير تصميم أو مونتاج'}</span>
           <span>{p.price}</span>
-          <button className="button button-outline button-small" disabled={requestBusy || plan.id === p.id} onClick={() => void requestPlan(p.id)}>{plan.id === p.id ? 'باقتك الحالية' : 'اطلب'}</button>
+          <button className="button button-outline button-small" disabled={requestBusy || planLocked || plan.id === p.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{plan.id === p.id ? 'باقتك الحالية' : 'اطلب'}</button>
           <small className="plan-choice-note">{plan.id === p.id ? 'الباقة اللي إنت عليها دلوقتي.' : 'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
         </div>)}
       </div>
       <div className="form-actions">
         <span className="muted-note">الطلب بيروح للأدمن في «طلبات الاشتراك»، وبيرجعلك بتعليمات الدفع.</span>
-        <button className="button button-primary" disabled={requestBusy || plan.managed} onClick={() => void requestPlan(MANAGED_PLANS[0].id)}>{plan.managed ? 'إنت على باقة تنفيذ كامل' : 'اطلب باقة تنفيذ كامل'}</button>
+        <button className="button button-primary" disabled={requestBusy || planLocked || plan.managed} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(MANAGED_PLANS[0].id)}>{plan.managed ? 'إنت على باقة تنفيذ كامل' : 'اطلب باقة تنفيذ كامل'}</button>
       </div>
       {requestError && <div className="inline-warn">{requestError}</div>}
     </section>

@@ -6,11 +6,13 @@ import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
 import { formatWhen } from '../data/content'
 import { useBrandData } from './brand/store'
+import { canApprove, canEditText, useCaps } from './team/caps'
 
 // المراجعات والاعتمادات: نصوص فعلية حالتها «بانتظار مراجعتك»، والقرار بيتاخد
 // هنا نفسه — اعتماد أو رجوع للمسودة. مفيش صف واحد مش موجود في المساحة.
 export function Approvals() {
   const store = useBrandData()
+  const caps = useCaps()
   const queue = store.pieces.filter(p => p.status === 'review')
   const approved = store.pieces
     .filter(p => p.status === 'approved')
@@ -27,6 +29,7 @@ export function Approvals() {
       </div>
       <Badge tone={queue.length ? 'warning' : 'success'}>{queue.length ? `${arabicDigits(queue.length)} بانتظار قرارك` : 'مفيش حاجة'}</Badge>
     </div>
+    {!canApprove(caps) && <div className="inline-warn">صلاحياتك في المساحة دي: {[caps.generate && 'توليد', caps.review && 'مراجعة'].filter(Boolean).join(' و ') || 'قراءة بس'}. الاعتماد محتاج صلاحية «اعتماد» من مدير المساحة.</div>}
 
     <section className="panel table-panel">
       <SectionTitle
@@ -54,10 +57,10 @@ export function Approvals() {
               <span className="muted-note">آخر تحديث {formatWhen(piece.updatedAt)}</span>
               <div className="piece-actions">
                 <Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>افتح وراجع <ArrowLeft size={13} /></Link>
-                <button className="button button-outline button-small" disabled={busy === piece.id} onClick={() => { setBusy(piece.id); store.returnPiece(piece.id, 'رجّعها للمراجعة: محتاجة تعديل.'); setBusy('') }}>
+                <button className="button button-outline button-small" disabled={busy === piece.id || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية مراجعة أو توليد'} onClick={() => { setBusy(piece.id); store.returnPiece(piece.id, 'رجّعها للمراجعة: محتاجة تعديل.'); setBusy('') }}>
                   <RotateCcw size={13} /> رجّع للمسودة
                 </button>
-                <button className="button button-primary button-small" disabled={busy === piece.id} onClick={() => { setBusy(piece.id); store.approvePiece(piece.id); setBusy('') }}>
+                <button className="button button-primary button-small" disabled={busy === piece.id || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { setBusy(piece.id); store.approvePiece(piece.id); setBusy('') }}>
                   <CheckCircle2 size={13} /> اعتمد
                 </button>
               </div>

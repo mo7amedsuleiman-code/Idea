@@ -7,6 +7,7 @@ import { Modal } from '../brand/parts'
 import { CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
+import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
 import { modelSupportsMarket, tooLongFields } from './shelves'
@@ -22,6 +23,7 @@ const shelfTone = (status: ShelfResult['status']): 'warning' | 'info' | 'success
 
 export function Studio() {
   const store = useBrandData()
+  const caps = useCaps()
   const session = useSession()
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
@@ -559,15 +561,15 @@ export function Studio() {
 
 
           <label className="field piece-schedule"><span>تاريخ النشر المخطط</span>
-            <input type="date" value={piece.scheduledAt || ''} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
+            <input type="date" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
             <small className="field-note">يوم واحد بلا وقت. بيظهر في تقويم المحتوى.</small>
           </label>
 
           <div className="piece-actions">
             {piece.status !== 'approved' && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {piece.status !== 'approved' && <button className="button button-outline" disabled={busy} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
-            {piece.status === 'draft' && <button className="button button-outline" disabled={dirty} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
-            {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {piece.status !== 'approved' && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
+            {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
+            {piece.status !== 'approved' && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {/* A piece that was approved can be handed to the team for design,
                 motion or publishing. The request names the approved text, and
                 the plan decides whether it is offered and how much is left. */}

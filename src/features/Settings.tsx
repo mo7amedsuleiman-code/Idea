@@ -14,7 +14,7 @@ export function Settings() {
   const store = useBrandData()
   const session = useSession()
   const navigate = useNavigate()
-  const workspace = session.workspaces[0]
+  const workspace = session.activeWorkspace
   const workspaceId = workspace?.id ?? ''
 
   const [nameDraft, setNameDraft] = useState(workspace?.name ?? '')

@@ -19,13 +19,23 @@ import { ApiError, apiCall } from './api'
 import { deriveSecret, normalizeEmail } from './secret'
 
 export interface Account { id: string; email: string; name: string; admin?: boolean; phone?: string | null }
-export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null }
+export interface WorkspaceCaps { manager: boolean; full: boolean; generate: boolean; review: boolean; approve: boolean }
+export interface WorkspaceRef { id: string; name: string; role: string; rev?: number; savedAt?: string | null; caps?: WorkspaceCaps | null }
 interface StoredSession { token: string; user: Account; workspaces: WorkspaceRef[] }
 
 export interface SignUpInput { email: string; password: string; inviteCode: string; workspaceName: string; phone?: string; plan?: string; planLabel?: string; planPrice?: string }
 export interface SignUpResult { recoveryCodes: string[]; workspace: WorkspaceRef | null; token: string; plan: string | null; planRequest?: { id: string; state: string } | null }
 
 const SESSION_KEY = 'siyaq.session.v1'
+// المساحة المفتوحة: مفتاح منفصل، عشان الجلسة تفضل هي هي والقرار يتغير لوحده.
+const ACTIVE_KEY = 'siyaq.activeWorkspace.v1'
+
+function readActive(): string | null {
+  try { const v = localStorage.getItem(ACTIVE_KEY); return v && v.trim() ? v.trim() : null } catch { return null }
+}
+function writeActive(id: string) {
+  try { localStorage.setItem(ACTIVE_KEY, id) } catch { /* storage blocked */ }
+}
 
 function readSession(): StoredSession | null {
   try {
@@ -54,6 +64,9 @@ interface SessionValue {
   token: string | null
   user: Account | null
   workspaces: WorkspaceRef[]
+  /** المساحة الشغالة دلوقتي: اللي المستخدم فاتحها من قايمة مساحاته. */
+  activeWorkspace: WorkspaceRef | null
+  setActiveWorkspace(id: string): void
   signIn(email: string, password: string): Promise<void>
   signUp(input: SignUpInput): Promise<SignUpResult>
   renameWorkspace(workspaceId: string, name: string): Promise<void>
@@ -64,6 +77,7 @@ const SessionContext = createContext<SessionValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<StoredSession | null>(readSession)
+  const [activeId, setActiveId] = useState<string | null>(readActive)
   const checked = useRef(false)
 
   // A stored token is trusted enough to render immediately, then confirmed
@@ -160,16 +174,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try { await apiCall('/api/auth/logout', {}, { token }) } catch { /* the session is already gone here */ }
   }, [session])
 
+  const workspaces = session?.workspaces ?? []
+  // لو المساحة المحفوظة اختفت (اتشال منها)، بنرجع لأول مساحة عنده.
+  const activeWorkspace = workspaces.find(w => w.id === activeId) ?? workspaces[0] ?? null
+  const setActiveWorkspace = useCallback((id: string) => { writeActive(id); setActiveId(id) }, [])
+
   const value = useMemo<SessionValue>(() => ({
     signedIn: !!session,
     token: session?.token ?? null,
     user: session?.user ?? null,
-    workspaces: session?.workspaces ?? [],
+    workspaces: workspaces,
+    activeWorkspace: activeWorkspace,
+    setActiveWorkspace: setActiveWorkspace,
     signIn,
     signUp,
     renameWorkspace,
     signOut,
-  }), [session, signIn, signUp, signOut])
+  }), [session, workspaces, activeWorkspace, setActiveWorkspace, signIn, signUp, renameWorkspace, signOut])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

@@ -27,7 +27,7 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <a href={at('how')}>كيف يعمل</a>
         <a href={at('markets')}>الأسواق</a>
         <Link to="/vision">رؤيتنا</Link>
-        <Link to="/team">فريق العمل</Link>
+        <Link to="/our-team">فريق العمل</Link>
       </nav>
       <div className="pub-nav-actions">
         {signedIn
@@ -42,7 +42,7 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <a href={at('how')} onClick={closeMenu}>كيف يعمل</a>
         <a href={at('markets')} onClick={closeMenu}>الأسواق</a>
         <Link to="/vision" onClick={closeMenu}>رؤيتنا</Link>
-        <Link to="/team" onClick={closeMenu}>فريق العمل</Link>
+        <Link to="/our-team" onClick={closeMenu}>فريق العمل</Link>
         {signedIn
           ? <Link to="/dashboard" onClick={closeMenu}>مساحتي</Link>
           : <><Link to="/auth?tab=signup" onClick={closeMenu}>إنشاء حساب</Link>

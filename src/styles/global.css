@@ -296,3 +296,33 @@ a.task-row:hover{background:var(--surface-2)}
   .settings-grid{grid-template-columns:1fr}
   .calendar-nav strong{min-width:96px;font-size:12px}
 }
+
+/* الفريق: مفاتيح الصلاحيات */
+.cap-toggle{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);cursor:pointer}
+.cap-toggle input{width:15px;height:15px;accent-color:var(--primary);cursor:pointer}
+.cap-toggle.is-locked{opacity:.6;cursor:default}
+.invite-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:end;margin-top:6px}
+.cap-picker{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-bottom:8px}
+.cap-choice{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--muted)}
+.cap-choice input{width:15px;height:15px;accent-color:var(--primary)}
+.invite-list{display:grid;gap:10px;margin-top:12px}
+.invite-row{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--border);border-radius:11px;padding:13px;background:var(--surface-2);flex-wrap:wrap}
+.invite-row strong{font-size:12px}
+.invite-row p{margin:4px 0 0}
+.cap-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.cap-chips span{background:#fff;border:1px solid var(--border);border-radius:20px;padding:3px 9px;font-size:9px;color:var(--muted)}
+.invite-code{display:inline-block;margin-top:8px;font-size:10px;background:#fff;border:1px dashed var(--border);border-radius:7px;padding:4px 8px;color:var(--text);word-break:break-all}
+.cap-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:9px}
+.cap-list li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:var(--surface-2)}
+.cap-list li.off{opacity:.62}
+.cap-list strong{font-size:11px;display:block}
+.cap-list small{font-size:10px;color:var(--muted);display:block;margin-top:3px;line-height:1.7}
+.cap-mark{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--border);color:var(--success);font-size:11px;flex-shrink:0}
+.cap-list li.off .cap-mark{color:var(--subtle)}
+.workspace-switch{min-width:230px}
+.workspace-switch button.is-current{background:var(--accent-tint);color:var(--primary)}
+.workspace-switch small{color:var(--subtle);font-size:9px}
+@media(max-width:800px){
+  .invite-form{grid-template-columns:1fr}
+  .invite-row{flex-direction:column;align-items:stretch}
+}
