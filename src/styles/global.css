@@ -473,3 +473,6 @@ a.task-row:hover{background:var(--surface-2)}
 .brief-chip{font-size:10.5px;border-radius:20px;padding:3px 9px;line-height:1.6}
 .brief-chip.is-missing{background:var(--warning-tint);color:var(--warning)}
 .brief-chip.is-risk{background:var(--danger-tint);color:var(--danger)}
+
+/* سطر الطبقة تحت تابات هوية العلامة: بيقول إمتى الطبقة دي بتتبعت. */
+.bi-layer-note{margin:10px 2px 0;font-size:11px;color:var(--muted);line-height:1.9}

@@ -29,6 +29,10 @@ export interface ModelEntry {
 
 export interface ModelRequest {
   text: string
+  /** The person's own brief, alone: what the model is asked to write. */
+  request?: string
+  /** هوية العلامة مقسومة طبقات؛ الوركر بيختار منها. */
+  layers?: import('./layers').BrandLayers
   tone: 'green' | 'white'
   /** The goal the person picked; absent means the writer decides. */
   goal?: string

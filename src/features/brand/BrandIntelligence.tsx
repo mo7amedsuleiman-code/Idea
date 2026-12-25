@@ -8,20 +8,30 @@ import { useSession } from '../../lib/session'
 import { requestIdentityHelp } from '../../lib/api'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Tabs, Toast, useScreenState } from './parts'
 
+// الطبقات هي الأقسام: نفس التابات الخمسة، بس مسمّاة باسم الطبقة اللي المحرك
+// بيقرأ منها، وتحتها سطر بيقول إمتى الطبقة دي بتتبعت مع الطلب.
 const tabs: { id: DnaTabId; label: string }[] = [
-  { id: 'identity', label: 'الهوية والرؤية والرسالة' },
-  { id: 'audience', label: 'الجمهور المستهدف' },
-  { id: 'positioning', label: 'القيمة المقترحة والتموضع' },
-  { id: 'voice', label: 'الشخصية ونبرة العلامة' },
-  { id: 'facts', label: 'الحقائق والمصادر والقيود' },
-]
+  { id: 'identity', label: 'الأساسية · الهوية والرؤية' },
+  { id: 'positioning', label: 'الأساسية · التموضع والوعد' },
+  { id: 'voice', label: 'النبرة والرسائل' },
+  { id: 'audience', label: 'الجمهور' },
+  { id: 'facts', label: 'القيود والحقائق' },
+];
+
+const layerNotes: Record<DnaTabId, string> = {
+  identity: 'بتتبعت مع كل طلب — دي أساس الهوية.',
+  positioning: 'بتتبعت مع كل طلب.',
+  voice: 'بتتبعت مع كل طلب، ونمط الكتابة بيضيف عليها.',
+  audience: 'بتتبعت مع السوشيال والإعلانات والردود، وبتتخطى نصوص الواجهة.',
+  facts: 'بتتبعت مع كل طلب كطبقة قيود، عشان ما يتقالش حاجة تخالفها.',
+};
 
 const sectionLabels: Record<DnaTabId, string> = {
-  identity: 'الهوية والتموضع',
-  audience: 'الجمهور المستهدف',
-  positioning: 'القيمة المقترحة',
-  voice: 'نبرة التواصل',
-  facts: 'الحقائق والقيود',
+  identity: 'الأساسية · الهوية',
+  audience: 'الجمهور',
+  positioning: 'الأساسية · التموضع',
+  voice: 'النبرة والرسائل',
+  facts: 'القيود والحقائق',
 }
 
 export function BrandIntelligence() {
@@ -116,6 +126,7 @@ export function BrandIntelligence() {
       <div className="bi-main">
         <div className="panel bi-tab-panel">
           <Tabs items={tabs.map(t => ({ ...t, badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
+          <p className="bi-layer-note">{layerNotes[tab]} السوق في شاشة «الأسواق واللهجات»، والقناة بتتحدد في كل طلب.</p>
           <div className="bi-fields">
             {tabFields.map(field => {
               const max = fieldMax(field.id)

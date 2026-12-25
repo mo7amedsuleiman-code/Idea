@@ -12,6 +12,7 @@ import { workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, 
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { UNNAMED_BRAND } from '../brand/profile'
+import { buildLayers } from './layers'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
 
@@ -392,8 +393,21 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     : (otherDialect ? '' : (profileDialect(profile) ?? marketDialectCode(market)))
 
   if (supports) {
+    // نفس المادة اللي في requestText، بس مقسومة طبقات: الوركر بياخد منها
+    // اللي محتاجه لنوع المحتوى والهدف، والنص الكامل بيفضل fallback لوركر قديم.
+    const layers = buildLayers({
+      fields: input.fields,
+      brandName: input.brandName,
+      market,
+      profile,
+      channelLabel: input.channelLabel,
+      shape: type.shape,
+      audience: input.audience,
+    })
     const request = {
       text: requestText,
+      request: (input.brief ?? '').trim(),
+      layers,
       tone: register,
       // The person's own goal, or nothing at all: «تلقائي» leaves the choice
       // to the writer rather than guessing one for it.
