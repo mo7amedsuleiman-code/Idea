@@ -125,6 +125,8 @@ interface BrandStore {
   revertTo: (versionId: string) => void
   saveProfile: (profile: WritingProfile) => void
   approveProfile: (id: string) => void
+  /** حذف نمط كتابة: بيختفي من التوليد ومن أي اختيار قديم. */
+  deleteProfile: (id: string) => void
   updateMarket: (id: string, patch: Partial<Market>) => void
   addTerm: (marketId: string, term: Omit<GlossaryTerm, 'id'>) => void
   addTerms: (marketId: string, terms: Omit<GlossaryTerm, 'id'>[]) => void
@@ -368,6 +370,16 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       ...current,
     ])
     notify('تم اعتماد النمط. أصبح متاحًا لمحرر المحتوى.')
+  }
+
+  const deleteProfile = (id: string) => {
+    const profile = profiles.find(p => p.id === id)
+    setProfiles(current => current.filter(p => p.id !== id))
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'حذف نمط كتابة', target: profile?.name ?? id },
+      ...current,
+    ])
+    notify('تم حذف نمط الكتابة. مش هيظهر تاني في توليد المحتوى.')
   }
 
   const updateMarket = (id: string, patch: Partial<Market>) =>
@@ -1018,7 +1030,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
+    setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,

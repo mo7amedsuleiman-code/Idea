@@ -113,21 +113,22 @@ export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: stri
     { id: 'general', label: 'لهجة عامة' },
   ],
   en: [
-    { id: 'us', label: 'أمريكاني' },
-    { id: 'uk', label: 'بريطاني' },
-    { id: 'ca', label: 'كندي' },
+    // المسار الإنجليزي بيتسمّى بالإنجليزي: American / British / Canadian.
+    { id: 'us', label: 'American' },
+    { id: 'uk', label: 'British' },
+    { id: 'ca', label: 'Canadian' },
   ],
 }
 
 /** اللهجات المعروضة في الاختيار: بدون «لهجة عامة» القديمة. */
 export const DIALECT_OPTIONS = (language: ProfileLanguage) => (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).filter(d => d.id !== 'general')
 
-// مستوى الإنجليزي: تلات مستويات بس، زي ما محمد قالها بالحرف.
+// مستوى الإنجليزي: Formal / Semi-formal / Slang — بالإنجليزي زي ما محمد طلب.
 export type EnRegister = 'formal' | 'semiformal' | 'slang'
 export const PROFILE_REGISTERS: { id: EnRegister; label: string }[] = [
-  { id: 'formal', label: 'فورمال' },
-  { id: 'semiformal', label: 'سيمي فورمال' },
-  { id: 'slang', label: 'سلانج' },
+  { id: 'formal', label: 'Formal' },
+  { id: 'semiformal', label: 'Semi-formal' },
+  { id: 'slang', label: 'Slang' },
 ]
 
 // النبرة قايمة ثابتة: الموديل ما بيخترعهاش، واليوزر بيختار منها.
@@ -257,7 +258,7 @@ export interface WritingProfile {
   segment?: ProfileSegment
   /** How formal the Arabic is: its own axis, not a property of the dialect. */
   formality: SpeechFormality
-  /** مستوى الإنجليزي: فورمال / سيمي فورمال / سلانج — محور تاني غير الفصحى. */
+  /** مستوى الإنجليزي: Formal / Semi-formal / Slang — محور تاني غير الفصحى. */
   enRegister?: EnRegister
   /** The mood of the speech, written freely: independent of the dialect. */
   tone: string

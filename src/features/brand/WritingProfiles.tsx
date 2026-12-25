@@ -32,6 +32,7 @@ export function WritingProfiles() {
   const [reapproved, setReapproved] = useState(false)
   const [sample, setSample] = useState(defaultSample)
   const [creating, setCreating] = useState(false)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
   // A pattern that is not saved yet has no name to show: the name is what the
@@ -78,6 +79,22 @@ export function WritingProfiles() {
     </>}
   />
 
+  const deleteModal = () => {
+    const target = deleteId ? store.profiles.find(p => p.id === deleteId) : undefined
+    return deleteId && target ? <Modal title="حذف نمط الكتابة" onClose={() => setDeleteId(null)} footer={<>
+      <button className="button button-outline" onClick={() => setDeleteId(null)}>إلغاء</button>
+      <button className="button button-primary" onClick={() => {
+        store.deleteProfile(deleteId)
+        setDeleteId(null)
+        const next = store.profiles.find(p => p.id !== deleteId)
+        setSelectedId(next?.id ?? '')
+        setDraft(next ? speechOf(next) : blankPattern())
+      }}>تأكيد الحذف</button>
+    </>}>
+      <p>هيتحذف النمط «{profileTitle(target)}» نهائيًا، ومش هيظهر تاني في توليد المحتوى. المحتوى اللي اتكتب بيه قبل كده بيفضل زي ما هو.</p>
+    </Modal> : null
+  }
+
   const newPatternModal = () => (
       creating && <Modal title="نمط كتابة جديد" onClose={() => setCreating(false)} footer={<>
         <button className="button button-outline" onClick={() => setCreating(false)}>إلغاء</button>
@@ -119,6 +136,9 @@ export function WritingProfiles() {
           <button className="icon-button bi-profile-edit" aria-label={`تعديل ${profileTitle(p)}`} title="تعديل النمط" onClick={() => setSelectedId(p.id)}>
             <Pencil size={14} />
           </button>
+          <button className="icon-button bi-profile-edit" aria-label={`حذف ${profileTitle(p)}`} title="حذف النمط" onClick={() => setDeleteId(p.id)}>
+            <Trash2 size={14} />
+          </button>
         </div>)}
         {!visible.length && <div className="bi-list-empty">
           {store.profiles.length
@@ -152,11 +172,12 @@ export function WritingProfiles() {
               setReapproved(wasApproved)
             }}>حفظ النمط</button>
             <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id); setReapproved(false) }}><Check size={15} /> اعتماد</button>
+            {!unsaved(draft.id) && <button className="button button-outline" onClick={() => setDeleteId(draft.id)}><Trash2 size={15} /> حذف</button>}
           </div>
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>أسلوب المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها المستوى (فصحى أو فورمال/سيمي فورمال/سلانج)، والنبرة والشريحة</span></div>
+          <div className="bi-subhead"><h3>أسلوب المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها المستوى (فصحى للعربي، وFormal/Semi-formal/Slang للإنجليزي)، والنبرة والشريحة</span></div>
           <div className="form-grid bi-editor-grid">
             <label className="field"><span>اللغة</span>
               <select value={draft.language} onChange={e => {
@@ -176,14 +197,14 @@ export function WritingProfiles() {
             {draft.dialect === 'other' && <label className="field"><span>اسم اللهجة</span>
               <input value={draft.dialectOther ?? ''} onChange={e => setDraft({ ...draft, dialectOther: e.target.value })} placeholder="اكتب اسم اللهجة" />
             </label>}
-            {draft.language === 'en' && <p className="field-note full-field">الإنجليزي بيتكتب من المحرك ببرومبت ومراجعة إنجليزية، بلهجة أمريكاني/بريطاني/كندي ومستوى فورمال/سيمي فورمال/سلانج. لو المحرك لسه على النسخة القديمة، النص بيرجع عربي — لازم يتحدّث الأول.</p>}
+            {draft.language === 'en' && <p className="field-note full-field">الإنجليزي بيتكتب من المحرك ببرومبت ومراجعة إنجليزية، بلهجة American/British/Canadian ومستوى Formal/Semi-formal/Slang. لو المحرك لسه على النسخة القديمة، النص بيرجع عربي — لازم يتحدّث الأول.</p>}
             {draft.dialect === 'other' && <p className="field-note full-field">اسم اللهجة اللي بتكتبه بيوصل للمحرك في وصف العلامة، لكن النص بيتكتب بلهجة السوق المرتبط بالنمط. المحرك عنده بنك وتعليمات للمصري والسعودي والإماراتي والأردني بس، فاللهجة دي لسه من غير بنك.</p>}
             {draft.language === 'en'
               ? <label className="field"><span>مستوى الإنجليزي</span>
                   <select value={draft.enRegister ?? 'semiformal'} onChange={e => setDraft({ ...draft, enRegister: e.target.value as EnRegister })}>
                     {PROFILE_REGISTERS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                   </select>
-                  <small className="field-note">تلات مستويات للإنجليزي: فورمال، سيمي فورمال، سلانج.</small>
+                  <small className="field-note">تلات مستويات للإنجليزي: Formal، Semi-formal، Slang.</small>
                 </label>
               : <label className="field"><span>درجة الفصحى</span>
                   <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
@@ -276,5 +297,6 @@ export function WritingProfiles() {
     </div>
 
     {newPatternModal()}
+    {deleteModal()}
   </div>
 }

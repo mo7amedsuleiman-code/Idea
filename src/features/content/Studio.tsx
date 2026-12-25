@@ -233,6 +233,16 @@ export function Studio() {
     }
     return REQUIRED_FIELDS.filter(field => empty[field.key]).map(field => field.key)
   }
+  // A pattern that was deleted must not stay chosen: the studio falls back to the
+  // pattern inherited from the identity, or to «اختر…», instead of pointing at
+  // something that no longer exists.
+  useEffect(() => {
+    if (!form.profileId) return
+    if (store.profiles.some(p => p.id === form.profileId)) return
+    setForm(current => ({ ...current, profileId: inheritedProfile?.id ?? '' }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.profiles.length])
+
   // A market and a pattern that disagree produce text in the wrong dialect. When
   // the market moves and the pattern was inherited, the pattern follows it.
   useEffect(() => {

@@ -175,7 +175,9 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     baseline,
     versions: byId(seedVersions, data.versions),
     audit: byId(seedAudit, data.audit),
-    profiles: byId(seedProfiles, data.profiles),
+    // الأنماط مش زي بيانات العرض: لو المستخدم حذف نمط، مينفعش يرجع لوحده عند
+    // إعادة التحميل. المخزَّن هو الحقيقة، حتى لو فاضي.
+    profiles: Array.isArray(data.profiles) ? (data.profiles as WritingProfile[]) : seedProfiles,
     markets: byId(seedMarkets, data.markets),
     questions: byId(seedQuestions, data.questions),
     docs: byId(seedDocs, data.docs),
