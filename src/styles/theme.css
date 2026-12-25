@@ -237,10 +237,10 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
    ========================================================================== */
 .pub-home .pub-home-hero{align-items:stretch}
 .pub-home .pub-shots{height:100%;min-height:330px;aspect-ratio:auto}
-.pub-home .pub-shot img{height:100%;width:auto;max-width:none}
-.pub-home .pub-shot.is-main{height:94%;width:auto;right:0;top:4%}
-.pub-home .pub-shot.is-back-top{height:46%;width:auto;left:0;top:0}
-.pub-home .pub-shot.is-back-bottom{height:46%;width:auto;left:3%;bottom:0}
+.pub-home .pub-shot img{height:auto;width:100%}
+.pub-home .pub-shot.is-main{width:84%;height:auto;right:0;top:6%}
+.pub-home .pub-shot.is-back-top{width:50%;height:auto;left:0;top:0}
+.pub-home .pub-shot.is-back-bottom{width:50%;height:auto;left:3%;bottom:0}
 
 .pub-home .pub-how-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:none;margin:0;padding:0;background:none;border:0;border-radius:0}
 .pub-home .pub-how-steps li{display:flex;flex-direction:column;gap:11px;padding:18px;background:var(--surface);border:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-1)}
