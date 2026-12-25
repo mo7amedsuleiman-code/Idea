@@ -1,3 +1,4 @@
+import { PRODUCT } from '../../data/product'
 // The one moment the recovery codes exist in readable form.
 //
 // The worker returns them exactly once, on signup, and keeps only a SHA-256 of
@@ -14,7 +15,7 @@ export function RecoveryCodes({ codes, email, onDone }: { codes: string[]; email
   const asText = useMemo(() => {
     const stamp = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })
     return [
-      'سياق — أكواد استرجاع الحساب',
+      `${PRODUCT.name} — أكواد استرجاع الحساب`,
       `البريد الإلكتروني: ${email}`,
       `التاريخ: ${stamp}`,
       '',

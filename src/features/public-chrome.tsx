@@ -1,3 +1,4 @@
+import { PRODUCT } from '../data/product'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
@@ -18,9 +19,9 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
   const at = (id: string) => pathname === '/' ? `#${id}` : `${HOME}#${id}`
   return <header className="pub-nav">
     <div className="pub-wrap pub-nav-inner">
-      <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label="سياق">
+      <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label={PRODUCT.name}>
         <span className="pub-brand-slot" aria-hidden="true" />
-        <span className="pub-brand-copy"><strong>سياق</strong></span>
+        <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
         <span className="pub-brand-frame"><BrandMark width="100%" height="100%" stroke={2.4} arm={8} /></span>
       </Link>
       <nav className="pub-nav-links">
@@ -57,9 +58,9 @@ export function PublicFooter() {
     <div className="pub-wrap pub-footer-inner">
       <span className="pub-footer-brand">
         <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
-        سياق: منصة كتابة العلامة وصناعة المحتوى
+        {PRODUCT.name}: منصة كتابة العلامة وصناعة المحتوى
       </span>
-      <span>© ٢٠٢٦ سياق. جميع الحقوق محفوظة.</span>
+      <span>© ٢٠٢٦ {PRODUCT.name}. جميع الحقوق محفوظة.</span>
     </div>
   </footer>
 }

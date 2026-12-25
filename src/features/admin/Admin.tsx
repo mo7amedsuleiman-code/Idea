@@ -1,3 +1,4 @@
+import { PRODUCT } from '../../data/product'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, MessageCircle, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
@@ -117,9 +118,9 @@ const planWhatsappMessage = (request: AdminPlanRequest, fallback: string) => {
   const instructions = (request.note || '').trim() || fallback.trim()
   return [
     `أهلاً ${request.ownerName || request.workspaceName || ''}،`,
-    `طلب اشتراك باقة «${request.planLabel || request.plan}»${request.planPrice ? ` — ${request.planPrice}` : ''} في سياق وصلنا.`,
+    `طلب اشتراك باقة «${request.planLabel || request.plan}»${request.planPrice ? ` — ${request.planPrice}` : ''} في {PRODUCT.name} وصلنا.`,
     instructions ? instructions : '',
-    'فريق سياق',
+    `فريق ${PRODUCT.name}`,
   ].filter(line => line !== '').join('\n')
 }
 
@@ -252,7 +253,7 @@ export function Admin() {
     const api = asApiError(err)
     if (!api) return messageFor('unknown')
     if (api.status === 404) return 'مسار الطابور لسه مش على الـworker — انشر نسخة الـworker الجديدة.'
-    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف «قيد مراجعة سياق».'
+    if (api.status === 403 || api.code === 'not_admin') return 'الحساب الده مش مصرّح له يشوف «قيد مراجعة {PRODUCT.name}».'
     return api.message
   }
 
@@ -504,7 +505,7 @@ export function Admin() {
 
   const shell = (body: ReactNode) => <div className="admin-shell">
     <header className="admin-bar">
-      <div className="admin-brand"><strong>سياق</strong><small>إدارة المنصة</small></div>
+      <div className="admin-brand"><strong>{PRODUCT.name}</strong><small>إدارة المنصة</small></div>
       <div className="admin-bar-actions">
         <Link className="button button-outline button-small" to="/dashboard">مساحة العمل</Link>
         <Link className="button button-outline button-small" to="/">الصفحة الرئيسية</Link>
@@ -512,7 +513,7 @@ export function Admin() {
       </div>
     </header>
     <main className="admin-main">{body}</main>
-    <div className="admin-foot">الحسابات والباقات وقيد مراجعة سياق · المحتوى مش جزء من الصفحة دي</div>
+    <div className="admin-foot">الحسابات والباقات وقيد مراجعة {PRODUCT.name} · المحتوى مش جزء من الصفحة دي</div>
   </div>
 
   if (forbidden) {
@@ -832,7 +833,7 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="قيد مراجعة سياق"
+        title={`قيد مراجعة ${PRODUCT.name}`}
         subtitle={queueLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(queue.length)} طلب · ${arabicDigits(openCount)} لسه مفتوحين`}
         action={<button className="button button-outline button-small" disabled={queueLoading} onClick={() => void loadQueue()}>
           <RefreshCw size={14} /> تحديث

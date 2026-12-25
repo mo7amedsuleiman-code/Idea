@@ -1,5 +1,5 @@
 /**
- * The سياق mark: a viewfinder frame. Four corner arms with an opening in the
+ * The product mark: a viewfinder frame. Four corner arms with an opening in the
  * middle of each side, drawn with borders so the stroke stays even at any size
  * and any aspect ratio, including when the frame wraps the wordmark.
  *

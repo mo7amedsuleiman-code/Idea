@@ -6,6 +6,7 @@ import { arabicDigits, dialectName, marketWithDialect, PROFILE_DIALECTS, PROFILE
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
 import { glossaryTemplateCsv, readGlossaryFile, type GlossaryRow } from './glossary-import'
+import { PRODUCT } from '../../data/product'
 
 const statusLabel = { complete: 'تغطية كاملة', partial: 'تغطية جزئية', missing: 'ناقصة' } as const
 // Egypt first: the workspace's own market leads the cards.
@@ -85,7 +86,7 @@ export function Markets() {
         </div>
 
         <div className="bi-subhead bi-subhead-spaced"><h3>معجم المصطلحات المحلي</h3><span>· المعتمد يُطبَّق في النص، والبذرة تتبعت للمحرك كإشارة لهجة</span></div>
-        <p className="bi-note">بنك لهجة السوق من بنك «سياق» المشترك — <strong>مولّد وراجعه محمد</strong>، ومش بنك مكتوب بإيد مراجع من السوق. المحرك بياخد منه حتى ٤٨ مصطلح لكل نص حسب الفكرة، ومعاهم ٣–٥ أمثلة من نوع المحتوى{market.id === 'jo' ? '؛ وبنك الأردن هو البنك الشامي' : ''}.</p>
+        <p className="bi-note">بنك لهجة السوق من بنك «{PRODUCT.name}» المشترك — <strong>مولّد وراجعه محمد</strong>، ومش بنك مكتوب بإيد مراجع من السوق. المحرك بياخد منه حتى ٤٨ مصطلح لكل نص حسب الفكرة، ومعاهم ٣–٥ أمثلة من نوع المحتوى{market.id === 'jo' ? '؛ وبنك الأردن هو البنك الشامي' : ''}.</p>
 
         <div className="bi-import">
           <div className="bi-import-actions">

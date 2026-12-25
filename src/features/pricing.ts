@@ -1,3 +1,4 @@
+import { PRODUCT } from '../data/product'
 /**
  * Every price in the product lives in this file, and nowhere else.
  *
@@ -178,7 +179,7 @@ export const masterFeatures: MasterFeature[] = [
   { id: 'reels', label: 'طلبات مونتاج \u2068Reels\u2069 شهريًا مع \u2068Caption\u2069', group: 'الحجم' },
   { id: 'lexicon', label: 'معجم علامتك ونبرتها على كل نص', group: 'العلامة والمراجعة' },
   { id: 'tone', label: 'اختيار نبرة السوق', group: 'العلامة والمراجعة' },
-  { id: 'review', label: 'مراجعة سياق لكل نص قبل الاعتماد', group: 'العلامة والمراجعة' },
+  { id: 'review', label: `مراجعة ${PRODUCT.name} لكل نص قبل الاعتماد`, group: 'العلامة والمراجعة' },
   { id: 'edit', label: 'جولة تعديل واحدة على كل نص', group: 'العلامة والمراجعة' },
   { id: 'designSystem', label: 'تصميم متسق مع هوية العلامة', group: 'العلامة والمراجعة' },
   { id: 'provenance', label: 'حفظ أصل كل تعديل', group: 'العلامة والمراجعة' },
@@ -334,8 +335,8 @@ export const plansByTab: Record<PlanTabId, Plan[]> = {
 
 /** The section's own copy, so a rewrite is one edit. */
 export const pricingHead = {
-  headline: 'خطط مرنة تبدأ معك من أول مسودة، وتكبر مع فريقك',
-  sub: 'ابنِ هوية علامتك مرة واحدة، واكتب بلهجة سوقك دون التزام طويل. يمكنك استخدام المنصة بنفسك أو إضافة فريقنا للتنفيذ.',
+  headline: 'باقات تبدأ من أول نص، وتكبر مع فريقك',
+  sub: 'ابنِ هوية علامتك مرة واحدة، واكتب بنبرة سوقك دون التزام طويل. استخدم المنصة بنفسك، أو أضف فريقنا للتنفيذ.',
 }
 
 export type IdentityOption = { id: string; title: string; note: string; prices: Record<MarketId, PlanPrice> }

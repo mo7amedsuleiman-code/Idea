@@ -1,3 +1,4 @@
+import { PRODUCT } from '../data/product'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Compass } from 'lucide-react'
@@ -7,8 +8,8 @@ import '../styles/public.css'
 // Its own page: the home page carries the pitch, this carries the argument.
 export function Vision() {
   useEffect(() => {
-    document.title = 'سياق: رؤيتنا'
-    return () => { document.title = 'منصة إدارة العلامة والمحتوى' }
+    document.title = `${PRODUCT.name}: رؤيتنا`
+    return () => { document.title = PRODUCT.title }
   }, [])
   return <div className="pub-page pub-inner">
     <PublicNav />

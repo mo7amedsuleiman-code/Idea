@@ -17,6 +17,7 @@ import { GenericPage } from '../features/GenericPage'
 import { AuthPage } from '../features/auth/AuthPage'
 import { SyncBar } from '../components/SyncBar'
 import { RequireSession } from '../lib/session'
+import { productTitle } from '../data/product'
 import { BrandDataProvider } from '../features/brand/store'
 import { BrandIntelligence } from '../features/brand/BrandIntelligence'
 import { DiscoveryStudio } from '../features/brand/DiscoveryStudio'
@@ -41,13 +42,20 @@ export default function App(){
   const location=useLocation()
   const titles:Record<string,string>={'/dashboard':'الرئيسية','/content-studio':'إنشاء محتوى','/content-library':'مكتبة المحتوى','/tasks':'المهام المطلوبة','/brand-intelligence':'هوية علامتك التجارية','/discovery':'استوديو اكتشاف العلامة','/writing-profiles':'أنماط الكتابة','/markets':'الأسواق واللهجات','/dna-versions':'نسخ الهوية','/projects':'المشروعات','/campaigns':'الحملات','/calendar':'تقويم المحتوى','/approvals':'المراجعات والاعتمادات','/team':'الفريق','/analytics':'التحليلات','/integrations':'الاتصالات الخارجية','/billing':'الاشتراك والاستهلاك','/settings':'الإعدادات','/admin':'إدارة الحسابات'}
   const title=titles[location.pathname]||'مساحة العمل'
+  // المستندات القانونية صفحات عامة: بتتقري من غير حساب، وبتحمل noindex لحد النشر.
+  const legalPath=legalDocuments.find(doc=>doc.path===location.pathname)?.path
+  const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/vision'||location.pathname==='/our-team'
+  // عنوان التاب بيتبني من نفس مصدر الاسم: الصفحات اللي بتكتب عنوانها بنفسها
+  // (اللاندنج، الدخول، المستندات، رؤيتنا، الفريق) بتسيب هنا، والباقي بياخد
+  // «اسم الصفحة · اسم المنتج».
+  useEffect(()=>{
+    if(location.pathname==='/auth'||legalPath||isPublicRoute) return
+    document.title=productTitle(location.pathname==='/admin'?'إدارة الحسابات':title)
+  },[location.pathname,title,legalPath,isPublicRoute])
   // /auth is its own full page: no sidebar, no header, no breadcrumb. It is
   // public, and it is where RequireSession sends anyone without a session.
   if(location.pathname==='/auth') return <Routes><Route path="/auth" element={<AuthPage/>}/><Route path="*" element={<Navigate to="/auth" replace/>}/></Routes>
-  // المستندات القانونية صفحات عامة: بتتقري من غير حساب، وبتحمل noindex لحد النشر.
-  const legalPath=legalDocuments.find(doc=>doc.path===location.pathname)?.path
   if(legalPath) return <Routes><Route path={legalPath} element={<LegalPage path={legalPath}/>}/><Route path="*" element={<Navigate to={legalPath} replace/>}/></Routes>
-  const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/vision'||location.pathname==='/our-team'
   if(isPublicRoute) return <Routes><Route path="/" element={<Home/>}/><Route path="/vision" element={<Vision/>}/><Route path="/our-team" element={<TeamPage/>}/><Route path="/welcome" element={<Navigate to="/" replace/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
   // /admin is its own place: no workspace sidebar, no brand switcher, no header.
   // The page carries the platform's name and a way out, and nothing else.

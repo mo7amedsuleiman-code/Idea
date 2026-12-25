@@ -1,3 +1,4 @@
+import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
@@ -351,7 +352,7 @@ export function Studio() {
       <div>
         <div className="eyebrow"><Sparkles size={14} /> إنشاء محتوى</div>
         <h1>إنشاء محتوى جديد</h1>
-        <p>حدد الفكرة والقناة، وسيتولى «سياق» صياغتها وفق هوية علامتك.</p>
+        <p>حدد الفكرة والقناة، وسيتولى «{PRODUCT.name}» صياغتها وفق هوية علامتك.</p>
       </div>
     </div>
 

@@ -1,3 +1,4 @@
+import { PRODUCT, productTitle } from '../../data/product'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, FileText } from 'lucide-react'
@@ -11,13 +12,13 @@ export function LegalPage({ path }: { path: string }) {
 
   useEffect(() => {
     if (!doc) return
-    document.title = `${doc.title} · سياق`
+    document.title = productTitle(doc.title)
     // الصفحات دي مش المفروض تتأرشف قبل ما تتنشر.
     const meta = document.createElement('meta')
     meta.name = 'robots'
     meta.content = LEGAL_PUBLISHED ? 'index,follow' : 'noindex,nofollow'
     document.head.appendChild(meta)
-    return () => { document.head.removeChild(meta); document.title = 'منصة إدارة العلامة والمحتوى' }
+    return () => { document.head.removeChild(meta); document.title = PRODUCT.title }
   }, [doc])
 
   if (!doc) {
@@ -31,7 +32,7 @@ export function LegalPage({ path }: { path: string }) {
 
   return <div className="legal-shell">
     <header className="legal-bar">
-      <Link className="legal-brand" to="/"><strong>سياق</strong><small>منصة إدارة العلامة وصناعة المحتوى</small></Link>
+      <Link className="legal-brand" to="/"><strong>{PRODUCT.name}</strong><small>{PRODUCT.tagline}</small></Link>
       <Link className="legal-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
     </header>
 

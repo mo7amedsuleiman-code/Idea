@@ -1,3 +1,4 @@
+import { PRODUCT, productTitle } from '../../data/product'
 // /auth — the real account screen, built on the .pub-auth styles that were
 // ported from the approved mockup (public.css), so it is the same product as
 // the landing page and the dashboard, not a second design.
@@ -66,8 +67,8 @@ export function AuthPage() {
   const [resetDone, setResetDone] = useState(false)
 
   useEffect(() => {
-    document.title = 'الحساب · سياق'
-    return () => { document.title = 'منصة إدارة العلامة والمحتوى' }
+    document.title = productTitle('الحساب')
+    return () => { document.title = PRODUCT.title }
   }, [])
 
   useEffect(() => {
@@ -191,9 +192,9 @@ export function AuthPage() {
 
   return <div className="pub-page pub-auth">
     <div className="pub-form-side">
-      <Link className="pub-mobile-brand" to="/" aria-label="سياق — الصفحة الرئيسية">
+      <Link className="pub-mobile-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
         <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
-        <span className="pub-brand-copy"><strong>سياق</strong></span>
+        <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
       </Link>
 
       <div className="pub-card">
@@ -360,9 +361,9 @@ export function AuthPage() {
     </div>
 
     <aside className="pub-aside">
-      <Link className="pub-aside-brand" to="/" aria-label="سياق — الصفحة الرئيسية">
+      <Link className="pub-aside-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
         <span className="pub-logo"><BrandMark size={34} stroke={2.4} arm={8} /></span>
-        <span className="pub-brand-copy"><strong>سياق</strong><small>منصة كتابة العلامة</small></span>
+        <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong><small>{PRODUCT.tagline}</small></span>
       </Link>
 
       <div className="pub-aside-main">

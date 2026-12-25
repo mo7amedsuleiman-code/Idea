@@ -7,6 +7,7 @@ import { useBrandData } from './store'
 import { useSession } from '../../lib/session'
 import { requestIdentityHelp } from '../../lib/api'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Tabs, Toast, useScreenState } from './parts'
+import { PRODUCT } from '../../data/product'
 
 // الطبقات هي الأقسام: نفس التابات الخمسة، بس مسمّاة باسم الطبقة اللي المحرك
 // بيقرأ منها، وتحتها سطر بيقول إمتى الطبقة دي بتتبعت مع الطلب.
@@ -85,13 +86,13 @@ export function BrandIntelligence() {
   const identityActions = <div className="bi-identity-pair">
     <div className="bi-identity-buttons">
       <Link className="button button-primary" to="/discovery"><IdCard size={16} /> ابني هوية (DNA) العلامة</Link>
-      <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة سياق</button>
+      <button className="button button-outline" onClick={() => setHelpOpen(true)}><LifeBuoy size={16} /> اطلب مساعدة {PRODUCT.name}</button>
     </div>
     <p>البناء ذاتي ومجاني، والمساعدة اختيارية.</p>
-    {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق سياق هيتواصل معاك. السعر المختار: {helpSentPrice}.</p>}
+    {helpSent && <p className="bi-identity-sent">وصل طلبك — حد من فريق {PRODUCT.name} هيتواصل معاك. السعر المختار: {helpSentPrice}.</p>}
   </div>
 
-  const helpModal = helpOpen && <Modal title="اطلب مساعدة سياق" onClose={() => setHelpOpen(false)} footer={<>
+  const helpModal = helpOpen && <Modal title="اطلب مساعدة {PRODUCT.name}" onClose={() => setHelpOpen(false)} footer={<>
     <button className="button button-outline" onClick={() => setHelpOpen(false)}>إلغاء</button>
     <button className="button button-primary" disabled={helpBusy || !helpPrice} onClick={() => void sendHelp()}>{helpBusy ? 'بيبعت…' : 'ابعت الطلب'}</button>
   </>}>

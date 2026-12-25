@@ -1,3 +1,4 @@
+import { PRODUCT } from '../data/product'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
@@ -7,8 +8,8 @@ import '../styles/public.css'
 // Deliberately empty until he writes it: the heading only, no names, no bios.
 export function TeamPage() {
   useEffect(() => {
-    document.title = 'سياق: فريق العمل'
-    return () => { document.title = 'منصة إدارة العلامة والمحتوى' }
+    document.title = `${PRODUCT.name}: فريق العمل`
+    return () => { document.title = PRODUCT.title }
   }, [])
   return <div className="pub-page pub-inner">
     <PublicNav />

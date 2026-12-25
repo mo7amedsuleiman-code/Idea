@@ -7,6 +7,7 @@ import { readStoredPlanId } from '../../features/content/persist'
 import { Bell, ChevronDown, CircleHelp, FileText, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
 import { navGroups, primaryItems } from '../../data/navigation'
 import { loadStore } from '../../features/content/persist'
+import { PRODUCT } from '../../data/product'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
   const [searchOpen,setSearchOpen]=useState(false)
@@ -65,7 +66,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
     <div className="topbar-end">
       
       <button className={`icon-button notification-trigger ${noticeOpen?'selected':''}`} onClick={()=>setNoticeOpen(!noticeOpen)} aria-label="التنبيهات"><Bell size={19}/><i/></button>
-      <a className="icon-button help-button" aria-label="المساعدة: كيف يعمل سياق" href={`${import.meta.env.BASE_URL}#how`} target="_blank" rel="noreferrer"><CircleHelp size={19}/></a>
+      <a className="icon-button help-button" aria-label={`المساعدة: كيف يعمل ${PRODUCT.name}`} href={`${import.meta.env.BASE_URL}#how`} target="_blank" rel="noreferrer"><CircleHelp size={19}/></a>
       <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span>{managed&&<span className="managed-badge" title="باقة المنصة + تنفيذ كامل">{MANAGED_BADGE_LABEL}</span>}<ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small><div className="dropdown-plan"><span>الباقة</span><strong>{currentPlan.label}</strong><span className={`badge badge-${managed?'success':'neutral'}`}>{managed?'منصة + تنفيذ':'منصة فقط'}</span></div>{managed&&<><span className="managed-badge">{MANAGED_BADGE_LABEL}</span><small className="managed-note">{MANAGED_BADGE_NOTE}</small></>}</div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); navigate('/billing') }}>الاشتراك والباقة</button><button onClick={() => { setProfileOpen(false); navigate('/settings') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
     </div>
     

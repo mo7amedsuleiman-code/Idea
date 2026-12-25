@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Sparkles, X } from 'lucide-react'
-import { BrandMark } from '../components/BrandMark'
-import { SPLASH_BADGE, SPLASH_DEF_EMPHASIS, SPLASH_DEF_LEAD, SPLASH_DEF_TAIL, SPLASH_HERO } from './splash-copy'
+import { HERO, SPLASH_BADGE } from './splash-copy'
 import { markets } from '../data/brand'
 import { cadenceLabel, formatMarketPrice, identityOptions, masterFeatures, planTabs, plansByTab, pricingHead, services, sprint, type MarketId, type PlanTabId } from './pricing'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
 import '../styles/public.css'
+import { PRODUCT } from '../data/product'
 
 const DEFAULT_TITLE = 'منصة إدارة العلامة والمحتوى'
 
@@ -36,17 +36,14 @@ function PriceSwitch({ active, onPick, label, small }: {
 // The nav mark introduces itself once per page load: returning to the home page
 // inside the same session finds it already settled.
 let brandIntroPlayed = false
-const L1 = [SPLASH_HERO.before, SPLASH_HERO.highlight] as const
-const L2 = SPLASH_HERO.after
-const SPEED = 34
 
 // Four steps, the last one being approval: it is the step that separates this
 // from a text generator, so it gets its own line instead of hiding in step three.
 const STEPS = [
-  { t: 'نبني ملف العلامة', d: 'من أنت، ولمن تكتب، وما لا يُقال باسمك.' },
-  { t: 'نبني المعجم والنبرة', d: 'مفردات السوق المعتمدة، وما يُمنع فيها.' },
-  { t: 'نكتب بطريقة السوق', d: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص.' },
-  { t: 'نراجع ونعتمد', d: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل.' },
+  { t: 'هوية العلامة', d: 'من أنت، ولمن تكتب، وما لا يُقال باسمك' },
+  { t: 'المعجم والنبرة', d: 'مفردات سوقك المعتمدة، وما يُمنع فيها' },
+  { t: 'الكتابة', d: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص' },
+  { t: 'المراجعة والاعتماد', d: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل' },
 ]
 
 // One market in depth, read from the app's own data. The rest of the markets
@@ -79,11 +76,6 @@ export function Home() {
   const [planTab, setPlanTab] = useState<PlanTabId>('platform')
   const priceMarket: MarketId = priceTab === 0 ? 'eg' : 'gulf'
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
-  const [n, setN] = useState<[number, number, number]>([0, 0, 0])
-  const [lit, setLit] = useState(false)
-  const [ready, setReady] = useState(false)
-  const timers = useRef<number[]>([])
-  const done = useRef(false)
 
   // A link from an inner page arrives as /#how: scroll once the sections exist.
   const { hash } = useLocation()
@@ -94,110 +86,52 @@ export function Home() {
   }, [hash])
 
   useEffect(() => {
-    document.title = 'سياق: منصة كتابة العلامة وصناعة المحتوى'
+    document.title = `${PRODUCT.name}: منصة كتابة العلامة وصناعة المحتوى`
     return () => { document.title = DEFAULT_TITLE }
   }, [])
 
-  useEffect(() => {
-    const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
-    const finish = () => {
-      if (done.current) return
-      done.current = true
-      clear()
-      setN([L1[0].length, L1[1].length, L2.length])
-      setLit(true)
-      setReady(true)
-    }
-    const at = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)) }
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish() }
-    else {
-      // Guard: the font-ready promise and the 1200ms fallback both call start().
-      // Without this the fallback fires after typing has begun and restarts the
-      // sequence from zero, which emptied line two mid-playback.
-      let started = false
-      const start = () => {
-        if (started || done.current) return
-        started = true
-        setReady(true)
-        let t = 320
-        const type = (i: number, text: string, then: () => void) => {
-          for (let k = 1; k <= text.length; k++) {
-            at(t + k * SPEED, () => setN(prev => { const c = [...prev] as [number, number, number]; c[i] = k; return c }))
-          }
-          t += text.length * SPEED
-          at(t, then)
-        }
-        type(0, L1[0], () => type(1, L1[1], () => {
-          at(40, () => setLit(true))
-          type(2, L2, () => { at(300, () => { done.current = true }) })
-        }))
-      }
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(start)
-        at(1200, start)
-      } else start()
-    }
-
-    const onTap = () => finish()
-    window.addEventListener('pointerdown', onTap, { passive: true })
-    return () => { clear(); window.removeEventListener('pointerdown', onTap) }
-  }, [])
-
-  // The caret only exists once its own line has characters.
-  const caret = (i: number) => {
-    if (i === 0) return n[0] > 0 && n[0] < L1[0].length ? ' is-caret' : ''
-    if (i === 1) return n[0] === L1[0].length && n[1] > 0 && n[1] < L1[1].length ? ' is-caret' : ''
-    return n[1] === L1[1].length && n[2] > 0 && n[2] < L2.length ? ' is-caret' : ''
-  }
-
-  return <div className={`pub-page pub-home ${ready ? 'is-ready' : ''}`}>
+  return <div className="pub-page pub-home is-ready">
     <PublicNav intro={intro} />
 
     <main>
       <section className="pub-home-hero">
-        <span className="pub-hero-lockup" role="img" aria-label="سياق">
-          <BrandMark className="pub-hero-frame" width="100%" height="100%" stroke=".055em" arm=".34em" />
-          <span className="pub-hero-word">سياق</span>
-        </span>
-
         <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
 
-        <h1 className="pub-home-line" aria-label={`${L1[0]}${L1[1]} ${L2}`}>
-          <span className="pub-ln" aria-hidden="true">
-            <span className="pub-ghost">{L1[0]}{L1[1]}</span>
-            <span className="pub-typed">
-              <span className={caret(0)}>{L1[0].slice(0, n[0])}</span>
-              <span className={`pub-ph ${lit ? 'is-lit' : ''}`}>
-                <span className="pub-hl" />
-                <span className={`pub-ph-t${caret(1)}`}>{L1[1].slice(0, n[1])}</span>
-              </span>
-            </span>
-          </span>
-          <span className="pub-ln" aria-hidden="true">
-            <span className="pub-ghost">{L2}<i className="pub-wink-gap" /></span>
-            <span className="pub-typed"><span className={caret(2)}>{L2.slice(0, n[2])}</span><span className={n[2] === L2.length ? 'pub-wink is-on' : 'pub-wink'}>
-              <svg viewBox="4.6 6.8 15.4 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="7.4" cy="9.6" r="1.5" fill="currentColor" stroke="none" />
-                <path d="M14.6 8.1 19 9.9 14.6 11.7" />
-                <path d="M7.2 14.9c2.8 3.5 6.8 3.5 9.6 0" />
-              </svg>
-            </span></span>
-          </span>
+        <h1 className="pub-home-head">
+          <span className="pub-head-line">{HERO.line1}</span>
+          <span className="pub-head-line is-blue">{HERO.line2}</span>
         </h1>
 
-        <p className="pub-home-def">{SPLASH_DEF_LEAD}<span className="pub-def-em">{SPLASH_DEF_EMPHASIS}</span>{SPLASH_DEF_TAIL}</p>
+        <p className="pub-home-def">{HERO.def}</p>
 
         <div className="pub-hero-actions">
           <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
           <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
         </div>
+
+        <p className="pub-hero-trust">{PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
+      </section>
+
+      {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب */}
+      <section className="pub-shots" aria-label="من داخل المنصة">
+        <figure className="pub-shot is-side">
+          <figcaption>هوية العلامة</figcaption>
+          <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
+        </figure>
+        <figure className="pub-shot is-main">
+          <figcaption>الاستوديو</figcaption>
+          <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
+        </figure>
+        <figure className="pub-shot is-side">
+          <figcaption>المراجعة والاعتماد</figcaption>
+          <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
+        </figure>
       </section>
 
       <div className="pub-trust-strip">
         <ul className="pub-wrap">
-          <li><Check size={12} strokeWidth={3} /> علامتك ومعجمها في مساحة واحدة</li>
-          <li><Check size={12} strokeWidth={3} /> مساحة العمل محلية في متصفحك</li>
+          <li><Check size={12} strokeWidth={3} /> علامتك ومعجم سوقك في مساحة واحدة</li>
+          <li><Check size={12} strokeWidth={3} /> مساحة عملك محفوظة في متصفحك وتفتحها من أي جهاز</li>
           <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
         </ul>
       </div>
@@ -206,8 +140,8 @@ export function Home() {
         <section className="pub-section pub-home-how" id="how">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> كيف يعمل</span>
-            <h2>من علامتك إلى نص معتمد، في أربع خطوات</h2>
-            <p>لا من صندوق فارغ: كل نص يخرج من ملف علامتك ومعجم سوقك.</p>
+            <h2>من الفكرة إلى النشر في أربع خطوات</h2>
+            <p>لا تبدأ من صندوق فارغ: كل نص يخرج من هوية علامتك ومعجم سوقك</p>
           </div>
           <ol className="pub-how-steps">
             {STEPS.map((s, i) => <li key={s.t}>
@@ -221,26 +155,26 @@ export function Home() {
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
             <h2>تُبنى مرة، وتُطبَّق على كل نص</h2>
-            <p>لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد العلامة.</p>
+            <p>لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد علامتك</p>
           </div>
 
           <div className="pub-identity">
             <div className="pub-identity-cells">
               <div><b>المعجم</b><span>{homeExample.local} لا {homeExample.term}</span></div>
               <div><b>النبرة</b><span>{tone}</span></div>
-              <div><b>القواعد</b><span>لا مبالغة ولا أرقام بلا مصدر</span></div>
+              <div><b>القواعد</b><span>لا مبالغة، ولا رقم بلا مصدر</span></div>
             </div>
             <div className="pub-identity-bar">
               <span>قاعدة واحدة تُغيّر كل نص</span>
-              <p>{toneRule.text.replace(/\.\s*$/, '')}، ويظهر مصدر كل تغيير.</p>
+              <p>{toneRule.text.replace(/\.\s*$/, '')}، ويظهر مصدر كل تغيير</p>
             </div>
             <div className="pub-identity-bar">
               <span>السوق جزء من الهوية</span>
-              <p>السوق الذي تخاطبه علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة.</p>
+              <p>السوق الذي تخاطبه علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة</p>
             </div>
             <div className="pub-identity-bar">
               <span>كل نص يحمل أصله</span>
-              <p>أي قاعدة، وأي نمط، وأي سوق أنتج النص، قبل أن يصل إلى قارئ.</p>
+              <p>أي قاعدة، وأي نمط، وأي سوق أنتج النص، قبل أن يصل إلى قارئ</p>
             </div>
           </div>
         </section>
@@ -249,7 +183,7 @@ export function Home() {
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
             <h2>لكل سوق معجمه ونبرته</h2>
-            <p>اختر السوق الذي تستهدفها.</p>
+            <p>اختر السوق، واقرأ معجمه ونبرته وما يُمنع فيه</p>
           </div>
 
           <div className="pub-market-switch" role="tablist" aria-label="الأسواق">
@@ -420,7 +354,7 @@ export function Home() {
 
         <section className="pub-closing">
           <h2>افتح مساحة عمل لعلامتك</h2>
-          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. حساب واحد باسم علامتك، فتُحفظ مساحة العمل على سيرفر سياق وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها؛ ولا يُنشر نص قبل اعتمادك.</p>
+          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. حساب واحد باسم علامتك، فتُحفظ مساحة العمل على سيرفر {PRODUCT.name} وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها، ولا يُنشر نص قبل اعتمادك.</p>
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب <ArrowLeft size={16} /></Link>
             <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>

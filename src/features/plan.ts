@@ -7,6 +7,7 @@
 // hard cap here rather than a number invented to make the maths work.
 
 import { formatMarketPrice, plansByTab, type Plan, type PlanTabId } from './pricing'
+import { PRODUCT } from '../data/product'
 
 export type ExecutionKind = 'design' | 'motion' | 'publish'
 
@@ -89,7 +90,7 @@ export const isManagedPlan = (id?: string | null): boolean =>
  * كلهم بيقروا من هنا.
  */
 export const MANAGED_BADGE_LABEL = 'باقة التنفيذ الكامل'
-export const MANAGED_BADGE_NOTE = 'يراجعها فريق سياق وتصلك جاهزة للتسليم'
+export const MANAGED_BADGE_NOTE = `يراجعها فريق ${PRODUCT.name} وتصلك جاهزة للتسليم`
 
 export type PlanUsage = {
   used: number
