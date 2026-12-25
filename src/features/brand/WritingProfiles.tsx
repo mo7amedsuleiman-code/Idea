@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Check, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, DIALECT_OPTIONS, profileTitle, PROFILE_LANGUAGES, PROFILE_TONES, SEGMENT_AGE, SEGMENT_CITY, SEGMENT_GENDER, SEGMENT_INCOME, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type ProfileSegment, type SpeechFormality, type WritingProfile } from '../../data/brand'
+import { arabicDigits, DIALECT_OPTIONS, profileTitle, PROFILE_LANGUAGES, PROFILE_REGISTERS, PROFILE_TONES, SEGMENT_AGE, SEGMENT_CITY, SEGMENT_GENDER, SEGMENT_INCOME, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type EnRegister, type ProfileLanguage, type ProfileSegment, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
 
@@ -156,7 +156,7 @@ export function WritingProfiles() {
         </div>
 
         <div className="bi-block">
-          <div className="bi-subhead"><h3>أسلوب المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها درجة الفصحى والنبرة والشريحة</span></div>
+          <div className="bi-subhead"><h3>أسلوب المخاطبة</h3><span>اللغة أولًا، واللهجة تحتها، وبعدها المستوى (فصحى أو فورمال/سيمي فورمال/سلانج)، والنبرة والشريحة</span></div>
           <div className="form-grid bi-editor-grid">
             <label className="field"><span>اللغة</span>
               <select value={draft.language} onChange={e => {
@@ -176,14 +176,21 @@ export function WritingProfiles() {
             {draft.dialect === 'other' && <label className="field"><span>اسم اللهجة</span>
               <input value={draft.dialectOther ?? ''} onChange={e => setDraft({ ...draft, dialectOther: e.target.value })} placeholder="اكتب اسم اللهجة" />
             </label>}
-            {draft.language === 'en' && <p className="field-note full-field">المحرك دلوقتي بيكتب عربي بس: النمط الإنجليزي بيتحفظ باختياراته، والنص اللي بيطلع حاليًا عربي. تشغيل الإنجليزي محتاج نسخة جديدة من الوركر.</p>}
+            {draft.language === 'en' && <p className="field-note full-field">الإنجليزي بيتكتب من المحرك ببرومبت ومراجعة إنجليزية، بلهجة أمريكاني/بريطاني/كندي ومستوى فورمال/سيمي فورمال/سلانج. لو المحرك لسه على النسخة القديمة، النص بيرجع عربي — لازم يتحدّث الأول.</p>}
             {draft.dialect === 'other' && <p className="field-note full-field">اسم اللهجة اللي بتكتبه بيوصل للمحرك في وصف العلامة، لكن النص بيتكتب بلهجة السوق المرتبط بالنمط. المحرك عنده بنك وتعليمات للمصري والسعودي والإماراتي والأردني بس، فاللهجة دي لسه من غير بنك.</p>}
-            <label className="field"><span>درجة الفصحى</span>
-              <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
-                {SPEECH_FORMALITY.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-              </select>
-              <small className="field-note">اللهجة بلد الكلام، والفصحى درجة صياغته.</small>
-            </label>
+            {draft.language === 'en'
+              ? <label className="field"><span>مستوى الإنجليزي</span>
+                  <select value={draft.enRegister ?? 'semiformal'} onChange={e => setDraft({ ...draft, enRegister: e.target.value as EnRegister })}>
+                    {PROFILE_REGISTERS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  </select>
+                  <small className="field-note">تلات مستويات للإنجليزي: فورمال، سيمي فورمال، سلانج.</small>
+                </label>
+              : <label className="field"><span>درجة الفصحى</span>
+                  <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
+                    {SPEECH_FORMALITY.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                  </select>
+                  <small className="field-note">اللهجة بلد الكلام، والفصحى درجة صياغته.</small>
+                </label>}
             <label className="field"><span>النبرة</span>
               <select value={draft.tone} onChange={e => setDraft({ ...draft, tone: e.target.value })}>
                 <option value="">بدون نبرة محددة</option>

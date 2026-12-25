@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
+import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, PROFILE_REGISTERS, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -138,7 +138,11 @@ export const tenantLine = (input: {
       // «لهجة أخرى» بتتبعت باسمها اللي كتبه، مش بكلمة «أخرى».
       add('اللهجة', dialectId === 'other' && shown.dialectOther?.trim() ? shown.dialectOther.trim() : dialectLabel(spoken, dialectId))
     }
-    add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === shown.formality)?.label)
+    if (spoken === 'en') {
+      add('مستوى الإنجليزي', PROFILE_REGISTERS.find(r => r.id === (shown.enRegister ?? 'semiformal'))?.label)
+    } else {
+      add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === shown.formality)?.label)
+    }
     add('النبرة', shown.tone)
     add('شريحة النمط', segmentLabel(shown.segment))
   }
@@ -359,6 +363,16 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   let quota = false
   let failure: string | undefined
 
+  // اللغة اللي النمط بيتكتب بيها: إنجليزي = مسار إنجليزي في المحرك، مش
+  // عربي بملصق إنجليزي. و«لهجة أخرى» بتتبعت باسمها مش بكود غلط.
+  const spoken = speechOf(profile)
+  const requestLanguage: 'ar' | 'en' = spoken.language === 'en' ? 'en' : 'ar'
+  const enDialect = ['us', 'uk', 'ca'].includes(spoken.dialect) ? spoken.dialect : 'us'
+  const otherDialect = requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() : ''
+  const requestDialect = requestLanguage === 'en'
+    ? enDialect
+    : (otherDialect ? '' : (profileDialect(profile) ?? marketDialectCode(market)))
+
   if (supports) {
     const request = {
       text: requestText,
@@ -373,11 +387,18 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // بتسقط على السعودية في صمت. marketOf بيرجّع الكود دايمًا.
       // لهجة النمط هي اللي بتحكم لما تكون من لهجات المحرك الأربعة؛ غير كده
       // لهجة السوق. كده اختيار اليوزر في نمط الكتابة بيوصل للمحرك فعلًا.
-      dialect: profileDialect(input.profile) ?? marketDialectCode(market),
+      dialect: requestDialect,
       domain: 'media',
       tenant: tenantLine(input),
       entries,
       limit: 24,
+      // اختيارات نمط الكتابة بتوصل باراميترات صريحة، مش سطور في وصف العلامة.
+      language: requestLanguage,
+      registerChoice: requestLanguage === 'en' ? (spoken.enRegister ?? 'semiformal') : null,
+      formality: requestLanguage === 'en' ? null : spoken.formality,
+      toneLabel: spoken.tone || null,
+      audience: segmentLabel(spoken.segment) || null,
+      dialectOther: requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() || null : null,
     }
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
@@ -397,7 +418,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // ومكتوب عليه إنه من قواعد التطبيق مش من المحرك. البديل بيتحسب أصلًا،
       // فرميه كان معناه إن المستخدم يطلع من غير أي نص.
       const engineText = call.quota ? 'حصة المحرك خلصت' : `المحرك رجّع خطأ (${call.error ?? 'غير معروف'})`
-      engineNote = `${engineText}، فالنص ده اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك. راجعه قبل الاعتماد، وأعد التوليد لما المحرك يرجع.`
+      engineNote = `${engineText}، فالنص ده اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك. راجعه قبل الاعتماد، وأعد التوليد لما المحرك يرجع.` +
+        (requestLanguage === 'en' ? ' والنص البديل اللي بيبنيه التطبيق عربي؛ الإنجليزي بيتكتب من المحرك بس.' : '')
       quota = call.quota === true
       failure = call.quota ? undefined : (call.error ?? 'خطأ غير معروف')
       if (!draft.ready || !draft.body.trim()) {

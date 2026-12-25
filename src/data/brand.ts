@@ -122,6 +122,14 @@ export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: stri
 /** اللهجات المعروضة في الاختيار: بدون «لهجة عامة» القديمة. */
 export const DIALECT_OPTIONS = (language: ProfileLanguage) => (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).filter(d => d.id !== 'general')
 
+// مستوى الإنجليزي: تلات مستويات بس، زي ما محمد قالها بالحرف.
+export type EnRegister = 'formal' | 'semiformal' | 'slang'
+export const PROFILE_REGISTERS: { id: EnRegister; label: string }[] = [
+  { id: 'formal', label: 'فورمال' },
+  { id: 'semiformal', label: 'سيمي فورمال' },
+  { id: 'slang', label: 'سلانج' },
+]
+
 // النبرة قايمة ثابتة: الموديل ما بيخترعهاش، واليوزر بيختار منها.
 export const PROFILE_TONES: { id: string; label: string }[] = [
   { id: 'formal', label: 'رسمية' },
@@ -185,6 +193,7 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
     language,
     dialect: known ? profile.dialect : (LEGACY_DIALECTS[profile.dialect] ?? PROFILE_DIALECTS[language][0].id),
     formality: profile.formality ?? 'medium',
+    enRegister: profile.enRegister ?? 'semiformal',
     tone: profile.tone ?? '',
     audienceId: profile.audienceId ?? '',
     dialectOther: profile.dialectOther ?? '',
@@ -248,6 +257,8 @@ export interface WritingProfile {
   segment?: ProfileSegment
   /** How formal the Arabic is: its own axis, not a property of the dialect. */
   formality: SpeechFormality
+  /** مستوى الإنجليزي: فورمال / سيمي فورمال / سلانج — محور تاني غير الفصحى. */
+  enRegister?: EnRegister
   /** The mood of the speech, written freely: independent of the dialect. */
   tone: string
   /** The audience segment this profile writes for. */
