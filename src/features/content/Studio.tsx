@@ -89,8 +89,6 @@ export function Studio() {
   const inFlight = useRef(false)
   const [revealed, setRevealed] = useState(99)
   const [frameworkOpen, setFrameworkOpen] = useState(false)
-  // شريط الطلب المطوي: بيتفتح بـ«تعديل الطلب» وبيقفل تاني. مفيش خطوة زيادة — نفس الحقول.
-  const [requestOpen, setRequestOpen] = useState(false)
   // الإطار البديل اللي الشخص اختاره بعد التوليد: بيتطبّق بإعادة توليد صريحة،
   // مش بمجرد الاختيار — كل إعادة توليد بتصرف من حصة المحرك.
   const [frameworkOverride, setFrameworkOverride] = useState('')
@@ -357,7 +355,6 @@ export function Studio() {
       notes: piece.notes ?? '',
       frameworkId: piece.framework && frameworks.some(f => f.id === piece.framework!.id) ? piece.framework.id : '',
     }))
-    setRequestOpen(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [piece?.id])
 
@@ -382,27 +379,9 @@ export function Studio() {
       </div>
     </div>
 
-    {piece ? <>
-      <section className="request-bar" aria-label="ملخص الطلب">
-        <div className="request-chips">
-          <span className="request-chip"><b>العلامة</b>{piece.brandName}</span>
-          <span className="request-chip"><b>نوع المحتوى</b>{piece.typeLabel}</span>
-          <span className="request-chip"><b>الهدف</b>{piece.objectiveLabel}</span>
-          {piece.framework && <button type="button" className="request-chip is-framework" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
-            <b>إطارات تسويقية</b>{frameworkTitle(piece.framework)}
-          </button>}
-          <span className="request-chip"><b>القناة</b>{piece.channelLabel}</span>
-          <span className="request-chip"><b>السوق</b>{piece.marketName}</span>
-          <span className="request-chip"><b>نمط الكتابة</b>{piece.profileName}</span>
-        </div>
-        {piece.brief && <p className="request-brief">{piece.brief}</p>}
-        {piece.notes && <p className="request-notes"><b>تعليمات أخرى:</b> {piece.notes}</p>}
-        <div className="request-bar-actions">
-          <button type="button" className="button button-outline button-small" aria-expanded={requestOpen} onClick={() => setRequestOpen(open => !open)}>
-            <PenLine size={14} /> {requestOpen ? 'إغلاق الطلب' : 'تعديل الطلب'}
-          </button>
-        </div>
-        {requestOpen && <div className="request-open">
+    <div className="studio-solo">
+      <div className="studio-flow">
+        <section className="panel request-solo">
           <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
@@ -505,10 +484,80 @@ export function Studio() {
         <p className="muted-note studio-note">
           المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
         </p>
-        </div>}
-      </section>
+        </section>
 
-        {piece.framework && frameworkOpen && <div className="framework-body framework-body-bar">
+        {failure && <div className="quota-block engine-fail" role="alert">
+          <TriangleAlert size={22} />
+          <strong>المحرك ما رجّعش نص</strong>
+          <span>{failure}</span>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
+            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>}
+        </div>}
+        {quotaHour && <div className="quota-block" role="alert">
+          <Clock size={22} />
+          <strong>حصة المحرك خلصت لهذا اليوم</strong>
+          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
+            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>}
+        </div>}
+
+        {pieceId && !piece && <div className="inline-warn">المنشور غير موجود — ربما حُذف، أو أن الرابط لا يخص هذه المساحة.</div>}
+
+        {piece && <>
+        <section className="panel piece-sheet">
+          <div className="piece-toolbar">
+            <div className="toolbar-chips">
+              <Badge tone={statusTone[piece.status]}>{statusLabel[piece.status]}</Badge>
+              {typeof piece.reviewScore === 'number' && <span className="toolbar-chip">{arabicDigits(piece.reviewScore)}٪</span>}
+              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
+              <span className="toolbar-chip">نسخة {arabicDigits(piece.version)}</span>
+              <label className="toolbar-chip is-date" title="تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.">
+                <CalendarDays size={12} />
+                <span>{piece.scheduledAt ? dayLabel(piece.scheduledAt) : 'تاريخ النشر'}</span>
+                <input type="date" aria-label="تاريخ النشر المخطط" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
+              </label>
+            </div>
+            <div className="piece-actions">
+            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
+            {isEditable(piece.status) && <button className="button button-outline icon-collapse" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> <span className="btn-label">إعادة التوليد</span></button>}
+            {piece.status === 'draft' && <button className="button button-outline icon-collapse" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> <span className="btn-label">إرسال للمراجعة</span></button>}
+            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {/* A piece that was approved can be handed to the team for design,
+                motion or publishing. The request names the approved text, and
+                the plan decides whether it is offered and how much is left. */}
+            {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
+              ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
+              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
+            {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
+            {piece.execution && <>
+              <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
+              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
+              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">
+                رفع المخرج
+                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
+              </label>}
+              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
+            </>}
+            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+          </div>
+          </div>
+          <p className="muted-note piece-schedule-note">تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.</p>
+          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
+          {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
+
+          {piece.framework && <div className="framework-line">
+            <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
+              إطارات تسويقية: <strong>{frameworkTitle(piece.framework)}</strong>
+            </button>
+            {frameworkOpen && <div className="framework-body">
               {piece.framework.category && <p><span>التصنيف</span>{piece.framework.category}</p>}
               {piece.framework.useWhen && <p><span>يُستخدم</span>{piece.framework.useWhen}</p>}
               {piece.framework.avoidWhen && <p><span>يُتجنّب</span>{piece.framework.avoidWhen}</p>}
@@ -551,63 +600,8 @@ export function Studio() {
           {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
           </button>}
-        </div>}
-        {quotaHour && <div className="quota-block" role="alert">
-          <Clock size={22} />
-          <strong>حصة المحرك خلصت لهذا اليوم</strong>
-          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
-            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-        </div>}
-
-      <div className="result-grid">
-        <section className="panel piece-sheet">
-          <div className="piece-toolbar">
-            <div className="toolbar-chips">
-              <Badge tone={statusTone[piece.status]}>{statusLabel[piece.status]}</Badge>
-              {typeof piece.reviewScore === 'number' && <span className="toolbar-chip">{arabicDigits(piece.reviewScore)}٪</span>}
-              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
-              <span className="toolbar-chip">نسخة {arabicDigits(piece.version)}</span>
-              <label className="toolbar-chip is-date" title="تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.">
-                <CalendarDays size={12} />
-                <span>{piece.scheduledAt ? dayLabel(piece.scheduledAt) : 'تاريخ النشر'}</span>
-                <input type="date" aria-label="تاريخ النشر المخطط" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
-              </label>
-            </div>
-            <div className="piece-actions">
-          <div className="piece-actions">
-            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {isEditable(piece.status) && <button className="button button-outline icon-collapse" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> <span className="btn-label">إعادة التوليد</span></button>}
-            {piece.status === 'draft' && <button className="button button-outline icon-collapse" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> <span className="btn-label">إرسال للمراجعة</span></button>}
-            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
-            {/* A piece that was approved can be handed to the team for design,
-                motion or publishing. The request names the approved text, and
-                the plan decides whether it is offered and how much is left. */}
-            {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
-              ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
-              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
-            {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
-            {piece.execution && <>
-              <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
-              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
-              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">
-                رفع المخرج
-                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
-              </label>}
-              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
-            </>}
-            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
-          </div>
-            </div>
-          </div>
-          <p className="muted-note piece-schedule-note">تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.</p>
-          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
-          {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
-
+            </div>}
+          </div>}
           <div className="post-sheet">
           <div className="post-card">
             <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
@@ -623,7 +617,7 @@ export function Studio() {
           </div>
         </section>
 
-        <aside className="result-side">
+          <div className="result-stack">
           {shelves.length > 0 && <div className="side-card">
           {shelves.length > 0 && <>
             {/* One line above the text. Everything that passed is summarised
@@ -710,138 +704,11 @@ export function Studio() {
               {piece.history.slice(0, 4).map((h, i) => <div key={i}><span>{formatWhen(h.at)}</span>{h.action}{h.note ? ` — ${h.note}` : ''}</div>)}
             </div>
           </details>
-        </aside>
+          </div>
+        </>}
       </div>
-    </> : <div className="studio-solo">
-      {/* مفيش نتيجة لسه: عمود واحد بالعرض المريح للقراءة، مفيش عمود فاضي جنبه. */}
-      <section className="panel request-solo">
-        <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
-        {failure && <div className="quota-block engine-fail" role="alert">
-          <TriangleAlert size={22} />
-          <strong>المحرك ما رجّعش نص</strong>
-          <span>{failure}</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
-            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-        </div>}
-        {quotaHour && <div className="quota-block" role="alert">
-          <Clock size={22} />
-          <strong>حصة المحرك خلصت لهذا اليوم</strong>
-          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
-            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-        </div>}
-        {pieceId && !piece && <div className="inline-warn">المنشور غير موجود — ربما حُذف، أو أن الرابط لا يخص هذه المساحة.</div>}
-        {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
-          <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
-            ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
-            : `${arabicDigits(trimmedFields.length)} حقول في الهوية أطول من اللي بيتبعت`}</strong>
-          <span>{trimmedFields.map(field => `«${field.label}» ${arabicDigits(field.length)} حرفًا من ${arabicDigits(field.limit)}`).join(' · ')}</span>
-          <span>اللي بيتبعت من القيمة هو الجمل الكاملة اللي تدخل في الحد، والباقي ما بيوصلش للمحرك. عشان تتبعت كاملة، اختصر القيمة من <Link className="link-button" to="/brand-intelligence">هوية علامتك التجارية</Link> أو اعتمد صيغة أقصر منها.</span>
-        </div>}
-        {missing.length > 0 && <div className="form-alert" role="alert">
-          <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
-          <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
-        </div>}
-        <div className="form-grid">
-          <label className="field"><span>العلامة التجارية</span>
-            <select value={store.brandName} disabled><option>{store.brandName}</option></select>
-          </label>
-          <label className={fieldClass('type')} data-missing="type"><span>نوع المحتوى <i className="req">*</i></span>
-            <select value={form.typeId} onChange={e => set({ typeId: e.target.value })}>
-              {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
-          </label>
-          <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
-            <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
-              {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-          </label>
-          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>إطارات تسويقية</span>
-            {frameworks.length > 0
-              ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
-                  <option value="">{autoFrameworkLabel}</option>
-                  {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
-                </select>
-              : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : autoFrameworkLabel}</p>}
-            <small className="field-note">{form.frameworkId
-              ? 'هيتكتب بالإطار اللي اخترته.'
-              : 'ده الإطار التسويقي اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
-          </div>}
-          <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
-            <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
-              {!chosenChannel && <option value="">اختر…</option>}
-              {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </label>
-          <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
-            <select value={form.marketId} onChange={e => { setMarketPicked(true); set({ marketId: e.target.value }) }}>
-              {!chosenMarket && <option value="">اختر…</option>}
-              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(marketDialectCode(m))}</option>)}
-            </select>
-          </label>
-          {chosenMarket && chosenProfile && chosenMarket.dialect !== chosenProfile.dialect && <div className="field full-field">
-            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(marketDialectCode(chosenMarket))}، والنمط المختار {profileTitle(chosenProfile)}. اختر نمطًا يطابق السوق، أو غيّر السوق.</p>
-            <div className="form-actions">
-              {store.profiles.filter(p => p.dialect === chosenMarket.dialect).length > 0
-                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => p.dialect === chosenMarket.dialect); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
-                : <span className="muted-note">مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».</span>}
-            </div>
-          </div>}
-          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة</span>
-            <select value={form.profileId} onChange={e => { setProfilePicked(true); set({ profileId: e.target.value }) }}>
-              {!inheritedProfile && <option value="">اختر نمط الكتابة…</option>}
-              {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)}</option>)}
-            </select>
-            {inheritedProfile
-              ? <small className="field-note">{profilePicked
-                  ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع لنمط العلامة</button></>
-                  : 'ده نمط العلامة الافتراضي — غيّره من القائمة وقت ما تحتاج.'}</small>
-              : <small className="field-note">دي كل أنماط العلامة، وكلها متاحة. <Link className="link-button" to="/writing-profiles">أضف نمطًا</Link> لو محتاج.</small>}
-          </label>
-          <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
-            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
-            <small className="field-note">
-              {modelReady
-                ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
-                : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
-            </small>
-          </label>
-          <label className="field full-field other-notes">
-            <span>تعليمات أخرى <small className="field-optional">اختياري</small></span>
-            <textarea rows={2} maxLength={NOTES_MAX_CHARS} value={form.notes}
-              onChange={e => set({ notes: e.target.value })}
-              placeholder="أي تفاصيل تحب المحرك يلتزم بها في النص ده؟" />
-            <small className="field-note">بتتبعت كطلب منك، وفي حدود قواعد هويتك وقيودها. {arabicDigits(form.notes.trim().length)} من {arabicDigits(NOTES_MAX_CHARS)} حرفًا.</small>
-          </label>
-        </div>
-        <p className="gen-disclosure">
-          <Info size={13} />
-          <span>يُرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، ويُحفظ الناتج في مسوداتك.</span>
-        </p>
-        <div className="form-actions">
-          <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
-          <button className="button button-primary" disabled={busy} onClick={generate}>
-            <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
-          </button>
-        </div>
-        {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
-        {error && <div className="inline-warn">{error}</div>}
-        {!piece && warnings.length > 0 && <ul className="warn-list">
-          {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
-        </ul>}
-        <p className="muted-note studio-note">
-          المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
-        </p>
-      </section>
-    </div>}    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
+    </div>
+    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
     </>}>
