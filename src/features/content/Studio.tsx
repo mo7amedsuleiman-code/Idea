@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -97,10 +97,6 @@ export function Studio() {
   // 'failed' means the list could not be read at all: the picker disappears and
   // nothing is said. 'ok' with an empty list means this goal has no frameworks.
   const [frameworksState, setFrameworksState] = useState<'idle' | 'ok' | 'failed'>('idle')
-  // الطلب بيتعرض كارت صغير (اسم العلامة + الشرائح + الفكرة + «تعديل الطلب»)،
-  // والفورم الكامل بيفتح بس لما الشخص يضغط «تعديل الطلب». أول مرة — مفيش فكرة
-  // ولا منشور — الفورم بيفتح لوحده، لأن مفيش حاجة تتلخّص أصلًا.
-  const [editing, setEditing] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
@@ -137,8 +133,6 @@ export function Studio() {
     setEdit({ title: piece.title, body: piece.body, cta: piece.cta })
     setFrameworkOpen(false)
     setFrameworkOverride('')
-    // منشور تاني = الطلب اتغيّر: الفورم الكامل يتقفل والكارت يعرض الطلب الجديد.
-    setEditing(false)
   }, [piece?.id, piece?.updatedAt])
 
   // The passage is shown one shelf at a time: the piece enters, stops at each
@@ -273,56 +267,22 @@ export function Studio() {
 
   const gaps = gapsNow()
   const gapLabels = REQUIRED_FIELDS.filter(field => gaps.includes(field.key)).map(field => field.label)
-  // يوم النشر بالأرقام العربية: الـinput بيحتفظ بالقيمة، والشيب بيعرض الكلام.
-  const dayLabel = (iso: string) =>
-    new Intl.DateTimeFormat('ar-EG-u-nu-arab', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T00:00:00'))
-
-  // الفورم الكامل بيفتح بالطلب، أو لما مفيش أي اختيار يتلخّص أصلًا (مساحة عمل
-  // جديدة من غير نمط أو سوق). غير كده الكارت الصغير هو الحالة الافتراضية، قبل
-  // التوليد وبعده.
-  const formOpen = editing || !(type && chosenChannel && chosenMarket && chosenProfile)
-  // الشرائح بتقرا من المنشور المحفوظ لما يكون فيه منشور (طلبه هو اللي اتبعت
-  // فعلًا)، ومن الفورم لما الشخص بيكتب طلب جديد.
-  const requestSummary = piece && !editing
-    ? {
-        brand: piece.brandName,
-        type: piece.typeLabel,
-        objective: piece.objectiveLabel,
-        channel: piece.channelLabel,
-        market: piece.marketName,
-        profile: piece.profileName,
-      }
-    : {
-        brand: store.brandName,
-        type: type?.label ?? '',
-        objective: chosenObjective?.label ?? '',
-        channel: chosenChannel?.label ?? '',
-        market: chosenMarket?.name ?? '',
-        profile: chosenProfile ? profileTitle(chosenProfile) : '',
-      }
-
   const fieldClass = (key: string, extra = '') =>
     `field${extra ? ` ${extra}` : ''}${missing.includes(key) ? ' is-missing' : ''}`
-
-  // الحقل الناقص بيتفتح الفورم عشانه، والقفلة عليه بعد ما الـDOM يترسم.
-  useEffect(() => {
-    if (!missing.length) return
-    const first = document.querySelector(`[data-missing="${missing[0]}"]`)
-    if (!first) return
-    first.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    const input = first.querySelector('input,select,textarea') as HTMLElement | null
-    if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 350)
-  }, [missing])
 
   const generate = async () => {
     if (inFlight.current) return
     if (gaps.length) {
       setMissing(gaps)
-      // الفورم الكامل هو اللي فيه الحقول، فبيتفتح عشان الناقص يتشاف ويتصلّح.
-      setEditing(true)
       setError(!store.profiles.length && gaps.includes('profile')
         ? 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول، وبعدين ولّد.'
         : `لسه ناقص: ${gapLabels.join('، ')}.`)
+      const first = document.querySelector(`[data-missing="${gaps[0]}"]`)
+      if (first) {
+        first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        const input = first.querySelector('input,select,textarea') as HTMLElement | null
+        if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 350)
+      }
       return
     }
     setMissing([])
@@ -338,8 +298,6 @@ export function Studio() {
       setWarnings(result.piece ? result.warnings : [])
       if (result.piece) {
         setActiveId(result.piece.id)
-        // النص وصل: الطلب بيرجع كارت صغير فوقه.
-        setEditing(false)
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
       }
     } catch (err) {
@@ -376,26 +334,6 @@ export function Studio() {
     return ''
   }
 
-  // لما تُفتح قطعة محفوظة، الفورم بيتعبّى من طلبها الحقيقي: «تعديل الطلب» بيفتح
-  // اللي اتبعت فعلًا، مش قيم افتراضية. مرة واحدة لكل قطعة.
-  const seededPiece = useRef<string | null>(null)
-  useEffect(() => {
-    if (!piece || seededPiece.current === piece.id) return
-    seededPiece.current = piece.id
-    setForm(current => ({
-      ...current,
-      typeId: piece.typeId,
-      objectiveId: piece.objectiveId,
-      channelId: piece.channelId,
-      marketId: piece.marketId,
-      profileId: piece.profileId,
-      brief: piece.brief,
-      notes: piece.notes ?? '',
-      frameworkId: piece.framework && frameworks.some(f => f.id === piece.framework!.id) ? piece.framework.id : '',
-    }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piece?.id])
-
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
   // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
   // طلبات التنفيذ: الباقة بتحدد المتاح، والحد بيتحسب من المنشورات نفسها.
@@ -417,8 +355,9 @@ export function Studio() {
       </div>
     </div>
 
-    <div className="studio-solo">
-      <div className="studio-flow">
+    <div className="studio-grid">
+      <section className="panel">
+        <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
             ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
@@ -430,12 +369,6 @@ export function Studio() {
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
           <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
         </div>}
-        {formOpen ? (
-        <section className="panel request-solo">
-          <div className="request-head">
-            <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
-            {editing && <button type="button" className="button button-outline button-small" onClick={() => setEditing(false)}>إغلاق</button>}
-          </div>
         <div className="form-grid">
           <label className="field"><span>العلامة التجارية</span>
             <select value={store.brandName} disabled><option>{store.brandName}</option></select>
@@ -519,30 +452,19 @@ export function Studio() {
           </button>
         </div>
         {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
-        <p className="muted-note studio-note">
-          المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
-        </p>
-        </section>
-        ) : (
-        <section className="panel request-card">
-          <div className="card-chips">
-            <span className="card-chip is-brand"><i>العلامة</i> {requestSummary.brand}</span>
-            <span className="card-chip"><i>نوع المحتوى</i> {requestSummary.type}</span>
-            <span className="card-chip"><i>الهدف</i> {requestSummary.objective}</span>
-            <span className="card-chip"><i>القناة</i> {requestSummary.channel}</span>
-            <span className="card-chip"><i>السوق</i> {requestSummary.market}</span>
-            <span className="card-chip"><i>نمط الكتابة</i> {requestSummary.profile}</span>
-          </div>
-          <button type="button" className="button button-outline" onClick={() => setEditing(true)}>
-            <PenLine size={15} /> تعديل الطلب
-          </button>
-        </section>
-        )}
         {error && <div className="inline-warn">{error}</div>}
         {!piece && warnings.length > 0 && <ul className="warn-list">
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
         </ul>}
+        <p className="muted-note studio-note">
+          المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
+        </p>
+      </section>
 
+      <section className={`panel piece-panel${piece ? ' has-piece' : ''}`}>
+        {/* A failed run says so whether or not a piece is open: on the piece
+            page the button is «إعادة التوليد», and a failure that only renders
+            when no piece exists made that button look dead. */}
         {failure && <div className="quota-block engine-fail" role="alert">
           <TriangleAlert size={22} />
           <strong>المحرك ما رجّعش نص</strong>
@@ -565,73 +487,22 @@ export function Studio() {
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
           </button>}
         </div>}
-
-        {pieceId && !piece && <div className="inline-warn">المنشور غير موجود — ربما حُذف، أو أن الرابط لا يخص هذه المساحة.</div>}
-
-        {!piece && <section className="panel gen-stage">
-          <div className="stage-head">
+        {!piece ? <div className="empty-piece">
+          <FileText size={22} />
+          <strong>{pieceId ? 'المنشور غير موجود' : 'لا منشور بعد'}</strong>
+          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.'}</span>
+        </div> : <>
+          <div className="piece-head">
             <div>
-              <div className="eyebrow"><PenLine size={13} /> مساحة التوليد</div>
-              <p className="stage-hint">اكتب الفكرة هنا، والنص بيظهر في نفس المكان ده.</p>
-            </div>
-          </div>
-          <textarea
-            className="stage-idea"
-            value={form.brief}
-            onChange={e => set({ brief: e.target.value })}
-            placeholder="عن أي شيء المنشور؟ اكتب الفكرة كما تشرحها لزميل…"
-            aria-label="فكرة المحتوى"
-          />
-          <div className="stage-foot">
-            <span className="muted-note">المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.</span>
-            <button className="button button-primary stage-generate" disabled={busy} onClick={generate}>
-              <PenLine size={17} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
-            </button>
-          </div>
-          {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
-        </section>}
-
-        {piece && <>
-        <section className="panel piece-sheet">
-          <div className="piece-toolbar">
-            <div className="toolbar-chips">
               <Badge tone={statusTone[piece.status]}>{statusLabel[piece.status]}</Badge>
-              {typeof piece.reviewScore === 'number' && <span className="toolbar-chip">{arabicDigits(piece.reviewScore)}٪</span>}
-              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
-              <span className="toolbar-chip">نسخة {arabicDigits(piece.version)}</span>
-              <label className="toolbar-chip is-date" title="تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.">
-                <CalendarDays size={12} />
-                <span>{piece.scheduledAt ? dayLabel(piece.scheduledAt) : 'تاريخ النشر'}</span>
-                <input type="date" aria-label="تاريخ النشر المخطط" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
-              </label>
+              {piece.title && <h3>{piece.title}</h3>}
+              <p>{piece.typeLabel} · {piece.objectiveLabel} · {piece.channelLabel} · {piece.marketName} · {piece.profileName}</p>
             </div>
-            <div className="piece-actions">
-            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {isEditable(piece.status) && <button className="button button-outline icon-collapse" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> <span className="btn-label">إعادة التوليد</span></button>}
-            {piece.status === 'draft' && <button className="button button-outline icon-collapse" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> <span className="btn-label">إرسال للمراجعة</span></button>}
-            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
-            {/* A piece that was approved can be handed to the team for design,
-                motion or publishing. The request names the approved text, and
-                the plan decides whether it is offered and how much is left. */}
-            {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
-              ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
-              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
-            {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
-            {piece.execution && <>
-              <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
-              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
-              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">
-                رفع المخرج
-                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
-              </label>}
-              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
-            </>}
-            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+            <div className="piece-head-side">
+              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
+              <span className="piece-version">نسخة {arabicDigits(piece.version)}</span>
+            </div>
           </div>
-          </div>
-          <p className="muted-note piece-schedule-note">تاريخ النشر المخطط: يوم واحد بلا وقت، وبيظهر في تقويم المحتوى.</p>
-          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
-          {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
 
           {piece.framework && <div className="framework-line">
             <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
@@ -669,36 +540,10 @@ export function Studio() {
                 <small className="field-note">إعادة التوليد بتصرف من حصة المحرك، فمش بتتنفّذ غير لما تدوس.</small>
               </div>}
             </div>}
-
-        {failure && <div className="quota-block engine-fail" role="alert">
-          <TriangleAlert size={22} />
-          <strong>المحرك ما رجّعش نص</strong>
-          <span>{failure}</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
-            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-            </div>}
           </div>}
-          <div className="post-sheet">
-          <div className="post-card">
-            <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
-            {piece.title && <p className="post-hook">{piece.title}</p>}
-            <p className="post-body">{piece.body}</p>
-            {piece.cta && <span className="post-cta">{piece.cta}</span>}
-          </div>
-          </div>
 
-          <div className="piece-foot">
-            <span>أُنشئت {formatWhen(piece.createdAt)} · آخر تحديث {formatWhen(piece.updatedAt)}</span>
-            <span>هوية {piece.dnaVersionLabel}</span>
-          </div>
-        </section>
+          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
 
-          <div className="result-stack">
-          {shelves.length > 0 && <div className="side-card">
           {shelves.length > 0 && <>
             {/* One line above the text. Everything that passed is summarised
                 here; only what failed is spelled out below it. */}
@@ -744,14 +589,7 @@ export function Studio() {
               </li>)}
             </ol>}
           </>}
-          </div>}
-          {piece.modelNotes && piece.modelNotes.length > 0 && <div className="engine-notes">
-            <span className="engine-notes-title">ملاحظات المحرك</span>
-            <ul>{piece.modelNotes.slice(0, 3).map(note => <li key={note}>{note}</li>)}</ul>
-            {piece.modelNotes.length > 3 && <button type="button" className="link-button" onClick={() => setShelfOpen(true)}>
-              و{arabicDigits(piece.modelNotes.length - 3)} كمان
-            </button>}
-          </div>}
+
           {piece.modelBrief && (piece.modelBrief.idea || piece.modelBrief.message || piece.modelBrief.objective) && <div className="model-brief">
             <span className="model-brief-title">قراءة المحرك للطلب</span>
             <div className="model-brief-line">
@@ -763,6 +601,22 @@ export function Studio() {
               {piece.modelBrief.risks.map(item => <span key={`r-${item}`} className="brief-chip is-risk">خطر: {item}</span>)}
             </div>}
           </div>}
+
+          <div className="post-card">
+            <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
+            {piece.title && <p className="post-hook">{piece.title}</p>}
+            <p className="post-body">{piece.body}</p>
+            {piece.cta && <span className="post-cta">{piece.cta}</span>}
+          </div>
+
+          {piece.modelNotes && piece.modelNotes.length > 0 && <div className="engine-notes">
+            <span className="engine-notes-title">ملاحظات المحرك</span>
+            <ul>{piece.modelNotes.slice(0, 3).map(note => <li key={note}>{note}</li>)}</ul>
+            {piece.modelNotes.length > 3 && <button type="button" className="link-button" onClick={() => setShelfOpen(true)}>
+              و{arabicDigits(piece.modelNotes.length - 3)} كمان
+            </button>}
+          </div>}
+
           {edit && <details className="edit-box">
             <summary>تعديل قبل الاعتماد</summary>
             <label className="field"><span>Hook</span>
@@ -775,6 +629,43 @@ export function Studio() {
               <input type="text" value={edit.cta} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, cta: e.target.value })} />
             </label>
           </details>}
+
+
+          <label className="field piece-schedule"><span>تاريخ النشر المخطط</span>
+            <input type="date" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
+            <small className="field-note">يوم واحد بلا وقت. بيظهر في تقويم المحتوى.</small>
+          </label>
+
+          <div className="piece-actions">
+            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> إعادة التوليد</button>}
+            {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
+            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {/* A piece that was approved can be handed to the team for design,
+                motion or publishing. The request names the approved text, and
+                the plan decides whether it is offered and how much is left. */}
+            {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
+              ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
+              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
+            {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
+            {piece.execution && <>
+              <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
+              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
+              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">
+                رفع المخرج
+                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
+              </label>}
+              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
+            </>}
+            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+          </div>
+          {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
+
+          <div className="piece-foot">
+            <span>أُنشئت {formatWhen(piece.createdAt)} · آخر تحديث {formatWhen(piece.updatedAt)}</span>
+            <span>هوية {piece.dnaVersionLabel}</span>
+          </div>
+
           <details className="trace-box">
             <summary>مصادر الصياغة والمراجعة ({piece.trace.length})</summary>
             <ul className="trace">
@@ -784,10 +675,10 @@ export function Studio() {
               {piece.history.slice(0, 4).map((h, i) => <div key={i}><span>{formatWhen(h.at)}</span>{h.action}{h.note ? ` — ${h.note}` : ''}</div>)}
             </div>
           </details>
-          </div>
         </>}
-      </div>
+      </section>
     </div>
+
     {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
