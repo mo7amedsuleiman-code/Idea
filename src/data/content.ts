@@ -159,6 +159,10 @@ export interface ContentPiece {
   // lifecycle
   /** تاريخ النشر المخطط: يوم واحد بلا وقت، بيتحدد من الاستوديو أو التقويم. */
   scheduledAt?: string
+  /** المنصات اللي المنشور بيتنشر عليها: أكتر من منصة للمنشور الواحد. */
+  channels?: string[]
+  /** بريف المصمم: اللي التصميم محتاجه من المنشور ده. */
+  designerBrief?: string
   status: PieceStatus
   version: number
   createdAt: string

@@ -148,6 +148,10 @@ interface BrandStore {
   approvePiece: (id: string) => void
   returnPiece: (id: string, note: string) => void
   schedulePiece: (id: string, day: string | null) => void
+  editRow: (id: string, patch: {
+    title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
+    status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
+  }) => void
   pieceById: (id: string) => ContentPiece | undefined
   // The server copy of this workspace: its state, and the decisions the person
   // can still make about it.
@@ -842,6 +846,44 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify(clean ? 'تاريخ النشر المخطط اتحفظ.' : 'اتشال تاريخ النشر المخطط.')
   }
 
+  // تعديل صف في التقويم: نفس القطعة، وحقولها بس. الاعتماد بيسجل وقته زي
+  // زرار الاعتماد، عشان السجل مايبقاش فيه نسختين من نفس الحكاية.
+  const editRow = (id: string, patch: {
+    title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
+    status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
+  }) => {
+    const now = new Date().toISOString()
+    const clean = patch.scheduledAt === undefined
+      ? undefined
+      : (patch.scheduledAt && /^\d{4}-\d{2}-\d{2}$/.test(patch.scheduledAt) ? patch.scheduledAt : undefined)
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      const next: ContentPiece = { ...p, updatedAt: now }
+      if (patch.title !== undefined) next.title = patch.title
+      if (patch.body !== undefined) next.body = patch.body
+      if (patch.channels !== undefined) next.channels = patch.channels
+      if (patch.designerBrief !== undefined) next.designerBrief = patch.designerBrief
+      if (patch.typeId !== undefined) next.typeId = patch.typeId
+      if (patch.typeLabel !== undefined) next.typeLabel = patch.typeLabel
+      if (patch.scheduledAt !== undefined) next.scheduledAt = clean
+      if (patch.status !== undefined && patch.status !== p.status) {
+        next.status = patch.status
+        if (patch.status === 'approved') { next.approvedAt = now; next.approvedBy = 'أنت' }
+      }
+      const what = patch.status !== undefined && patch.status !== p.status ? `حالة النص: ${patch.status}`
+        : patch.scheduledAt !== undefined ? 'تاريخ النشر المخطط'
+        : patch.channels !== undefined ? 'منصات النشر'
+        : patch.designerBrief !== undefined ? 'بريف المصمم'
+        : patch.typeId !== undefined ? 'نوع المحتوى'
+        : 'نص المنشور'
+      next.history = [{ at: now, action: `تعديل من التقويم: ${what}`, by: 'أنت' }, ...p.history]
+      return next
+    }))
+    const piece = pieces.find(p => p.id === id)
+    setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'تعديل من تقويم المحتوى', target: piece?.title ?? id, versionId: piece?.dnaVersionId }, ...current])
+    notify('اتحفظ في التقويم.')
+  }
+
   const approvePiece = (id: string) => {
     const now = new Date().toISOString()
     setPieces(current => current.map(p => (p.id === id
@@ -898,7 +940,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, pieceById,
+    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,
