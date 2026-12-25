@@ -51,6 +51,8 @@ export interface ModelIssue {
 export interface ModelReply {
   text: string
   warnings: string[]
+  /** The writer's own review notes: short lines about what it did or left out. */
+  notes: string[]
   issues: ModelIssue[]
   review: { passes: number; score: number; clean: boolean }
   meta: Record<string, unknown>
@@ -135,6 +137,7 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
       reply: {
         text,
         warnings: Array.isArray(data.warnings) ? data.warnings.map(String) : [],
+        notes: Array.isArray(data.notes) ? data.notes.map(String).filter(Boolean).slice(0, 5) : [],
         issues: Array.isArray(data.issues) ? (data.issues as ModelIssue[]) : [],
         review: { passes: review.passes ?? 1, score: review.score ?? 0, clean: !!review.clean },
         meta: (data.meta ?? {}) as Record<string, unknown>,

@@ -59,6 +59,10 @@ export const workerGoalFor = (objectiveId: string): string | undefined => {
   return undefined
 }
 
+/** Where the framework came from: the objective the person picked, their own
+ *  choice, or the content type when the goal has no framework of its own. */
+export type FrameworkSource = 'goal' | 'explicit' | 'type' | 'auto'
+
 // What the writer says it wrote with. Only the owner and the marketing-trained
 // account ever see this: the names are technical and mean nothing to a brand.
 export interface PieceFramework {
@@ -165,6 +169,10 @@ export interface ContentPiece {
   reviewScore?: number
   /** The framework the writer used, when it names one. Kept with the piece. */
   framework?: PieceFramework | null
+  /** From where the framework came: the goal, the person's own pick, or the type. */
+  frameworkSource?: FrameworkSource | null
+  /** The writer's own review notes, short lines, max 5. Shown under the result. */
+  modelNotes?: string[]
   shelves?: ShelfResult[]
   // lifecycle
   /** تاريخ النشر المخطط: يوم واحد بلا وقت، بيتحدد من الاستوديو أو التقويم. */

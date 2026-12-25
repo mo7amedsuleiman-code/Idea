@@ -449,3 +449,16 @@ a.task-row:hover{background:var(--surface-2)}
 .nav-sublist{padding:1px 0 2px 0}
 .sidebar-footer{padding:6px 12px}
 .collapse-button{width:28px;height:26px;margin:0 auto;gap:0}
+
+/* الإطار بعد التوليد: مصدره، وتغييره بإعادة توليد صريحة. */
+.framework-source{font-size:11px;color:var(--muted);margin:10px 0 0}
+.framework-override{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--surface-3)}
+.framework-override .field{min-width:200px;flex:1}
+.framework-override .field-note{flex-basis:100%;margin:0}
+
+/* ملاحظات المحرك تحت النص: قصيرة، وبتفضل تحت النتيجة نفسها. */
+.engine-notes{margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2)}
+.engine-notes-title{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.engine-notes ul{margin:0;padding:0 16px 0 0;list-style:disc}
+.engine-notes li{font-size:12px;color:var(--text);margin:3px 0}
+.engine-notes .link-button{margin-top:6px}

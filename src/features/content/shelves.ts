@@ -33,6 +33,10 @@ export interface Journey {
   cta: string
   /** The framework the writer named, when it names one. */
   framework?: PieceFramework | null
+  /** From where the framework came: the goal, the person's pick, or the type. */
+  frameworkSource?: string | null
+  /** The writer's own review notes: what it did or left out. */
+  notes: string[]
   engine: 'model' | 'assembler'
   /** The engine's quota is spent: the text comes from the app's own rules, and
    *  the screen says so and offers a retry that keeps what the person typed. */
@@ -315,6 +319,14 @@ const frameworkFromMeta = (meta: Record<string, unknown> | undefined): PieceFram
   }
 }
 
+// The worker names where the framework came from. An older worker sends none,
+// and then the screen says nothing about it rather than guessing.
+const FRAMEWORK_SOURCES = ['goal', 'explicit', 'type', 'auto'] as const
+const frameworkSourceFromMeta = (meta: Record<string, unknown> | undefined): string | null => {
+  const raw = meta && meta.frameworkSource
+  return typeof raw === 'string' && (FRAMEWORK_SOURCES as readonly string[]).includes(raw) ? raw : null
+}
+
 const isHashtags = (line: string) => /^#/.test(line)
 
 const splitPost = (text: string) => {
@@ -360,6 +372,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   let passes = 1
   let modelScore: number | null = null
   let framework: PieceFramework | null = null
+  let frameworkSource: string | null = null
+  let notes: string[] = []
   // المحرك فشل أو حصته خلصت: النص البديل بيتسلّم، والحالتين بيتقالوا في الشاشة.
   let quota = false
   let failure: string | undefined
@@ -414,6 +428,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       passes = call.reply.review.passes
       modelScore = call.reply.review.score
       framework = frameworkFromMeta(call.reply.meta)
+      frameworkSource = frameworkSourceFromMeta(call.reply.meta)
+      notes = call.reply.notes
     } else {
       // المحرك ما كتبش: النص اللي المُجمِّع حسبه في الأول هو اللي بيتسلّم،
       // ومكتوب عليه إنه من قواعد التطبيق مش من المحرك. البديل بيتحسب أصلًا،
@@ -428,7 +444,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
         return {
           title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
           shelves: [], warnings: draft.warnings, trace: [], score: 0, ms: Date.now() - started, requestText,
-          quota, failure,
+          notes: [], frameworkSource: null, quota, failure,
         }
       }
       text = draft.body
@@ -556,6 +572,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     body: post.body || draft.body,
     cta: post.cta || draft.cta,
     framework,
+    frameworkSource,
+    notes,
     engine,
     engineNote,
     shelves,

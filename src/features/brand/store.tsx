@@ -153,7 +153,7 @@ interface BrandStore {
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
   addManualPiece: (input: ManualPieceInput) => ContentPiece
   deletePiece: (id: string) => void
-  regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
+  regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   requestExecution: (id: string, type: import('../../data/content').ExecutionType) => void
@@ -707,6 +707,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       engineFallback: result.quota || result.failure ? true : undefined,
       reviewScore: result.score,
       framework: result.framework ?? null,
+      frameworkSource: (result.frameworkSource as ContentPiece['frameworkSource']) ?? null,
+      modelNotes: result.notes.length ? result.notes : undefined,
       shelves: result.shelves,
       status: 'draft',
       version: (base?.version ?? 0) + 1,
@@ -828,7 +830,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify('اتحذف المنشور من المكتبة.')
   }
 
-  const regeneratePiece = async (id: string) => {
+  const regeneratePiece = async (id: string, frameworkId?: string | null) => {
     const existing = pieces.find(p => p.id === id)
     if (!existing) return { piece: null, warnings: ['المنشور غير موجود.'] }
     const built = await build({
@@ -839,6 +841,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       marketId: existing.marketId,
       audienceName: '',
       brief: existing.brief,
+      frameworkId: frameworkId ?? null,
     }, existing)
     if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece

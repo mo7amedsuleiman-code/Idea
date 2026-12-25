@@ -86,6 +86,9 @@ export function Studio() {
   const inFlight = useRef(false)
   const [revealed, setRevealed] = useState(99)
   const [frameworkOpen, setFrameworkOpen] = useState(false)
+  // الإطار البديل اللي الشخص اختاره بعد التوليد: بيتطبّق بإعادة توليد صريحة،
+  // مش بمجرد الاختيار — كل إعادة توليد بتصرف من حصة المحرك.
+  const [frameworkOverride, setFrameworkOverride] = useState('')
   const [frameworks, setFrameworks] = useState<PieceFramework[]>([])
   const [frameworksLoading, setFrameworksLoading] = useState(false)
   // 'failed' means the list could not be read at all: the picker disappears and
@@ -119,6 +122,7 @@ export function Studio() {
     if (!piece) { setEdit(null); return }
     setEdit({ title: piece.title, body: piece.body, cta: piece.cta })
     setFrameworkOpen(false)
+    setFrameworkOverride('')
   }, [piece?.id, piece?.updatedAt])
 
   // The passage is shown one shelf at a time: the piece enters, stops at each
@@ -299,12 +303,12 @@ export function Studio() {
     }
   }
 
-  const regenerate = async () => {
+  const regenerate = async (frameworkId?: string) => {
     if (!piece || inFlight.current) return
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.regeneratePiece(piece.id)
+      const result = await store.regeneratePiece(piece.id, frameworkId ?? null)
       setQuotaHour(result.quota ? quotaResetLabel() : null)
       setFailure(result.failure ?? null)
       setWarnings(result.piece ? result.warnings : [])
@@ -312,6 +316,16 @@ export function Studio() {
       inFlight.current = false
       setBusy(false)
     }
+  }
+
+  // من فين جه الإطار: هدف اختاره الشخص، اختياره هو، نوع المحتوى، ولا اختيار
+  // تلقائي لما الهدف «عام». الجملة دي بتظهر جوه تفاصيل الإطار بس.
+  const frameworkSourceLabel = (source?: string | null) => {
+    if (source === 'goal') return 'اتختار من الهدف اللي اخترته.'
+    if (source === 'explicit') return 'الإطار اللي اخترته بنفسك.'
+    if (source === 'type') return 'الهدف مالوش إطار في نوع المحتوى ده، فاتاخد إطار النوع.'
+    if (source === 'auto') return 'الهدف «عام»، فالإطار اتاختار تلقائيًا.'
+    return ''
   }
 
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
@@ -443,9 +457,9 @@ export function Studio() {
           <small>{piece
             ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
             : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
-          <button type="button" className="button button-outline button-small" onClick={piece ? regenerate : generate} disabled={busy}>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>
+          </button>}
         </div>}
         {quotaHour && <div className="quota-block" role="alert">
           <Clock size={22} />
@@ -454,9 +468,9 @@ export function Studio() {
           <small>{piece
             ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
             : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
-          <button type="button" className="button button-outline button-small" onClick={piece ? regenerate : generate} disabled={busy}>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>
+          </button>}
         </div>}
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
@@ -494,6 +508,21 @@ export function Studio() {
               {piece.framework.example && <div className="framework-example">
                 <span>مثال</span>
                 <p>{piece.framework.example}</p>
+              </div>}
+              {frameworkSourceLabel(piece.frameworkSource) && <p className="framework-source">{frameworkSourceLabel(piece.frameworkSource)}</p>}
+              {store.marketingExpert && frameworks.length > 0 && <div className="framework-override">
+                <label className="field"><span>غيّر الإطار</span>
+                  <select value={frameworkOverride || piece.framework.id} onChange={e => setFrameworkOverride(e.target.value)} disabled={busy}>
+                    {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="button button-outline button-small"
+                  disabled={busy || !frameworkOverride || frameworkOverride === piece.framework.id}
+                  onClick={() => void regenerate(frameworkOverride)}
+                ><RefreshCw size={14} /> أعد التوليد بالإطار ده</button>
+                <small className="field-note">إعادة التوليد بتصرف من حصة المحرك، فمش بتتنفّذ غير لما تدوس.</small>
               </div>}
             </div>}
           </div>}
@@ -553,6 +582,14 @@ export function Studio() {
             {piece.cta && <span className="post-cta">{piece.cta}</span>}
           </div>
 
+          {piece.modelNotes && piece.modelNotes.length > 0 && <div className="engine-notes">
+            <span className="engine-notes-title">ملاحظات المحرك</span>
+            <ul>{piece.modelNotes.slice(0, 3).map(note => <li key={note}>{note}</li>)}</ul>
+            {piece.modelNotes.length > 3 && <button type="button" className="link-button" onClick={() => setShelfOpen(true)}>
+              و{arabicDigits(piece.modelNotes.length - 3)} كمان
+            </button>}
+          </div>}
+
           {edit && <details className="edit-box">
             <summary>تعديل قبل الاعتماد</summary>
             <label className="field"><span>Hook</span>
@@ -574,7 +611,7 @@ export function Studio() {
 
           <div className="piece-actions">
             {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={regenerate}><RefreshCw size={15} /> إعادة التوليد</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> إعادة التوليد</button>}
             {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
             {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
             {/* A piece that was approved can be handed to the team for design,
