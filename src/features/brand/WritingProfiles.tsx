@@ -218,7 +218,7 @@ export function WritingProfiles() {
               <span className="bi-preview-label">كيف يقرأه النمط</span>
               <p>{draft.banned.filter(Boolean).reduce((acc, word) => acc.split(word).join(`⟦${word}⟧`), sample).split(/(⟦[^⟧]+⟧)/).map((part, i) => part.startsWith('⟦') ? <mark key={i}>{part.slice(1, -1)}</mark> : <span key={i}>{part}</span>)}</p>
               <Progress value={violations.length ? Math.max(10, 100 - violations.length * 18) : 100} tone={violations.length ? 'amber' : 'green'} />
-              <small>{violations.length ? 'شيل الكلمات المعلّمة قبل النشر.' : 'مافيش كلمة من القائمة الممنوعة في النص.'}</small>
+              <small>{violations.length ? 'احذف الكلمات المعلّمة قبل النشر.' : 'مافيش كلمة من القائمة الممنوعة في النص.'}</small>
             </div>
           </div>
         </div>

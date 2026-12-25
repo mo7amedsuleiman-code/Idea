@@ -148,7 +148,7 @@ export function DiscoveryStudio() {
         {step === 3 && <section className="panel">
           <div className="bi-subhead"><h3>الحقول اللي طلعت من ملفاتك</h3><span>{arabicDigits(accepted)} من {arabicDigits(store.extracts.length)} حقلًا مقبول</span></div>
           <p className="bi-note">كل حقل جنبه الملف اللي جه منه ونسبة ثقة: النسبة معناها قد إيه الملف بيدعم الحقل. أقل من ٧٥٪ راجعه بنفسك قبل الاعتماد. لو القيمة ناقصة أو غلط، «تعديل» بيصحّحها في مكانها من غير ما ترجع للمستند.</p>
-          {store.docs.some(doc => doc.examples) && <p className="bi-note"><strong>المستند اللي رفعته فيه أمثلة التمبلت زي ما هي</strong>، فبعض الحقول اللي تحت أمثلة مش بيانات علامتك. عدّلها أو شيلها قبل الاعتماد.</p>}
+          {store.docs.some(doc => doc.examples) && <p className="bi-note"><strong>المستند اللي رفعته فيه أمثلة التمبلت زي ما هي</strong>، فبعض الحقول اللي تحت أمثلة مش بيانات علامتك. عدّلها أو احذفها قبل الاعتماد.</p>}
           <div className="bi-extracts">
             {store.extracts.map(field => {
               const editing = editingId === field.id
