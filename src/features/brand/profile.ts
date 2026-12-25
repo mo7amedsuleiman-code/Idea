@@ -7,6 +7,29 @@
 
 export type BrandLinkId = 'facebook' | 'instagram' | 'linkedin'
 export type BrandLinks = Partial<Record<BrandLinkId, string>>
+
+/** العلامة تسويقية ولا مؤسسية: ده اللي بيحدد شريحة أنماط الكتابة. */
+export type BrandKind = 'marketing' | 'institutional'
+
+/** كل لغة عند العلامة ليها غرض: العملاء، الموظفين، الموقع… */
+export type LanguagePurpose = 'customers' | 'employees' | 'web' | 'other'
+
+export const LANGUAGE_PURPOSES: { id: LanguagePurpose; label: string }[] = [
+  { id: 'customers', label: 'لغة العملاء' },
+  { id: 'employees', label: 'لغة الموظفين' },
+  { id: 'web', label: 'لغة الموقع' },
+  { id: 'other', label: 'غرض آخر' },
+]
+
+export interface BrandLanguage {
+  id: string
+  language: 'ar' | 'en'
+  dialect: string
+  /** اللهجة اللي كتبها بنفسه لما يختار «لهجة أخرى». */
+  other?: string
+  purpose: LanguagePurpose
+}
+
 export type BrandProfile = {
   /** The brand's own name, as the person writes it. Empty until they do. */
   name?: string
@@ -14,9 +37,13 @@ export type BrandProfile = {
   about?: string
   logo?: string
   links: BrandLinks
+  /** تسويقية أو مؤسسية: بيحدد شريحة النمط. */
+  kind?: BrandKind
+  /** لغات العلامة، كل واحدة بغرضها. */
+  languages?: BrandLanguage[]
 }
 
-export const EMPTY_PROFILE: BrandProfile = { links: {} }
+export const EMPTY_PROFILE: BrandProfile = { links: {}, kind: 'marketing', languages: [] }
 
 /** What the screens say when the brand has no name yet: never a seeded one. */
 export const UNNAMED_BRAND = 'علامتك'

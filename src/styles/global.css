@@ -406,6 +406,12 @@ a.task-row:hover{background:var(--surface-2)}
 .cal-lib-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-radius:7px;font-size:11px;text-align:right;color:var(--text)}
 .cal-lib-item:hover{background:var(--surface-2)}
 .cal-lib-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.segment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.segment-grid select{border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:11px;background:#fff;font-family:inherit;color:var(--text)}
+@media(max-width:800px){.segment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.brand-language-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.brand-language-row select,.brand-language-row input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:11px;background:#fff;font-family:inherit;color:var(--text)}
+.profile-edit-languages{margin-top:14px}
 .welcome-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .manual-form{margin-bottom:16px}
 .manual-form .section-title{margin-bottom:14px}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Check, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, audienceSegments, dialectLabel, profileTitle, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type SpeechFormality, type WritingProfile } from '../../data/brand'
+import { arabicDigits, DIALECT_OPTIONS, profileTitle, PROFILE_LANGUAGES, PROFILE_TONES, SEGMENT_AGE, SEGMENT_CITY, SEGMENT_GENDER, SEGMENT_INCOME, SPEECH_FORMALITY, DEFAULT_STYLE, speechOf, type ProfileLanguage, type ProfileSegment, type SpeechFormality, type WritingProfile } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Skeletons, StatusBadge, Toast, useScreenState } from './parts'
 
@@ -10,11 +10,11 @@ import { EmptyState, ErrorState, ForbiddenState, Modal, Progress, ScreenHead, Sk
 // saving turns into the person's first pattern.
 const blankPattern = (): WritingProfile => {
   const language: ProfileLanguage = 'ar'
-  const dialect = PROFILE_DIALECTS[language][0].id
+  const dialect = DIALECT_OPTIONS(language)[0].id
   return {
     id: `p-${Date.now()}`,
-    name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`,
-    marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '',
+    name: `${PROFILE_LANGUAGES[0].label} / ${DIALECT_OPTIONS(language)[0].label}`,
+    marketId: 'all', language, dialect, dialectOther: '', formality: 'medium', tone: '', audienceId: '',
     status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت',
     examples: [], rules: [], banned: [], style: DEFAULT_STYLE,
   }
@@ -45,6 +45,22 @@ export function WritingProfiles() {
       : blankPattern())
   }, [selectedId, store.profiles.length])
 
+  // لغات العلامة من البروفايل: الأنماط بتختار منها بس.
+  const brandLanguages = store.profile.languages ?? []
+  const languageOptions = brandLanguages.length
+    ? PROFILE_LANGUAGES.filter(l => brandLanguages.some(b => b.language === l.id))
+    : PROFILE_LANGUAGES
+  // اللهجات كلها متاحة للغة المختارة: لهجات العلامة بتتقدّم الأول، والباقي بعدها.
+  const dialectOptions = (language: ProfileLanguage) => {
+    const all = DIALECT_OPTIONS(language)
+    const picked = brandLanguages.filter(b => b.language === language).map(b => b.dialect)
+    return [...all.filter(d => picked.includes(d.id)), ...all.filter(d => !picked.includes(d.id))]
+  }
+  const setSegment = (patch: Partial<ProfileSegment>) => {
+    if (!draft) return
+    setDraft({ ...draft, segment: { kind: 'customers', ...draft.segment, ...patch } })
+  }
+
   const visible = store.profiles.map(speechOf).filter(p => profileTitle(p).includes(query) || p.tone.includes(query))
   const violations = useMemo(() => {
     if (!draft) return []
@@ -68,8 +84,8 @@ export function WritingProfiles() {
         <button className="button button-primary" onClick={() => {
           const id = `p-${Date.now()}`
           const language: ProfileLanguage = 'ar'
-          const dialect = PROFILE_DIALECTS[language][0].id
-          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${PROFILE_DIALECTS[language][0].label}`, marketId: 'all', language, dialect, formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
+          const dialect = DIALECT_OPTIONS(language)[0].id
+          store.saveProfile({ id, name: `${PROFILE_LANGUAGES[0].label} / ${DIALECT_OPTIONS(language)[0].label}`, marketId: 'all', language, dialect, dialectOther: '', formality: 'medium', tone: '', audienceId: '', status: 'draft', updatedAt: '٢١ ديسمبر ٢٠٢٦', owner: 'أنت', examples: [], rules: [], banned: [], style: DEFAULT_STYLE })
           setSelectedId(id); setCreating(false)
         }}>إنشاء</button>
       </>}>
@@ -145,16 +161,23 @@ export function WritingProfiles() {
             <label className="field"><span>اللغة</span>
               <select value={draft.language} onChange={e => {
                 const language = e.target.value as ProfileLanguage
-                setDraft({ ...draft, language, dialect: PROFILE_DIALECTS[language][0].id })
+                const options = dialectOptions(language)
+                setDraft({ ...draft, language, dialect: options[0].id, dialectOther: '' })
               }}>
-                {PROFILE_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+                {languageOptions.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
+              <small className="field-note">{brandLanguages.length ? 'من لغات علامتك اللي أضفتها في البروفايل.' : 'علامتك لسه مضافة فيها لغات — القايمة كلها متاحة.'}</small>
             </label>
             <label className="field"><span>اللهجة</span>
               <select value={draft.dialect} onChange={e => setDraft({ ...draft, dialect: e.target.value })}>
-                {PROFILE_DIALECTS[draft.language].map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+                {dialectOptions(draft.language).map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
               </select>
             </label>
+            {draft.dialect === 'other' && <label className="field"><span>اسم اللهجة</span>
+              <input value={draft.dialectOther ?? ''} onChange={e => setDraft({ ...draft, dialectOther: e.target.value })} placeholder="اكتب اسم اللهجة" />
+            </label>}
+            {draft.language === 'en' && <p className="field-note full-field">المحرك دلوقتي بيكتب عربي بس: النمط الإنجليزي بيتحفظ باختياراته، والنص اللي بيطلع حاليًا عربي. تشغيل الإنجليزي محتاج نسخة جديدة من الوركر.</p>}
+            {draft.dialect === 'other' && <p className="field-note full-field">اللهجة اللي بتكتبها بتتبعت للمحرك باسمها، بس المحرك عنده بنك وتعليمات للمصري والسعودي والإماراتي والأردني. غيرهم بيتكتب عربي واضح، والرد بيقول إن اللهجة مش معروفة.</p>}
             <label className="field"><span>درجة الفصحى</span>
               <select value={draft.formality} onChange={e => setDraft({ ...draft, formality: e.target.value as SpeechFormality })}>
                 {SPEECH_FORMALITY.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
@@ -162,15 +185,35 @@ export function WritingProfiles() {
               <small className="field-note">اللهجة بلد الكلام، والفصحى درجة صياغته.</small>
             </label>
             <label className="field"><span>النبرة</span>
-              <input value={draft.tone} onChange={e => setDraft({ ...draft, tone: e.target.value })} placeholder="مثال: ودّي وواثق" />
-              <small className="field-note">النبرة مزاج الكلام مش بلده: بتفضل مستقلة عن اللهجة.</small>
-            </label>
-            <label className="field"><span>الشريحة</span>
-              <select value={draft.audienceId} onChange={e => setDraft({ ...draft, audienceId: e.target.value })}>
-                <option value="">بدون شريحة محددة</option>
-                {audienceSegments.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              <select value={draft.tone} onChange={e => setDraft({ ...draft, tone: e.target.value })}>
+                <option value="">بدون نبرة محددة</option>
+                {PROFILE_TONES.map(t => <option key={t.id} value={t.label}>{t.label}</option>)}
               </select>
+              <small className="field-note">قايمة ثابتة: المحرك بيكتب بالنبرة المختارة، ومش بيخترع واحدة.</small>
             </label>
+            <div className="field full-field">
+              <span>الشريحة</span>
+              {store.profile.kind === 'institutional'
+                ? <p className="muted-note">علامتك مؤسسية، فالشريحة موظفين. غيّر نوع العلامة من البروفايل لو بتكلم عملاء.</p>
+                : <><div className="segment-grid">
+                    <select aria-label="فئة عمرية" value={draft.segment?.ageId ?? ''} onChange={e => setSegment({ ageId: e.target.value })}>
+                      <option value="">فئة عمرية</option>
+                      {SEGMENT_AGE.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+                    </select>
+                    <select aria-label="النوع" value={draft.segment?.genderId ?? ''} onChange={e => setSegment({ genderId: e.target.value })}>
+                      <option value="">النوع</option>
+                      {SEGMENT_GENDER.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+                    </select>
+                    <select aria-label="المستوى" value={draft.segment?.incomeId ?? ''} onChange={e => setSegment({ incomeId: e.target.value })}>
+                      <option value="">المستوى</option>
+                      {SEGMENT_INCOME.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
+                    </select>
+                    <select aria-label="المدينة" value={draft.segment?.cityId ?? ''} onChange={e => setSegment({ cityId: e.target.value })}>
+                      <option value="">المدينة</option>
+                      {SEGMENT_CITY.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                    </select>
+                  </div><small className="field-note">قوايم جاهزة مش نص حر: فئة عمرية، النوع، المستوى، المدينة.</small></>}
+            </div>
             <label className="field"><span>مرتبط بالسوق</span>
               <select value={draft.marketId} onChange={e => setDraft({ ...draft, marketId: e.target.value })}>
                 <option value="all">كل الأسواق</option>

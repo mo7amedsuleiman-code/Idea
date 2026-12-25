@@ -97,26 +97,71 @@ export type SpeechFormality = 'fusha' | 'medium' | 'local'
 
 export const PROFILE_LANGUAGES: { id: ProfileLanguage; label: string }[] = [
   { id: 'ar', label: 'عربي' },
-  { id: 'en', label: 'English' },
+  { id: 'en', label: 'إنجليزي' },
 ]
 
 // Egypt first: the workspace's own market leads the list.
 export const PROFILE_DIALECTS: Record<ProfileLanguage, { id: string; label: string }[]> = {
   ar: [
-    // «لهجة عامة» أول واحدة: أي سوق جديد أو نمط جديد بيبدأ بعربي واضح، مش
-    // بلهجة سوق معيّن. المستخدم هو اللي يختار السعودي أو المصري أو غيره.
-    { id: 'general', label: 'لهجة عامة' },
     { id: 'eg', label: 'مصري' },
     { id: 'sa', label: 'سعودي' },
     { id: 'ae', label: 'إماراتي' },
     { id: 'jo', label: 'أردني' },
-    { id: 'other', label: 'سوق آخر' },
+    { id: 'other', label: 'لهجة أخرى' },
+    // «لهجة عامة» مش خيار في القايمة، لكن مساحات قديمة محفوظة عليها، فبتفضل
+    // معروفة عشان الاسم يتحل بدل ما يختفي.
+    { id: 'general', label: 'لهجة عامة' },
   ],
   en: [
-    { id: 'us', label: 'American' },
-    { id: 'uk', label: 'British' },
+    { id: 'us', label: 'أمريكاني' },
+    { id: 'uk', label: 'بريطاني' },
+    { id: 'ca', label: 'كندي' },
   ],
 }
+
+/** اللهجات المعروضة في الاختيار: بدون «لهجة عامة» القديمة. */
+export const DIALECT_OPTIONS = (language: ProfileLanguage) => (PROFILE_DIALECTS[language] ?? PROFILE_DIALECTS.ar).filter(d => d.id !== 'general')
+
+// النبرة قايمة ثابتة: الموديل ما بيخترعهاش، واليوزر بيختار منها.
+export const PROFILE_TONES: { id: string; label: string }[] = [
+  { id: 'formal', label: 'رسمية' },
+  { id: 'corporate', label: 'مؤسسية' },
+  { id: 'friendly', label: 'ودّية' },
+  { id: 'direct', label: 'مباشرة' },
+  { id: 'empathetic', label: 'متعاطفة' },
+  { id: 'playful', label: 'مرحة' },
+  { id: 'technical', label: 'تقنية' },
+  { id: 'newsy', label: 'خبرية' },
+]
+
+// شرايح العملاء: قوايم جاهزة، مش نص حر.
+export const SEGMENT_AGE = [
+  { id: '18-24', label: '١٨–٢٤' },
+  { id: '25-34', label: '٢٥–٣٤' },
+  { id: '35-44', label: '٣٥–٤٤' },
+  { id: '45-54', label: '٤٥–٥٤' },
+  { id: '55+', label: '٥٥ وأكثر' },
+]
+export const SEGMENT_GENDER = [
+  { id: 'all', label: 'الكل' },
+  { id: 'men', label: 'رجال' },
+  { id: 'women', label: 'نساء' },
+]
+export const SEGMENT_INCOME = [
+  { id: 'budget', label: 'اقتصادي' },
+  { id: 'mid', label: 'متوسط' },
+  { id: 'premium', label: 'مرتفع' },
+]
+export const SEGMENT_CITY = [
+  { id: 'riyadh', label: 'الرياض' },
+  { id: 'jeddah', label: 'جدة' },
+  { id: 'cairo', label: 'القاهرة' },
+  { id: 'alex', label: 'الإسكندرية' },
+  { id: 'dubai', label: 'دبي' },
+  { id: 'abudhabi', label: 'أبوظبي' },
+  { id: 'amman', label: 'عمّان' },
+  { id: 'other', label: 'مدينة أخرى' },
+]
 
 export const SPEECH_FORMALITY: { id: SpeechFormality; label: string }[] = [
   { id: 'fusha', label: 'فصحى' },
@@ -142,6 +187,8 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
     formality: profile.formality ?? 'medium',
     tone: profile.tone ?? '',
     audienceId: profile.audienceId ?? '',
+    dialectOther: profile.dialectOther ?? '',
+    segment: profile.segment,
   }
 }
 
@@ -150,7 +197,10 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
 // the screen is Arabic.
 export const profileTitle = (profile: WritingProfile): string => {
   const language = PROFILE_LANGUAGES.find(l => l.id === (profile.language ?? 'ar'))?.label ?? 'عربي'
-  return `${language} / ${dialectName(profile.dialect)}`
+  const dialect = profile.dialect === 'other' && profile.dialectOther?.trim()
+    ? profile.dialectOther.trim()
+    : dialectName(profile.dialect)
+  return `${language} / ${dialect}`
 }
 
 export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
@@ -192,6 +242,10 @@ export interface WritingProfile {
   language: ProfileLanguage
   /** One id from PROFILE_DIALECTS for this language. */
   dialect: string
+  /** اللهجة اللي اليوزر كتبها بنفسه لما يختار «لهجة أخرى». */
+  dialectOther?: string
+  /** الشريحة: موظفين لعلامة مؤسسية، أو شريحة عملاء بقوايم جاهزة للتسويقية. */
+  segment?: ProfileSegment
   /** How formal the Arabic is: its own axis, not a property of the dialect. */
   formality: SpeechFormality
   /** The mood of the speech, written freely: independent of the dialect. */
@@ -205,6 +259,29 @@ export interface WritingProfile {
   rules: ToneRule[]
   banned: string[]
   style: ProfileStyle
+}
+
+export type SegmentKind = 'employees' | 'customers'
+
+export interface ProfileSegment {
+  kind: SegmentKind
+  ageId?: string
+  genderId?: string
+  incomeId?: string
+  cityId?: string
+}
+
+/** وصف الشريحة زي ما بيتقال في الشاشة وفي البرومبت. */
+export const segmentLabel = (segment?: ProfileSegment): string => {
+  if (!segment) return ''
+  if (segment.kind === 'employees') return 'موظفين'
+  const parts = [
+    SEGMENT_AGE.find(a => a.id === segment.ageId)?.label,
+    SEGMENT_GENDER.find(g => g.id === segment.genderId)?.label,
+    SEGMENT_INCOME.find(i => i.id === segment.incomeId)?.label,
+    SEGMENT_CITY.find(c => c.id === segment.cityId)?.label,
+  ].filter(Boolean)
+  return parts.length ? `عملاء: ${parts.join(' · ')}` : ''
 }
 
 export interface GlossaryTerm {
@@ -227,6 +304,10 @@ export interface Market {
   language: ProfileLanguage
   /** One id from PROFILE_DIALECTS for this language. */
   dialect: string
+  /** اللهجة اللي اليوزر كتبها بنفسه لما يختار «لهجة أخرى». */
+  dialectOther?: string
+  /** الشريحة: موظفين لعلامة مؤسسية، أو شريحة عملاء بقوايم جاهزة للتسويقية. */
+  segment?: ProfileSegment
   coverage: number
   status: 'complete' | 'partial' | 'missing'
   glossary: GlossaryTerm[]

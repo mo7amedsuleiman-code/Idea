@@ -8,7 +8,8 @@ import { useRef, useState } from 'react'
 import { Facebook, Instagram, Linkedin, Image as ImageIcon, Trash2, Upload } from 'lucide-react'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from './store'
-import { LOGO_MAX_PX, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandLinkId, type BrandLinks } from './profile'
+import { LOGO_MAX_PX, LANGUAGE_PURPOSES, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandKind, type BrandLanguage, type BrandLinkId, type BrandLinks } from './profile'
+import { DIALECT_OPTIONS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
 
 const ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin }
 
@@ -22,6 +23,8 @@ export function BrandProfileCard() {
   const [name, setName] = useState('')
   const [about, setAbout] = useState('')
   const [errors, setErrors] = useState<Partial<Record<BrandLinkId, string>>>({})
+  const [kind, setKind] = useState<BrandKind>('marketing')
+  const [languages, setLanguages] = useState<BrandLanguage[]>([])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -34,6 +37,8 @@ export function BrandProfileCard() {
       instagram: profile.links.instagram ?? '',
       linkedin: profile.links.linkedin ?? '',
     })
+    setKind(profile.kind ?? 'marketing')
+    setLanguages((profile.languages ?? []).map(l => ({ ...l })))
     setErrors({})
     setNote('')
     setEditing(true)
@@ -69,7 +74,11 @@ export function BrandProfileCard() {
     }
     setErrors(found)
     if (Object.keys(found).length) return
-    store.saveProfileDetails({ name, about, links: next })
+    store.saveProfileDetails({
+      name, about, links: next, kind,
+      // اللغة بلا لهجة مش لغة: الصفوف الناقصة بتتشال بدل ما تتحفظ فاضية.
+      languages: languages.filter(l => l.dialect).map(l => ({ ...l, other: l.other?.trim() || undefined })),
+    })
     setEditing(false)
   }
 
@@ -129,6 +138,40 @@ export function BrandProfileCard() {
           <span>وصف قصير</span>
           <textarea rows={2} value={about} onChange={event => setAbout(event.target.value)} placeholder="سطر أو اتنين تعرّف بعلامتك" aria-label="وصف قصير للعلامة" />
         </label>
+      </div>
+
+      <div className="profile-fields">
+        <label className="field">
+          <span>نوع العلامة</span>
+          <select value={kind} onChange={event => setKind(event.target.value as BrandKind)} aria-label="نوع العلامة">
+            <option value="marketing">تسويقية — بتكلم عملاء</option>
+            <option value="institutional">مؤسسية — بتكلم موظفين</option>
+          </select>
+          <small className="field-note">بيحدد شريحة أنماط الكتابة: موظفين للمؤسسية، أو شريحة عملاء للتسويقية.</small>
+        </label>
+      </div>
+
+      <div className="profile-edit-languages">
+        <div className="bi-subhead"><h3>لغات العلامة</h3><span>كل لغة بغرضها: العملاء، الموظفين، الموقع… والمحتوى بيتكتب بواحدة منهم</span>
+          <button className="text-button" onClick={() => setLanguages(current => [...current, { id: `bl-${Date.now().toString(36)}-${current.length}`, language: 'ar', dialect: 'eg', purpose: 'customers' }])}>+ لغة</button>
+        </div>
+        {languages.length === 0 && <p className="muted-note">مفيش لغات مضافة. أضف لغة واحدة على الأقل عشان أنماط الكتابة تختار منها.</p>}
+        {languages.map(entry => <div className="brand-language-row" key={entry.id}>
+          <select aria-label="اللغة" value={entry.language} onChange={event => {
+            const language = event.target.value as ProfileLanguage
+            setLanguages(current => current.map(l => l.id === entry.id ? { ...l, language, dialect: DIALECT_OPTIONS(language)[0].id, other: undefined } : l))
+          }}>
+            {PROFILE_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+          <select aria-label="اللهجة" value={entry.dialect} onChange={event => setLanguages(current => current.map(l => l.id === entry.id ? { ...l, dialect: event.target.value } : l))}>
+            {DIALECT_OPTIONS(entry.language === 'en' ? 'en' : 'ar').map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+          </select>
+          {entry.dialect === 'other' && <input aria-label="اسم اللهجة" value={entry.other ?? ''} placeholder="اسم اللهجة" onChange={event => setLanguages(current => current.map(l => l.id === entry.id ? { ...l, other: event.target.value } : l))} />}
+          <select aria-label="الغرض" value={entry.purpose} onChange={event => setLanguages(current => current.map(l => l.id === entry.id ? { ...l, purpose: event.target.value as BrandLanguage['purpose'] } : l))}>
+            {LANGUAGE_PURPOSES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+          <button className="icon-button" aria-label="حذف اللغة" onClick={() => setLanguages(current => current.filter(l => l.id !== entry.id))}><Trash2 size={14} /></button>
+        </div>)}
       </div>
 
       <div className="profile-edit-logo">

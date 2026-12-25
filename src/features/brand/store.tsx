@@ -104,7 +104,7 @@ interface BrandStore {
   /** The brand's logo and account links. */
   profile: BrandProfile
   setLogo: (logo: string | undefined) => void
-  saveProfileDetails: (details: { name: string; about: string; links: BrandLinks }) => void
+  saveProfileDetails: (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[] }) => void
   setPlan: (id: string) => void
   fields: DnaField[]
   versions: DnaVersion[]
@@ -725,10 +725,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify(logo ? 'تم حفظ صورة العلامة.' : 'حُذفت صورة العلامة.')
   }
 
-  const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks }) => {
+  const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[] }) => {
     const name = details.name.trim()
     const about = details.about.trim()
-    setBrandProfile(current => ({ ...current, name: name || undefined, about: about || undefined, links: details.links }))
+    setBrandProfile(current => ({
+      ...current,
+      name: name || undefined,
+      about: about || undefined,
+      links: details.links,
+      kind: details.kind ?? current.kind ?? 'marketing',
+      languages: details.languages ?? current.languages ?? [],
+    }))
     notify('تم حفظ بروفايل العلامة.')
   }
 

@@ -7,7 +7,7 @@
 // profile becomes the register, and the rules become the review. The assembler
 // stays as the fallback and as the shape the post is checked against.
 
-import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
+import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
 import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
@@ -135,10 +135,12 @@ export const tenantLine = (input: {
       ? shown.dialect
       : LEGACY_DIALECTS[shown.dialect]
     if (spoken && dialectId && PROFILE_DIALECTS[spoken].some(d => d.id === dialectId)) {
-      add('اللهجة', dialectLabel(spoken, dialectId))
+      // «لهجة أخرى» بتتبعت باسمها اللي كتبه، مش بكلمة «أخرى».
+      add('اللهجة', dialectId === 'other' && shown.dialectOther?.trim() ? shown.dialectOther.trim() : dialectLabel(spoken, dialectId))
     }
     add('درجة الفصحى', SPEECH_FORMALITY.find(f => f.id === shown.formality)?.label)
     add('النبرة', shown.tone)
+    add('شريحة النمط', segmentLabel(shown.segment))
   }
   add('قطاع', input.sector)
   add('السوق', input.market?.name)
@@ -165,6 +167,11 @@ const styleLine = (style: ProfileStyle) => {
 // four still falls back to the app's own rules, and the note says so.
 const MODEL_MARKETS = ['sa', 'eg', 'ae', 'jo']
 export const modelSupportsMarket = (marketId: string) => MODEL_MARKETS.includes(marketId)
+
+// لهجات المحرك: الأربعة اللي ليهم بنك وتعليمات في الـworker.
+const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo']
+export const profileDialect = (profile: WritingProfile): string | null =>
+  profile.language === 'ar' && ENGINE_DIALECTS.includes(profile.dialect) ? profile.dialect : null
 
 export const registerFor = (marketId: string, workerType: ContentType['workerType']): 'green' | 'white' =>
   modelSupportsMarket(marketId) && (workerType === 'social' || workerType === 'ads' || workerType === 'support') ? 'green' : 'white'
@@ -364,7 +371,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // كود لهجة السوق (eg/sa/ae/jo) مش الاسم المخزّن: مساحة عمل قديمة بتحفظ
       // اللهجة باسمها («المصرية»، «الخليجية»)، والـworker بيقرا الكود — فكانت
       // بتسقط على السعودية في صمت. marketOf بيرجّع الكود دايمًا.
-      dialect: marketDialectCode(market),
+      // لهجة النمط هي اللي بتحكم لما تكون من لهجات المحرك الأربعة؛ غير كده
+      // لهجة السوق. كده اختيار اليوزر في نمط الكتابة بيوصل للمحرك فعلًا.
+      dialect: profileDialect(input.profile) ?? marketDialectCode(market),
       domain: 'media',
       tenant: tenantLine(input),
       entries,
