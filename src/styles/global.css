@@ -433,3 +433,17 @@ a.task-row:hover{background:var(--surface-2)}
 
 /* حالة النمط: محفوظ ومتاح — مفيش اعتماد */
 .bi-style-saved{font-size:10px;color:var(--muted);white-space:nowrap}
+
+/* القائمة الجانبية: تتقسم على ارتفاع الشاشة بدل ما تعمل سكرول وسهم */
+.sidebar-scroll{overflow:hidden;min-height:0;padding:12px 12px 8px;scrollbar-width:none;-ms-overflow-style:none}
+.sidebar-scroll::-webkit-scrollbar{width:0;height:0;display:none}
+.sidebar-home{height:34px}
+.nav-caption{padding:0 12px 6px}
+.nav-list{gap:2px}
+.nav-link,.nav-group-trigger{height:36px;gap:10px}
+.nav-sublink{height:30px}
+.nav-divider{margin:10px 7px}
+.nav-group{margin-bottom:2px}
+.nav-sublist{padding:2px 0 3px 0}
+.sidebar-footer{padding:8px 12px}
+.collapse-button{height:32px}
