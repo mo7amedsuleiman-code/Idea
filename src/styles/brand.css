@@ -88,7 +88,7 @@
 /* stepper */
 .bi-stepper{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0}
 .bi-step button{width:100%;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:11px 12px;text-align:right;box-shadow:var(--shadow-1)}
-.bi-step.active button{border-color:rgba(200,16,46,.45);background:var(--accent-tint);box-shadow:0 0 0 3px rgba(200,16,46,.08)}
+.bi-step.active button{border-color:rgba(44,70,224,.45);background:var(--accent-tint);box-shadow:0 0 0 3px var(--focus-ring)}
 .bi-step.done button{border-color:#d9f0e5}
 .bi-step-num{width:26px;height:26px;border-radius:50%;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;font-size:11px;flex-shrink:0}
 .bi-step.active .bi-step-num{background:var(--primary);color:#fff}
@@ -241,7 +241,7 @@
 /* markets */
 .bi-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .bi-market-card{display:flex;flex-direction:column;gap:9px;text-align:right;padding:15px;cursor:pointer}
-.bi-market-card.active{border-color:rgba(200,16,46,.45);box-shadow:0 0 0 3px rgba(200,16,46,.08)}
+.bi-market-card.active{border-color:rgba(44,70,224,.45);box-shadow:0 0 0 3px var(--focus-ring)}
 .bi-market-top{display:flex;align-items:center;gap:9px}
 .bi-market-top>div{flex:1;min-width:0}
 .bi-market-top strong{font-size:12px;display:block}

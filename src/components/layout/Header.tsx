@@ -4,7 +4,9 @@ import { useSession } from '../../lib/session'
 import { readStoredProfile } from '../../features/brand/profile'
 import { MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, isManagedPlan, planById } from '../../features/plan'
 import { readStoredPlanId } from '../../features/content/persist'
-import { Bell, ChevronDown, CircleHelp, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
+import { Bell, ChevronDown, CircleHelp, FileText, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
+import { navGroups, primaryItems } from '../../data/navigation'
+import { loadStore } from '../../features/content/persist'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
   const [searchOpen,setSearchOpen]=useState(false)
@@ -27,6 +29,13 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const [logo,setLogo]=useState<string|undefined>(()=>readStoredProfile().logo)
   useEffect(()=>{const sync=()=>setLogo(readStoredProfile().logo);window.addEventListener('siyaq:profile',sync);return()=>window.removeEventListener('siyaq:profile',sync)},[])
   // شارة «تنفيذ كامل» جانب اسم الحساب لما تكون الباقة من كتالوج التنفيذ الكامل.
+  // البحث في الهيدر بيدوّر في حاجتين موجودين فعلًا: شاشات المساحة، والقطع
+  // المحفوظة في مساحة العمل. مفيش نتائج مصطنعة ولا اقتراحات متخيَّلة.
+  const [q,setQ]=useState('')
+  const query=q.trim()
+  const screens=[...primaryItems,...navGroups.flatMap(g=>g.items)]
+  const screenHits=query?screens.filter(s=>s.label.includes(query)).slice(0,5):[]
+  const pieceHits=query?(loadStore()?.pieces??[]).filter(p=>`${p.title||''} ${p.typeLabel||''}`.includes(query)).slice(0,4):[]
   const [planId,setPlanId]=useState<string>(()=>readStoredPlanId())
   const managed=isManagedPlan(planId)
   const currentPlan=planById(planId)
@@ -40,6 +49,18 @@ export function Header({onMenu}:{onMenu:()=>void}) {
           : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span>}
         {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.caps?.manager?'مدير':'عضو'}</small></button>)}</div>}
       </div>
+    </div>
+    <div className="topbar-search-wrap">
+      <div className="topbar-search">
+        <Search size={16}/>
+        <input value={q} onChange={e=>{setQ(e.target.value);setSearchOpen(true)}} onFocus={()=>setSearchOpen(true)} onBlur={()=>setTimeout(()=>setSearchOpen(false),140)} placeholder="ابحث في الشاشات والقطع" aria-label="بحث في المساحة"/>
+        {q&&<button className="search-clear" onMouseDown={e=>e.preventDefault()} onClick={()=>{setQ('');setSearchOpen(false)}} aria-label="مسح البحث"><X size={14}/></button>}
+      </div>
+      {searchOpen&&query&&<div className="search-results" onMouseDown={e=>e.preventDefault()}>
+        {screenHits.map(item=>{const Icon=item.icon;return <button key={item.id} className="search-item" onClick={()=>{navigate(item.path);setQ('');setSearchOpen(false)}}><Icon size={15}/>{item.label}<small>شاشة</small></button>})}
+        {pieceHits.map(p=><button key={p.id} className="search-item" onClick={()=>{navigate(`/content-studio/${p.id}`);setQ('');setSearchOpen(false)}}><FileText size={15}/>{p.title||'—'}<small>{p.typeLabel}</small></button>)}
+        {!screenHits.length&&!pieceHits.length&&<p className="search-empty">مفيش نتائج لـ«{query}»</p>}
+      </div>}
     </div>
     <div className="topbar-end">
       

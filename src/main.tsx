@@ -8,6 +8,7 @@ import './styles/global.css'
 import './styles/brand.css'
 import './styles/admin.css'
 import './styles/studio.css'
+import './styles/theme.css'
 
 // Published under /Idea/ on GitHub Pages: BASE_URL is '/' in dev and '/Idea/' in the build,
 // so the router gets no basename in dev and /Idea in production.
