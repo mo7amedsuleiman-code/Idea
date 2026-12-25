@@ -8,7 +8,7 @@
 // stays as the fallback and as the shape the post is checked against.
 
 import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, PROFILE_REGISTERS, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
-import { workerGoalFor, type ContentType, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
+import { workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { UNNAMED_BRAND } from '../brand/profile'
@@ -37,6 +37,8 @@ export interface Journey {
   frameworkSource?: string | null
   /** The writer's own review notes: what it did or left out. */
   notes: string[]
+  /** How the writer read the request, when it says. */
+  brief?: ModelBrief | null
   engine: 'model' | 'assembler'
   /** The engine's quota is spent: the text comes from the app's own rules, and
    *  the screen says so and offers a retry that keeps what the person typed. */
@@ -374,6 +376,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   let framework: PieceFramework | null = null
   let frameworkSource: string | null = null
   let notes: string[] = []
+  let brief: ModelBrief | null = null
   // المحرك فشل أو حصته خلصت: النص البديل بيتسلّم، والحالتين بيتقالوا في الشاشة.
   let quota = false
   let failure: string | undefined
@@ -430,6 +433,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       framework = frameworkFromMeta(call.reply.meta)
       frameworkSource = frameworkSourceFromMeta(call.reply.meta)
       notes = call.reply.notes
+      brief = call.reply.brief
     } else {
       // المحرك ما كتبش: النص اللي المُجمِّع حسبه في الأول هو اللي بيتسلّم،
       // ومكتوب عليه إنه من قواعد التطبيق مش من المحرك. البديل بيتحسب أصلًا،
@@ -444,7 +448,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
         return {
           title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
           shelves: [], warnings: draft.warnings, trace: [], score: 0, ms: Date.now() - started, requestText,
-          notes: [], frameworkSource: null, quota, failure,
+          notes: [], brief: null, frameworkSource: null, quota, failure,
         }
       }
       text = draft.body
@@ -574,6 +578,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     framework,
     frameworkSource,
     notes,
+    brief,
     engine,
     engineNote,
     shelves,

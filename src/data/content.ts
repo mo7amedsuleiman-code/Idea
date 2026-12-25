@@ -59,6 +59,17 @@ export const workerGoalFor = (objectiveId: string): string | undefined => {
   return undefined
 }
 
+/** The writer's own reading of the request: what it understood, what it needed
+ *  and what worried it. It is the same model call's answer, not a second stage. */
+export interface ModelBrief {
+  idea: string
+  message: string
+  objective: string
+  points: string[]
+  missing: string[]
+  risks: string[]
+}
+
 /** Where the framework came from: the objective the person picked, their own
  *  choice, or the content type when the goal has no framework of its own. */
 export type FrameworkSource = 'goal' | 'explicit' | 'type' | 'auto'
@@ -173,6 +184,9 @@ export interface ContentPiece {
   frameworkSource?: FrameworkSource | null
   /** The writer's own review notes, short lines, max 5. Shown under the result. */
   modelNotes?: string[]
+  /** How the writer read the request. Shown above the result, compact.
+   *  (Not `brief`: that one is the person's own text for the piece.) */
+  modelBrief?: ModelBrief | null
   shelves?: ShelfResult[]
   // lifecycle
   /** تاريخ النشر المخطط: يوم واحد بلا وقت، بيتحدد من الاستوديو أو التقويم. */

@@ -41,6 +41,15 @@ export interface ModelRequest {
   limit: number
 }
 
+export interface ModelBriefReply {
+  idea: string
+  message: string
+  objective: string
+  points: string[]
+  missing: string[]
+  risks: string[]
+}
+
 export interface ModelIssue {
   severity: string
   match: string
@@ -53,6 +62,8 @@ export interface ModelReply {
   warnings: string[]
   /** The writer's own review notes: short lines about what it did or left out. */
   notes: string[]
+  /** How the writer read the request. Null when the worker did not send one. */
+  brief: ModelBriefReply | null
   issues: ModelIssue[]
   review: { passes: number; score: number; clean: boolean }
   meta: Record<string, unknown>
@@ -85,6 +96,25 @@ const shortError = (message: string) => {
 // rules and looked like the engine was broken. The wait here sits well above the
 // worker's limit; the worker is the one that decides when to give up.
 export const MODEL_TIMEOUT_MS = 120000
+
+// الـworker بيبعت قراءة الطلب في brief. أي شكل غلط أو غياب الحقل بيرجع null،
+// فالشاشة بتترسم زي ما هي مع وركر قديم.
+const readBrief = (value: unknown): ModelBriefReply | null => {
+  if (!value || typeof value !== 'object') return null
+  const src = value as Record<string, unknown>
+  const one = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(x => (typeof x === 'string' ? x.trim() : '')).filter(Boolean) : [])
+  const brief: ModelBriefReply = {
+    idea: one(src.idea),
+    message: one(src.message),
+    objective: one(src.objective),
+    points: list(src.points),
+    missing: list(src.missing),
+    risks: list(src.risks),
+  }
+  const empty = !brief.idea && !brief.message && !brief.objective && !brief.points.length && !brief.missing.length && !brief.risks.length
+  return empty ? null : brief
+}
 
 export interface CallOptions {
   /** The session token, when there is one. The writer answers either way; a
@@ -138,6 +168,7 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
         text,
         warnings: Array.isArray(data.warnings) ? data.warnings.map(String) : [],
         notes: Array.isArray(data.notes) ? data.notes.map(String).filter(Boolean).slice(0, 5) : [],
+        brief: readBrief(data.brief),
         issues: Array.isArray(data.issues) ? (data.issues as ModelIssue[]) : [],
         review: { passes: review.passes ?? 1, score: review.score ?? 0, clean: !!review.clean },
         meta: (data.meta ?? {}) as Record<string, unknown>,

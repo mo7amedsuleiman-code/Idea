@@ -575,6 +575,18 @@ export function Studio() {
             </ol>}
           </>}
 
+          {piece.modelBrief && (piece.modelBrief.idea || piece.modelBrief.message || piece.modelBrief.objective) && <div className="model-brief">
+            <span className="model-brief-title">قراءة المحرك للطلب</span>
+            <div className="model-brief-line">
+              {piece.modelBrief.idea && <span><b>الفكرة</b> {piece.modelBrief.idea}</span>}
+              {piece.modelBrief.message && <span><b>الرسالة</b> {piece.modelBrief.message}</span>}
+            </div>
+            {(piece.modelBrief.missing.length > 0 || piece.modelBrief.risks.length > 0) && <div className="model-brief-flags">
+              {piece.modelBrief.missing.map(item => <span key={`m-${item}`} className="brief-chip is-missing">ناقص: {item}</span>)}
+              {piece.modelBrief.risks.map(item => <span key={`r-${item}`} className="brief-chip is-risk">خطر: {item}</span>)}
+            </div>}
+          </div>}
+
           <div className="post-card">
             <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
             {piece.title && <p className="post-hook">{piece.title}</p>}

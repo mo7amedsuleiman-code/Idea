@@ -709,6 +709,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       framework: result.framework ?? null,
       frameworkSource: (result.frameworkSource as ContentPiece['frameworkSource']) ?? null,
       modelNotes: result.notes.length ? result.notes : undefined,
+      modelBrief: result.brief ?? null,
       shelves: result.shelves,
       status: 'draft',
       version: (base?.version ?? 0) + 1,
