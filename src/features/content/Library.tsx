@@ -1,12 +1,13 @@
 import { DismissableDetails } from '../calendar/menus'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, FileText, RotateCcw, Search, Sparkles } from 'lucide-react'
+import { CheckCircle2, FileText, PencilLine, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
-import { formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
+import { CONTENT_TYPES, formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from '../brand/store'
+import { PLATFORM_MARKS } from '../calendar/platform-marks'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
   { id: 'all', label: 'الكل' },
@@ -23,6 +24,9 @@ export function Library() {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const visible = store.pieces
     .filter(p => filter === 'all' || p.status === filter)
@@ -45,8 +49,21 @@ export function Library() {
         <h1>مكتبة المحتوى</h1>
         <p>{counts.all ? `${counts.all} منشور · ${counts.in_progress + counts.published} جاهز · ${counts.review} قيد المراجعة` : 'جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.'}</p>
       </div>
-      <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
+      <div className="welcome-actions">
+        <button className="button button-outline" onClick={() => { setAdding(true); setEditing(false); setSelectedId(null) }}><Plus size={16} /> أضف محتوى من بره</button>
+        <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
+      </div>
     </div>
+
+    {adding && <PieceForm
+      submitLabel="حفظ في المكتبة"
+      onSubmit={value => {
+        const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, designerBrief: value.designerBrief, status: value.status })
+        setAdding(false)
+        setSelectedId(piece.id)
+      }}
+      onCancel={() => setAdding(false)}
+    />}
 
     <div className="chip-row">
       {filters.map(f => <button key={f.id} className={`chip ${filter === f.id ? 'active' : ''}`} onClick={() => setFilter(f.id)}>
@@ -70,7 +87,7 @@ export function Library() {
             <thead><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th></tr></thead>
             <tbody>
               {visible.map(p => <tr key={p.id} className={selectedId === p.id ? 'row-active' : ''} onClick={() => { setSelectedId(p.id); setNote('') }}>
-                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong></div></td>
+                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong>{p.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}</div></td>
                 <td>{p.typeLabel}</td>
                 <td><Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge></td>
                 <td>{formatWhen(p.updatedAt)}</td>
@@ -82,14 +99,25 @@ export function Library() {
       </section>
 
       <section className="panel piece-panel">
+        {selected && editing && <PieceForm
+          initial={{ title: selected.title, body: selected.body, channels: selected.channels?.length ? selected.channels : [selected.channelId], typeId: selected.typeId, designerBrief: selected.designerBrief ?? '', status: selected.status }}
+          submitLabel="حفظ التعديل"
+          onSubmit={value => {
+            const type = CONTENT_TYPES.find(t => t.id === value.typeId)
+            store.editRow(selected.id, { title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, typeLabel: type?.label ?? selected.typeLabel, designerBrief: value.designerBrief, status: value.status })
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
+        />}
         {!selected ? <div className="empty-piece">
           <FileText size={22} />
           <strong>اختر منشورًا للمعاينة</strong>
           <span>سيظهر النص هنا مع مصادره وإجراءاته.</span>
-        </div> : <>
+        </div> : editing ? null : <>
           <div className="piece-head">
             <div>
               <Badge tone={statusTone[selected.status]}>{statusLabel[selected.status]}</Badge>
+              {selected.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}
               {selected.title && <h3>{selected.title}</h3>}
               <p>{selected.typeLabel} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
             </div>
@@ -110,7 +138,7 @@ export function Library() {
           </div>}
 
           <div className="piece-read">{selected.body}</div>
-          <div className="piece-cta-line">{selected.cta}</div>
+          {selected.cta && <div className="piece-cta-line">{selected.cta}</div>}
 
           {selected.warnings.length > 0 && <ul className="warn-list">
             {selected.warnings.map(w => <li key={w}>{w}</li>)}
@@ -131,6 +159,16 @@ export function Library() {
             <Link className="button button-outline" to={`/content-studio/${selected.id}`}>فتح في الاستوديو</Link>
           </div>}
 
+          {selected.origin === 'manual' && <div className="piece-actions">
+            <button className="button button-outline" onClick={() => { setEditing(true); setConfirmDelete(false) }}><PencilLine size={15} /> تعديل</button>
+            {confirmDelete
+              ? <>
+                  <button className="button button-outline" onClick={() => { store.deletePiece(selected.id); setConfirmDelete(false); setSelectedId(null) }}>تأكيد الحذف</button>
+                  <button className="button button-outline" onClick={() => setConfirmDelete(false)}>إلغاء</button>
+                </>
+              : <button className="button button-outline" onClick={() => setConfirmDelete(true)}><Trash2 size={15} /> حذف</button>}
+          </div>}
+
           <div className="piece-foot">
             <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
           </div>
@@ -144,4 +182,55 @@ export function Library() {
       </section>
     </div>}
   </div>
+}
+
+/** نموذج موحّد لإضافة محتوى من بره المنصة وتعديله: نفس حقول التقويم. */
+function PieceForm({ initial, submitLabel, onSubmit, onCancel }: {
+  initial?: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus }
+  submitLabel: string
+  onSubmit: (value: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus }) => void
+  onCancel: () => void
+}) {
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
+  const [channels, setChannels] = useState<string[]>(initial?.channels.length ? initial.channels : ['instagram'])
+  const [typeId, setTypeId] = useState(initial?.typeId ?? 'social')
+  const [brief, setBrief] = useState(initial?.designerBrief ?? '')
+  const [status, setStatus] = useState<PieceStatus>(initial?.status ?? 'draft')
+  const toggle = (id: string) => setChannels(current => current.includes(id)
+    ? (current.length > 1 ? current.filter(x => x !== id) : current)
+    : [...current, id])
+  return <section className="panel manual-form">
+    <SectionTitle title="محتوى من بره المنصة" subtitle="محتوى قديم أو اتعمل بره: اكتبه هنا، ينزل المكتبة زي أي قطعة، وتقدر تحطه في التقويم." />
+    <div className="form-grid">
+      <label className="field full-field"><span>الموضوع / الكابشن</span>
+        <textarea rows={3} value={title} onChange={e => setTitle(e.target.value)} placeholder="اكتب الموضوع أو الكابشن زي ما هو" />
+      </label>
+      <label className="field full-field"><span>النص الكامل (اختياري)</span>
+        <textarea rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder="لو فيه نص أطول، حطه هنا" />
+      </label>
+      <div className="field full-field"><span>المنصات</span>
+        <div className="chip-row">
+          {PLATFORM_MARKS.map(mark => <button type="button" key={mark.id} className={`chip ${channels.includes(mark.id) ? 'active' : ''}`} onClick={() => toggle(mark.id)}>{mark.label}</button>)}
+        </div>
+      </div>
+      <label className="field"><span>نوع المحتوى</span>
+        <select value={typeId} onChange={e => setTypeId(e.target.value)}>
+          {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </label>
+      <label className="field"><span>الحالة</span>
+        <select value={status} onChange={e => setStatus(e.target.value as PieceStatus)}>
+          {(['idea', 'draft', 'review'] as PieceStatus[]).map(state => <option key={state} value={state}>{statusLabel[state]}</option>)}
+        </select>
+      </label>
+      <label className="field full-field"><span>بريف المصمم</span>
+        <textarea rows={2} value={brief} onChange={e => setBrief(e.target.value)} placeholder="إيه اللي التصميم محتاجه؟" />
+      </label>
+    </div>
+    <div className="form-actions">
+      <button className="button button-primary" disabled={!title.trim()} onClick={() => onSubmit({ title: title.trim(), body, channels, typeId, designerBrief: brief, status })}>{submitLabel}</button>
+      <button className="button button-outline" onClick={onCancel}>إلغاء</button>
+    </div>
+  </section>
 }

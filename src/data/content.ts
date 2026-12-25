@@ -175,6 +175,8 @@ export interface ContentPiece {
   channels?: string[]
   /** بريف المصمم: اللي التصميم محتاجه من المنشور ده. */
   designerBrief?: string
+  /** مصدر القطعة: مولّدة في المنصة، أو محتوى قديم/خارجي اتضاف بالإيد. */
+  origin?: 'generated' | 'manual'
   status: PieceStatus
   version: number
   createdAt: string

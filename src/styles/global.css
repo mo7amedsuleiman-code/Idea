@@ -406,6 +406,10 @@ a.task-row:hover{background:var(--surface-2)}
 .cal-lib-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-radius:7px;font-size:11px;text-align:right;color:var(--text)}
 .cal-lib-item:hover{background:var(--surface-2)}
 .cal-lib-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.manual-form{margin-bottom:16px}
+.manual-form .section-title{margin-bottom:14px}
+.manual-form .form-actions{margin-top:14px}
 .cal-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .cal-remove{color:var(--subtle)}
 .cal-remove:hover{color:var(--primary)}

@@ -65,6 +65,16 @@ const nowStamp = () =>
 const marketStatus = (coverage: number): Market['status'] =>
   coverage >= 85 ? 'complete' : coverage >= 60 ? 'partial' : 'missing'
 
+/** محتوى اتعمل بره المنصة: الحقول اللي شاشة المكتبة بتسألها. */
+export interface ManualPieceInput {
+  title: string
+  body?: string
+  channels: string[]
+  typeId: string
+  designerBrief?: string
+  status: import('../../data/content').PieceStatus
+}
+
 export interface NewPieceInput {
   typeId: string
   objectiveId: string
@@ -139,6 +149,8 @@ interface BrandStore {
   notify: (message: string) => void
   saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
+  addManualPiece: (input: ManualPieceInput) => ContentPiece
+  deletePiece: (id: string) => void
   regeneratePiece: (id: string) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
@@ -741,6 +753,61 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return { piece, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
+  // محتوى قديم أو اتعمل بره المنصة: بيتسجّل قطعة عادية في المكتبة، ومكتوب
+  // عليها إنها مضافة بالإيد، فبتظهر في التقويم وتُعامل زي أي قطعة.
+  const addManualPiece = (input: ManualPieceInput) => {
+    const now = new Date().toISOString()
+    const type = CONTENT_TYPES.find(t => t.id === input.typeId) ?? CONTENT_TYPES[0]
+    const channels = input.channels.length ? input.channels : ['instagram']
+    const channel = CHANNELS.find(c => c.id === channels[0])
+    const profile = profiles[0]
+    const market = markets[0]
+    const piece: ContentPiece = {
+      id: `m-${Date.now()}`,
+      brandId: brand.id,
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
+      typeId: type.id,
+      typeLabel: type.label,
+      objectiveId: 'auto',
+      objectiveLabel: 'عام',
+      channelId: channels[0],
+      channelLabel: channel?.label ?? channels[0],
+      profileId: profile?.id ?? '—',
+      profileName: profile ? profileTitle(speechOf(profile)) : '—',
+      marketId: market?.id ?? '—',
+      marketName: market?.name ?? '—',
+      audienceId: '',
+      audienceName: '',
+      dnaVersionId: activeVersion?.id ?? '—',
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      brief: input.title,
+      title: input.title,
+      body: input.body?.trim() ?? '',
+      cta: '',
+      trace: [],
+      warnings: [],
+      origin: 'manual',
+      channels,
+      designerBrief: input.designerBrief?.trim() || undefined,
+      status: input.status,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      history: [{ at: now, action: 'أُضيف من بره المنصة', by: 'أنت' }],
+    }
+    setPieces(current => [piece, ...current])
+    setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'إضافة محتوى من بره المنصة', target: piece.title, versionId: piece.dnaVersionId }, ...current])
+    notify('اتضاف المحتوى للمكتبة.')
+    return piece
+  }
+
+  const deletePiece = (id: string) => {
+    const piece = pieces.find(p => p.id === id)
+    setPieces(current => current.filter(p => p.id !== id))
+    setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'حذف منشور من المكتبة', target: piece?.title ?? id, versionId: piece?.dnaVersionId }, ...current])
+    notify('اتحذف المنشور من المكتبة.')
+  }
+
   const regeneratePiece = async (id: string) => {
     const existing = pieces.find(p => p.id === id)
     if (!existing) return { piece: null, warnings: ['المنشور غير موجود.'] }
@@ -947,7 +1014,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    createPiece, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,
