@@ -159,11 +159,8 @@ export function Studio() {
   // marketing; if the call fails for any reason the list stays empty, the
   // picker disappears, and generation carries on with the code's own choice.
   useEffect(() => {
-    // القايمة بتتقرأ لأي حد: الاختيار البديل تحت النتيجة متاح للكل، ومحتاجها.
-    // (اختيار الإطار قبل التوليد في الفورم لسه للمسوّقين.)
-    if (!store.marketingExpert) {
-      setForm(current => (current.frameworkId ? { ...current, frameworkId: '' } : current))
-    }
+    // القايمة بتتقرأ لأي حد: حقل الإطارات في الفورم والاختيار البديل تحت النتيجة
+    // بقوا للكل، فمفيش سبب نمسح اختيار حد منهم.
     let cancelled = false
     setFrameworksLoading(true)
     setFrameworksState('idle')
@@ -384,7 +381,7 @@ export function Studio() {
               {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </label>
-          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>الإطار</span>
+          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>إطارات تسويقية</span>
             {frameworks.length > 0
               ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
                   <option value="">{autoFrameworkLabel}</option>
@@ -393,7 +390,7 @@ export function Studio() {
               : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : autoFrameworkLabel}</p>}
             <small className="field-note">{form.frameworkId
               ? 'هيتكتب بالإطار اللي اخترته.'
-              : 'ده الإطار اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
+              : 'ده الإطار التسويقي اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
           </div>}
           <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
@@ -500,7 +497,7 @@ export function Studio() {
 
           {piece.framework && <div className="framework-line">
             <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
-              الإطار: <strong>{frameworkTitle(piece.framework)}</strong>
+              إطارات تسويقية: <strong>{frameworkTitle(piece.framework)}</strong>
             </button>
             {frameworkOpen && <div className="framework-body">
               {piece.framework.category && <p><span>التصنيف</span>{piece.framework.category}</p>}

@@ -157,7 +157,7 @@ export function Settings() {
           <button type="button" className={`seg-option ${store.marketingExpert ? '' : 'is-active'}`} onClick={() => store.setMarketingExpert(false)}>غير متخصص في التسويق</button>
           <button type="button" className={`seg-option ${store.marketingExpert ? 'is-active' : ''}`} onClick={() => store.setMarketingExpert(true)}>متخصص في التسويق</button>
         </div>
-        <small className="field-note">لو متخصص، تظهر أسماء الإطارات في شاشة الإنشاء. غير كده بتختفي وتفضل الاختيارات بلغة العميل.</small>
+        <small className="field-note">أسماء الإطارات التسويقية ظاهرة في شاشة الإنشاء لأي حد، والاختيار ده مش بيخفيها.</small>
       </div>
     </section>
 
