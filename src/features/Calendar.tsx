@@ -8,6 +8,7 @@ import { CONTENT_TYPES, PIECE_STATUSES, isApproved, statusLabel, statusTone, typ
 import { useBrandData } from './brand/store'
 import { canApprove, canEditText, useCaps } from './team/caps'
 import { PLATFORM_MARKS, markOf } from './calendar/platform-marks'
+import { DismissableDetails, PickerMenu } from './calendar/menus'
 
 const WEEK = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -38,6 +39,7 @@ export function Calendar() {
   const [cursor, setCursor] = useState(() => new Date())
   const [picker, setPicker] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState('')
+  const [removing, setRemoving] = useState('')
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -134,32 +136,28 @@ export function Calendar() {
                   <td data-label="المنصات" className="cal-muted">—</td>
                   <td data-label="نوع المحتوى" className="cal-muted">—</td>
                   <td data-label="الموضوع / الكابشن">
-                    <details className="cal-library">
-                      <summary className="cal-lib-btn"><Library size={13} /> اختر من المكتبة</summary>
-                      <div className="cal-lib-menu">
-                        {store.pieces.length === 0
-                          ? <p className="muted-note">المكتبة فاضية لسه.</p>
-                          : store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" onClick={() => { store.schedulePiece(candidate.id, key); flash() }}>
-                            <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                            <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
-                          </button>)}
-                      </div>
-                    </details>
+                    <PickerMenu label="اختر من المكتبة" icon={<Library size={13} />} disabled={!canEdit}>
+                      {close => store.pieces.length === 0
+                        ? <p className="muted-note">المكتبة فاضية لسه.</p>
+                        : store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" onClick={() => { store.schedulePiece(candidate.id, key); flash(); close() }}>
+                          <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                          <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                        </button>)}
+                    </PickerMenu>
                   </td>
                   <td data-label="بريف المصمم" className="cal-muted">—</td>
                   <td data-label="الحالة" className="cal-muted">—</td>
                   <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
                 </> : <>
                   <td data-label="المنصات">
-                    <details className="cal-platforms">
-                      <summary>{platformsOf(piece).map(id => {
+                    <DismissableDetails className="cal-platforms" summary={<>{platformsOf(piece).map(id => {
                         const mark = markOf(id)
                         return <span className="mark" key={id} style={{ background: mark?.color || 'var(--surface-3)' }} title={mark?.label || id}>
                           {mark?.text ? <em style={{ color: mark.ink }}>{mark.text}</em>
                             : mark?.path ? <svg viewBox="0 0 24 24" width="13" height="13" aria-label={mark.label}><path d={mark.path} fill={mark.ink || '#fff'} /></svg>
                               : <span className="mark-fallback">{id.slice(0, 2)}</span>}
                         </span>
-                      })}</summary>
+                      })}</>}>
                       <div className="cal-platform-menu">
                         {PLATFORM_MARKS.map(mark => <label key={mark.id} className="cap-choice">
                           <input type="checkbox" disabled={!canEdit} checked={platformsOf(piece).includes(mark.id)} onChange={() => togglePlatform(piece, mark.id)} />
@@ -167,7 +165,7 @@ export function Calendar() {
                           {mark.label}
                         </label>)}
                       </div>
-                    </details>
+                    </DismissableDetails>
                   </td>
                   <td data-label="نوع المحتوى">
                     <select className="cal-select" disabled={!canEdit} value={piece.typeId} onChange={e => {
@@ -186,26 +184,20 @@ export function Calendar() {
                       onBlur={e => { const value = e.target.value.trim(); if (value !== (piece.title || piece.body.slice(0, 90))) save(piece.id, { title: value }) }}
                     />
                     <div className="cal-lib-row">
-                      <details className="cal-library">
-                        <summary className="cal-lib-btn"><Library size={12} /> من المكتبة</summary>
-                        <div className="cal-lib-menu">
-                          {store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) })}>
+                      <PickerMenu label="من المكتبة" icon={<Library size={12} />} disabled={!canEdit}>
+                        {close => store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) }); close() }}>
+                          <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                          <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                        </button>)}
+                      </PickerMenu>
+                      <PickerMenu label="منشور آخر في نفس اليوم" icon={<Plus size={12} />} disabled={!canEdit}>
+                        {close => store.pieces.filter(candidate => candidate.scheduledAt !== key).length === 0
+                          ? <p className="muted-note">لا توجد قطع أخرى في المكتبة.</p>
+                          : store.pieces.filter(candidate => candidate.scheduledAt !== key).map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { store.schedulePiece(candidate.id, key); flash(); close() }}>
                             <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                            <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                            <span className="cal-lib-when">{candidate.scheduledAt ? `مجدول ${arabicDigits(Number(candidate.scheduledAt.slice(8, 10)))} ${MONTHS[Number(candidate.scheduledAt.slice(5, 7)) - 1]}` : statusLabel[candidate.status]}</span>
                           </button>)}
-                        </div>
-                      </details>
-                      <details className="cal-library">
-                        <summary className="cal-lib-btn"><Plus size={12} /> منشور آخر في نفس اليوم</summary>
-                        <div className="cal-lib-menu">
-                          {store.pieces.filter(candidate => candidate.scheduledAt !== key).length === 0
-                            ? <p className="muted-note">لا توجد قطع أخرى في المكتبة.</p>
-                            : store.pieces.filter(candidate => candidate.scheduledAt !== key).map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { store.schedulePiece(candidate.id, key); flash() }}>
-                              <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                              <span className="cal-lib-when">{candidate.scheduledAt ? `مجدول ${arabicDigits(Number(candidate.scheduledAt.slice(8, 10)))} ${MONTHS[Number(candidate.scheduledAt.slice(5, 7)) - 1]}` : statusLabel[candidate.status]}</span>
-                            </button>)}
-                        </div>
-                      </details>
+                      </PickerMenu>
                     </div>
                   </td>
                   <td data-label="بريف المصمم">
@@ -226,7 +218,15 @@ export function Calendar() {
                     }}>
                       {PIECE_STATUSES.map(state => <option key={state} value={state} disabled={isApproved(state) && !mayApprove}>{statusLabel[state]}</option>)}
                     </select>
-                    <button className="text-button cal-open" onClick={() => navigate(`/content-studio/${piece.id}`)}>افتح</button>
+                    <div className="cal-row-actions">
+                      <button className="text-button cal-open" onClick={() => navigate(`/content-studio/${piece.id}`)}>افتح</button>
+                      {removing === piece.id
+                        ? <span className="cal-confirm">
+                            <button className="text-button" onClick={() => { store.schedulePiece(piece.id, null); setRemoving(''); flash() }}>تأكيد الشيل</button>
+                            <button className="text-button cal-cancel" onClick={() => setRemoving('')}>إلغاء</button>
+                          </span>
+                        : <button className="text-button cal-remove" title="شيل المنشور من اليوم ورجّعه للمكتبة" onClick={() => setRemoving(piece.id)}>شيل</button>}
+                    </div>
                   </td>
                   <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
                 </>}

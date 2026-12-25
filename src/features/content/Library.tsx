@@ -1,3 +1,4 @@
+import { DismissableDetails } from '../calendar/menus'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, FileText, RotateCcw, Search, Sparkles } from 'lucide-react'
@@ -133,13 +134,12 @@ export function Library() {
           <div className="piece-foot">
             <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
           </div>
-          <details className="trace-box">
-            <summary>مصادر الصياغة والمراجعة ({selected.trace.length})</summary>
+          <DismissableDetails className="trace-box" summary={<>مصادر الصياغة والمراجعة ({selected.trace.length})</>}>
             <p className="muted-note">الطلب: {selected.brief}</p>
             <ul className="trace">
               {selected.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
             </ul>
-          </details>
+          </DismissableDetails>
         </>}
       </section>
     </div>}
