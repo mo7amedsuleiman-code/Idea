@@ -125,6 +125,7 @@ export function Home() {
           </ol>
         </section>
 
+        <div className="pub-pair">
         <section className="pub-section" id="identity">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
@@ -223,6 +224,7 @@ export function Home() {
           </div>)}
           <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
         </section>
+        </div>
 
         <section className="pub-section pub-prov" id="provenance">
           <div className="pub-section-head">
@@ -230,13 +232,16 @@ export function Home() {
             <h2>قاعدة واحدة، ونصّ جديد</h2>
           </div>
           <div className="pub-prov-card">
-            <div className="pub-prov-line is-before">
-              <span className="pub-prov-tag">قبل</span>
-              <p><del>عزيزي العميل،</del> النسخة الجديدة أسهل في الاستخدام.</p>
-            </div>
-            <div className="pub-prov-line is-after">
-              <span className="pub-prov-tag">بعد</span>
-              <p>النسخة الجديدة أسهل في الاستخدام.</p>
+            <div className="pub-prov-pair">
+              <div className="pub-prov-line is-before">
+                <span className="pub-prov-tag">قبل</span>
+                <p><del>عزيزي العميل،</del> النسخة الجديدة أسهل في الاستخدام.</p>
+              </div>
+              <span className="pub-prov-arrow" aria-hidden><ArrowLeft size={15} /></span>
+              <div className="pub-prov-line is-after">
+                <span className="pub-prov-tag">بعد</span>
+                <p>النسخة الجديدة أسهل في الاستخدام.</p>
+              </div>
             </div>
             <div className="pub-prov-chips">
               <span>القاعدة: {toneRule.text}</span>

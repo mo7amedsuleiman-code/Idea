@@ -92,18 +92,4 @@ export const MARKET_SAMPLES: MarketSample[] = [
     tone: [],
     banned: [],
   },
-  {
-    id: 'en',
-    name: 'دولي',
-    code: 'en',
-    sample: true,
-    // Not a dialect of Arabic, so these are preferred terms, not substitutions.
-    lexicon: [
-      { kind: 'prefer', term: 'write', avoid: 'author content', note: 'مصطلح بسيط بدل الشركاتي.', sample: true },
-      { kind: 'prefer', term: 'use', avoid: 'utilize', note: 'كلمة واحدة بدل الأربع.', sample: true },
-      { kind: 'prefer', term: 'help', avoid: 'facilitate', note: 'فعل مباشر.', sample: true },
-    ],
-    tone: ['plain and direct', 'second person', 'short sentences'],
-    banned: ['leverage', 'synergy'],
-  },
 ]

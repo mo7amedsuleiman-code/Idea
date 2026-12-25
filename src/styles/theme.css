@@ -227,3 +227,56 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
   /* على الموبايل اللافتة جوه الكارت، عشان ماتركبش على النص اللي فوقه */
   .pub-shots .pub-shot figcaption{bottom:auto;top:8px;right:8px;margin:0;background:rgba(255,255,255,.94)}
 }
+
+/* ==========================================================================
+   اللاندنج: صف واحد لكل حاجة
+   - الهيرو: العمودين في نفس صندوق الطول.
+   - كيف يعمل: أربع خطوات في صف واحد بعرض القسم.
+   - هوية العلامة والأسواق: عمودين جانب بعض.
+   - الأصل: قبل/بعد كروت متقابلة بسهم.
+   ========================================================================== */
+.pub-home .pub-home-hero{align-items:stretch}
+.pub-home .pub-shots{height:100%;min-height:330px;aspect-ratio:auto}
+.pub-home .pub-shot img{height:100%;width:auto;max-width:none}
+.pub-home .pub-shot.is-main{height:94%;width:auto;right:0;top:4%}
+.pub-home .pub-shot.is-back-top{height:46%;width:auto;left:0;top:0}
+.pub-home .pub-shot.is-back-bottom{height:46%;width:auto;left:3%;bottom:0}
+
+.pub-home .pub-how-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:none;margin:0;padding:0;background:none;border:0;border-radius:0}
+.pub-home .pub-how-steps li{display:flex;flex-direction:column;gap:11px;padding:18px;background:var(--surface);border:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-1)}
+.pub-home .pub-how-steps li:last-child{border-bottom:1px solid var(--border)}
+.pub-home .pub-how-steps li>b{width:30px;height:30px;min-width:30px;margin:0;border-radius:10px;background:var(--accent-tint);color:var(--primary);font-size:12.5px;font-weight:700;display:grid;place-items:center}
+.pub-home .pub-how-steps div{gap:6px}
+.pub-home .pub-how-steps strong{font-size:13.5px}
+.pub-home .pub-how-steps span{font-size:11.5px;line-height:1.85}
+
+.pub-home .pub-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:start}
+.pub-home .pub-pair .pub-section-head{max-width:none}
+.pub-home .pub-pair .pub-identity{max-width:none;margin:0}
+.pub-home .pub-pair .pub-market-note{max-width:none;margin:12px 0 0}
+
+.pub-home .pub-prov-card{display:grid;gap:14px;max-width:none;margin:0;padding:0;background:none;border:0}
+.pub-home .pub-prov-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+.pub-home .pub-prov-line{flex-direction:column;align-items:flex-start;gap:9px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.pub-home .pub-prov-line.is-before{background:var(--surface-2);border-style:dashed}
+.pub-home .pub-prov-line.is-after{background:#fff;border-color:var(--primary);box-shadow:0 10px 26px rgba(44,70,224,.10)}
+.pub-home .pub-prov-line p{font-size:13.5px;line-height:1.9}
+.pub-home .pub-prov-line.is-after p{font-size:14.5px}
+.pub-home .pub-prov-tag{font-size:10px;padding:2px 10px}
+.pub-home .pub-prov-line.is-after .pub-prov-tag{background:var(--accent-tint);border-color:var(--primary);color:var(--primary)}
+.pub-home .pub-prov-arrow{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--border);color:var(--primary);align-self:center;box-shadow:var(--shadow-1);flex:none}
+.pub-home .pub-prov-chips{border-top:0;padding-top:0;margin-top:0;gap:8px;justify-content:center}
+.pub-home .pub-prov-chips span{background:var(--accent-tint);border-color:transparent;color:var(--primary);padding:4px 11px}
+
+@media(max-width:900px){
+  .pub-home .pub-shots{height:auto;min-height:0;aspect-ratio:auto;display:grid;grid-template-columns:1fr;gap:20px}
+  .pub-home .pub-shots .pub-shot{height:auto;width:auto}
+  .pub-home .pub-shots .pub-shot img{height:auto;width:100%}
+  .pub-home .pub-how-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pub-home .pub-pair{grid-template-columns:1fr;gap:0}
+  .pub-home .pub-prov-pair{grid-template-columns:1fr}
+  .pub-home .pub-prov-arrow{justify-self:center;transform:rotate(-90deg)}
+}
+@media(max-width:620px){
+  .pub-home .pub-how-steps{grid-template-columns:1fr}
+}
