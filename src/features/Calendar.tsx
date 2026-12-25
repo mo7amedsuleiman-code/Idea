@@ -222,10 +222,10 @@ export function Calendar() {
                       <button className="text-button cal-open" onClick={() => navigate(`/content-studio/${piece.id}`)}>افتح</button>
                       {removing === piece.id
                         ? <span className="cal-confirm">
-                            <button className="text-button" onClick={() => { store.schedulePiece(piece.id, null); setRemoving(''); flash() }}>تأكيد الشيل</button>
+                            <button className="text-button" onClick={() => { store.schedulePiece(piece.id, null); setRemoving(''); flash() }}>تأكيد الحذف</button>
                             <button className="text-button cal-cancel" onClick={() => setRemoving('')}>إلغاء</button>
                           </span>
-                        : <button className="text-button cal-remove" title="شيل المنشور من اليوم ورجّعه للمكتبة" onClick={() => setRemoving(piece.id)}>شيل</button>}
+                        : <button className="text-button cal-remove" title="حذف المنشور من اليوم وإرجاعه للمكتبة" onClick={() => setRemoving(piece.id)}>حذف</button>}
                     </div>
                   </td>
                   <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
