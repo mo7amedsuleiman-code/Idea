@@ -8,7 +8,7 @@
 // stays as the fallback and as the shape the post is checked against.
 
 import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, PROFILE_REGISTERS, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
-import { workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
+import { NOTES_MAX_CHARS, workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { UNNAMED_BRAND } from '../brand/profile'
@@ -22,6 +22,8 @@ export interface JourneyInput extends AssembleInput {
   objectiveLabel: string
   /** The session token when the person is signed in; absent for a visitor. */
   token?: string | null
+  /** «تعليمات أخرى» من الشخص: بتتبعت كطلب جوه غلاف البيانات، مش تعليمات نظام. */
+  notes?: string
   /** A framework the person picked by name, or null to let the code choose. */
   frameworkId?: string | null
   /** The brand's sector, when the workspace has one. */
@@ -404,6 +406,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       shape: type.shape,
       audience: input.audience,
     })
+    // «تعليمات أخرى»: بتتحفظ في المتغير لوحدها، والمفتاح بيتضاف للجسم بس لما
+    // يكون فيه نص — عشان الحقل الفاضي يخلّي الطلب مطابق بالبايت للي قبله.
+    const otherNotes = (input.notes ?? '').trim().slice(0, NOTES_MAX_CHARS)
     const request = {
       text: requestText,
       request: (input.brief ?? '').trim(),
@@ -432,10 +437,11 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       audience: segmentLabel(spoken.segment) || null,
       dialectOther: requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() || null : null,
     }
+    const payload = otherNotes ? { ...request, notes: otherNotes } : request
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
-    try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(request)) } catch { /* private mode */ }
-    const call = await callModel(request, { token: input.token })
+    try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(payload)) } catch { /* private mode */ }
+    const call = await callModel(payload, { token: input.token })
     if (call.ok && call.reply) {
       text = call.reply.text
       engine = 'model'

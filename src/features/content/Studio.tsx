@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
 import { resolveGoalFramework } from './frameworks'
-import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
+import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, NOTES_MAX_CHARS, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
@@ -56,6 +56,8 @@ export function Studio() {
       return linked?.id ?? defaultMarket?.id ?? ''
     })(),
     brief: '',
+    // «تعليمات أخرى»: اختياري، بيتحفظ مع القطعة، وبيتبعت كطلب جوه غلاف البيانات.
+    notes: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
     frameworkId: '',
   })
@@ -430,6 +432,13 @@ export function Studio() {
                 ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
                 : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
             </small>
+          </label>
+          <label className="field full-field other-notes">
+            <span>تعليمات أخرى <small className="field-optional">اختياري</small></span>
+            <textarea rows={2} maxLength={NOTES_MAX_CHARS} value={form.notes}
+              onChange={e => set({ notes: e.target.value })}
+              placeholder="أي تفاصيل تحب المحرك يلتزم بها في النص ده؟" />
+            <small className="field-note">بتتبعت كطلب منك، وفي حدود قواعد هويتك وقيودها. {arabicDigits(form.notes.trim().length)} من {arabicDigits(NOTES_MAX_CHARS)} حرفًا.</small>
           </label>
         </div>
         <p className="gen-disclosure">

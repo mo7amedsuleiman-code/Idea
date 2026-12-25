@@ -145,6 +145,10 @@ export interface PieceHistory {
   note?: string
 }
 
+// سقف «تعليمات أخرى» في الاستوديو: حقل قصير زي باقي الحقول القصيرة،
+// ومش مساحة لكتابة بريف تاني.
+export const NOTES_MAX_CHARS = 300
+
 export interface ContentPiece {
   id: string
   // what it is
@@ -166,6 +170,9 @@ export interface ContentPiece {
   dnaVersionId: string
   dnaVersionLabel: string
   brief: string
+  /** «تعليمات أخرى» اللي الشخص كتبها مع الطلب: بتتحفظ مع القطعة زي البريف،
+   *  وبتتبعت للمحرك كطلب منه جوه نفس غلاف البيانات. فاضية = مفيش حقل خالص. */
+  notes?: string
   // the text
   title: string
   body: string

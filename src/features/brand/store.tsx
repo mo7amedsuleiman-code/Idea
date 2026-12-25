@@ -85,6 +85,9 @@ export interface NewPieceInput {
    *  now: the studio does not ask for it, and nothing is sent when it is empty. */
   audienceName?: string
   brief: string
+  /** «تعليمات أخرى»: نص حر اختياري من الشخص، بيتحفظ مع القطعة وبيتبعت كطلب
+   *  جوه غلاف البيانات — مش تعليمات نظام. */
+  notes?: string
   /** A framework the person picked by name, or null to let the code choose. */
   frameworkId?: string | null
 }
@@ -666,6 +669,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       type: type as ContentType,
       objective,
       brief: input.brief,
+      notes: input.notes ?? '',
       channelLabel: channel.label,
       objectiveLabel: objective.label,
       token: session.token,
@@ -697,6 +701,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       dnaVersionId: activeVersion?.id ?? '—',
       dnaVersionLabel: activeVersion?.label ?? '—',
       brief: input.brief,
+      notes: (input.notes ?? '').trim() || undefined,
       title: result.title,
       body: result.body,
       cta: result.cta,
@@ -842,6 +847,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       marketId: existing.marketId,
       audienceName: '',
       brief: existing.brief,
+      notes: existing.notes ?? '',
       frameworkId: frameworkId ?? null,
     }, existing)
     if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }

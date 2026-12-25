@@ -105,3 +105,7 @@
 .exec-allowance li{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:7px 10px;border-radius:9px;background:var(--surface-2,#faf7f4);border:1px solid var(--border,#eadfd6)}
 .exec-allowance li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
 .exec-allowance li.is-off{opacity:.55}
+
+/* «تعليمات أخرى»: حقل قصير تحت فكرة المحتوى، بحد أقصى واضح ومش خطوة جديدة. */
+.other-notes textarea{min-height:58px}
+.field-optional{font-size:10px;color:var(--muted);font-weight:400;margin-inline-start:6px}
