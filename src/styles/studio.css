@@ -109,3 +109,84 @@
 /* «تعليمات أخرى»: حقل قصير تحت فكرة المحتوى، بحد أقصى واضح ومش خطوة جديدة. */
 .other-notes textarea{min-height:58px}
 .field-optional{font-size:10px;color:var(--muted);font-weight:400;margin-inline-start:6px}
+
+/* ---- اتجاه «محرر مستندات»: الطلب شريط مطوي فوق، النص ورقة كاملة، والتحذيرات
+   والملاحظات عمود جنب. نفس الحقول ونفس البلوكات ونفس الأزرار، بس بإيقاع أوضح. */
+.request-bar{
+  background:var(--surface);border:1px solid var(--border);border-radius:13px;
+  padding:13px 15px;box-shadow:var(--shadow-1);margin-bottom:14px
+}
+.request-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.request-chip{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:20px;
+  padding:5px 10px;line-height:1.5;white-space:nowrap
+}
+.request-chip b{font-weight:600;color:var(--subtle)}
+.request-chip.is-framework{cursor:pointer}
+.request-chip.is-framework:hover{border-color:var(--primary);color:var(--primary)}
+.request-brief{margin:9px 0 0;font-size:12px;color:var(--text);line-height:1.9}
+.request-notes{margin:5px 0 0;font-size:10.5px;color:var(--muted);line-height:1.8}
+.request-notes b{font-weight:600;color:var(--subtle)}
+.request-bar-actions{display:flex;margin-top:11px}
+.request-open{margin-top:13px;padding-top:14px;border-top:1px solid var(--surface-3)}
+.framework-body-bar{margin:0 0 14px}
+
+.result-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.78fr);gap:14px;align-items:start}
+.result-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:80px;min-width:0}
+.side-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:12px 13px;box-shadow:var(--shadow-1)}
+.side-card .piece-status{margin-bottom:8px}
+.side-card .piece-flags{margin-bottom:0}
+.side-card .shelves{margin-bottom:0}
+
+.piece-sheet{padding:0;overflow:hidden}
+.piece-toolbar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-bottom:1px solid var(--surface-3)
+}
+.toolbar-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.toolbar-chip{
+  display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:20px;
+  padding:4px 9px;line-height:1.6
+}
+.toolbar-chip.is-date input{border:0;background:transparent;font:inherit;color:inherit;font-size:10px;padding:0;outline:0;width:118px}
+.piece-toolbar .piece-actions{margin:0}
+.piece-schedule-note{padding:9px 14px 0;margin:0}
+.post-sheet{padding:16px 18px 14px}
+.post-sheet .post-card{border:0;background:transparent;box-shadow:none;padding:0;margin:0}
+.post-sheet .post-body{font-size:13px;line-height:2.05}
+.piece-sheet .piece-foot{margin:0;padding:12px 18px 14px;border-top:1px solid var(--surface-3)}
+
+@media(max-width:1100px){
+  .result-grid{grid-template-columns:1fr}
+  .result-side{position:static}
+}
+/* الموبايل: الشريط يتكدس فوق، وأزرار الورقة تبقى أيقونات والاعتماد بعرض كامل */
+@media(max-width:640px){
+  .request-bar{padding:11px 12px}
+  .request-chip{font-size:10px;padding:4px 8px;white-space:normal}
+  .request-bar-actions .button{width:100%;justify-content:center}
+  .piece-toolbar{flex-direction:column;align-items:stretch;gap:9px}
+  .piece-toolbar .piece-actions{justify-content:space-between}
+  .icon-collapse{width:38px;height:34px;padding:0}
+  .icon-collapse .btn-label{display:none}
+  .piece-actions .button-primary{flex:1}
+  .post-sheet{padding:14px}
+  .piece-sheet .piece-foot{padding:10px 14px 12px}
+}
+/* شيب التاريخ: النص العربي هو الظاهر، والـinput فوقه شفاف بيفتح التقويم */
+.toolbar-chip.is-date{position:relative;overflow:hidden}
+.toolbar-chip.is-date input[type=date]{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0
+}
+.toolbar-chip.is-date input[type=date]::-webkit-calendar-picker-indicator{display:none}
+@media(max-width:640px){
+  .piece-toolbar .piece-actions{gap:8px}
+  .piece-actions .button-primary{flex:1 0 100%;order:-1}
+}
+/* جوه العمود الجانبي: الكارت هو الإطار، فسطر الحالة يبقى عنوان ملوّن مش بانر جوه بانر */
+.side-card .piece-status{background:transparent;border:0;border-radius:0;padding:0 0 6px;margin:0}
+.side-card .piece-status.is-clean{background:transparent;border:0;color:var(--success)}
+.side-card .piece-status.has-flags{background:transparent;border:0;color:#7a4e10}
+.side-card .piece-status span{font-size:11.5px}
