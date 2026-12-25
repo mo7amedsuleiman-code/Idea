@@ -190,3 +190,15 @@
 .side-card .piece-status.is-clean{background:transparent;border:0;color:var(--success)}
 .side-card .piece-status.has-flags{background:transparent;border:0;color:#7a4e10}
 .side-card .piece-status span{font-size:11.5px}
+
+/* مفيش نتيجة لسه: عمود واحد بعرض قراءة مريح — مفيش عمود فاضي جنب الفورم،
+   والفكرة هي أكبر عنصر، والتعليمات تحتها، وزر التوليد تحتهم. */
+.studio-solo{display:flex;justify-content:center}
+.request-solo{width:100%;max-width:760px}
+.request-solo .form-grid{grid-template-columns:1fr;gap:13px}
+.request-solo .field textarea{min-height:132px;font-size:12px}
+.request-solo .other-notes textarea{min-height:64px;font-size:11px}
+.request-solo .form-actions{flex-direction:column;align-items:stretch;gap:10px}
+.request-solo .form-actions .button{width:100%;height:44px}
+.request-solo .solo-hint{margin-top:10px;line-height:1.9}
+@media(max-width:540px){.request-solo{max-width:none}}

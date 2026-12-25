@@ -712,9 +712,33 @@ export function Studio() {
           </details>
         </aside>
       </div>
-    </> : <div className="studio-grid">
-      <section className="panel">
+    </> : <div className="studio-solo">
+      {/* مفيش نتيجة لسه: عمود واحد بالعرض المريح للقراءة، مفيش عمود فاضي جنبه. */}
+      <section className="panel request-solo">
         <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
+        {failure && <div className="quota-block engine-fail" role="alert">
+          <TriangleAlert size={22} />
+          <strong>المحرك ما رجّعش نص</strong>
+          <span>{failure}</span>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
+            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>}
+        </div>}
+        {quotaHour && <div className="quota-block" role="alert">
+          <Clock size={22} />
+          <strong>حصة المحرك خلصت لهذا اليوم</strong>
+          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
+          <small>{piece
+            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
+            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
+          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
+            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
+          </button>}
+        </div>}
+        {pieceId && !piece && <div className="inline-warn">المنشور غير موجود — ربما حُذف، أو أن الرابط لا يخص هذه المساحة.</div>}
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
             ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
@@ -816,39 +840,9 @@ export function Studio() {
         <p className="muted-note studio-note">
           المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
         </p>
+        {!pieceId && <p className="muted-note solo-hint">املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.</p>}
       </section>
-
-      <section className="panel piece-panel">
-        {failure && <div className="quota-block engine-fail" role="alert">
-          <TriangleAlert size={22} />
-          <strong>المحرك ما رجّعش نص</strong>
-          <span>{failure}</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
-            : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-        </div>}
-        {quotaHour && <div className="quota-block" role="alert">
-          <Clock size={22} />
-          <strong>حصة المحرك خلصت لهذا اليوم</strong>
-          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
-          <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
-            : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
-          {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
-            <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
-          </button>}
-        </div>}
-        <div className="empty-piece">
-          <FileText size={22} />
-          <strong>{pieceId ? 'المنشور غير موجود' : 'لا منشور بعد'}</strong>
-          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.'}</span>
-        </div>
-      </section>
-    </div>}
-    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
+    </div>}    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
     </>}>
