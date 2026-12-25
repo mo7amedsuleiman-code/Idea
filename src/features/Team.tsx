@@ -77,7 +77,7 @@ export function Team() {
     setBusy('invite'); setError(''); setNotice('')
     try {
       await apiCall('/api/team/invite', { workspaceId: workspace.id, email: email.trim(), caps: draft }, { token: session.token })
-      setNotice(`الدعوة اتبعتت لـ ${email.trim()}. الكود تحت جاهز تبعتهوله لو حبيت.`)
+      setNotice('الدعوة اتسجلت — ابعت الكود ده له.')
       setEmail('')
       await load()
     } catch (err) {
