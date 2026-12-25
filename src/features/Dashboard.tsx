@@ -128,7 +128,7 @@ export function Dashboard() {
             </div>
             <div className="health-copy">
               <Badge tone={healthTone}>{healthLabel}</Badge>
-              <p>{store.pendingFields.length ? `${fieldCount(store.pendingFields.length)} معدّل بانتظار الاعتماد.` : 'لا تعديلات معلّقة على الهوية.'}</p>
+              <p>{store.pendingFields.length ? `${fieldCount(store.pendingFields.length)} معدّل اتحفظ لسه.` : 'كل التعديلات محفوظة وداخلة التوليد.'}</p>
             </div>
           </div>}
         {store.fields.length > 0 && <div className="health-list">

@@ -31,7 +31,7 @@ export function DnaVersions() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty' || store.versions.length === 0) return <div className="brand-page">{head}
-    <EmptyState title="لا توجد نسخ بعد" text="عند أول اعتماد لهوية علامتك نحفظ النسخة الأولى. وبعد ذلك يأخذ كل تعديل تعتمده نسخة جديدة، مكتوب فيها من عملها ولماذا." action={<Link className="button button-primary" to="/brand-intelligence">ارجع لهوية علامتك التجارية <ArrowDownLeft size={16} /></Link>} icon={<History size={20} />} />
+    <EmptyState title="لا توجد نسخ بعد" text="أول نسخة من الهوية بتتحفظ لما تبدأ، وكل تعديل بيتحفظ فورًا في الهوية الشغالة. السجل هنا بيفضل للمراجعة والرجوع." action={<Link className="button button-primary" to="/brand-intelligence">ارجع لهوية علامتك التجارية <ArrowDownLeft size={16} /></Link>} icon={<History size={20} />} />
   </div>
 
   return <div className="brand-page">

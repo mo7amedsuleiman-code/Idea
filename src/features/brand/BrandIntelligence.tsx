@@ -66,10 +66,7 @@ export function BrandIntelligence() {
     title="هوية علامتك التجارية"
     subtitle="المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في نسخة واحدة."
     actions={<>
-      <button className="button button-outline" onClick={store.saveDraft}><Save size={16} /> حفظ كمسودة</button>
-      <button className="button button-primary" disabled={!store.pendingFields.length} onClick={() => setApproving(true)}>
-        <ShieldCheck size={16} /> اعتماد التغييرات
-      </button>
+      <button className="button button-outline" onClick={() => store.saveNow()}><Save size={16} /> حفظ</button>
     </>}
   />
 
@@ -168,7 +165,7 @@ export function BrandIntelligence() {
             <div>
               <Badge tone="success">النسخة الحالية: {store.versionOrdinalOf(store.activeVersion?.id)}</Badge>
               <h3>اكتمال الهوية</h3>
-              <p>{arabicDigits(store.fields.filter(f => f.status === 'approved' && f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا معتمدًا</p>
+              <p>{arabicDigits(store.fields.filter(f => f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا مكتملًا</p>
             </div>
             <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
               <div><strong>{arabicDigits(store.completion)}٪</strong></div>
@@ -177,7 +174,7 @@ export function BrandIntelligence() {
           <div className="bi-completion-list">
             {tabs.map(t => {
               const total = store.fields.filter(f => f.tab === t.id).length
-              const ok = store.fields.filter(f => f.tab === t.id && f.status === 'approved' && f.value.trim().length > 0).length
+              const ok = store.fields.filter(f => f.tab === t.id && f.value.trim().length > 0).length
               return <button key={t.id} className="bi-completion-row" onClick={() => setTab(t.id)}>
                 <span>{sectionLabels[t.id]}</span>
                 <span className="bi-completion-value">{arabicDigits(ok)}/{arabicDigits(total)}</span>
@@ -186,7 +183,7 @@ export function BrandIntelligence() {
             })}
           </div>
           <div className="bi-completion-foot">
-            <span>آخر اعتماد: ١٨ ديسمبر ٢٠٢٦</span>
+            <span>آخر تحديث: بيتحفظ تلقائيًا</span>
             <Link className="text-button" to="/dna-versions"><History size={14} /> نسخ الهوية</Link>
           </div>
         </section>
@@ -198,21 +195,13 @@ export function BrandIntelligence() {
           <Link to="/discovery"><Sparkles size={15} /> استوديو الاكتشاف<span>٧ أسئلة</span></Link>
         </section>
 
-        {store.pendingFields.length > 0 && <section className="panel bi-side-card bi-pending">
-          <h3>تغييرات غير معتمدة</h3>
-          <p>{arabicDigits(store.pendingFields.length)} حقلًا اتغيّر ومحتاج اعتماد قبل ما يدخل الهوية.</p>
-          <ul>{store.pendingFields.slice(0, 3).map(f => <li key={f.id}>{f.label}</li>)}</ul>
-        </section>}
+        <section className="panel bi-side-card">
+          <h3>الحفظ</h3>
+          <p>أي تعديل في الهوية بيتحفظ فورًا وبيدخل التوليد على طول — مفيش خطوة اعتماد.</p>
+        </section>
       </aside>
     </div>
 
-    {approving && <Modal title="اعتماد نسخة جديدة من الهوية" onClose={() => setApproving(false)} footer={<>
-      <button className="button button-outline" onClick={() => setApproving(false)}>إلغاء</button>
-      <button className="button button-primary" onClick={() => { store.approve(reason); setApproving(false); setReason(''); navigate('/dna-versions') }}>اعتماد ونشر</button>
-    </>}>
-      <p>هنحفظ نسخة جديدة فيها {arabicDigits(store.pendingFields.length)} تغيير. نسختك الحالية ({store.versionOrdinalOf(store.activeVersion?.id)}) هتفضل في السجل، والمنشورات القديمة تفضل مربوطة بيها.</p>
-      <label className="field"><span>سبب التغيير</span><textarea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="مثال: تحديث نبرة التواصل بعد ملاحظات فريق المحتوى." /></label>
-    </Modal>}
   </div>
 }
 

@@ -285,11 +285,12 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   // الشاشات بتمنع الزيادة عن السقف (maxLength وعدّاد)، والسطر ده شبكة أمان
   // لو حقل اتكتب من مسار تاني: القيمة ما بتتخزنش أطول من اللي بيتبعت.
+  // تعديل الهوية بيتحفظ فورًا: مفيش حالة «بانتظار الاعتماد» ومفيش حقل بيتحجب
+  // عن التوليد. الأساس بيتحرك مع القيمة، فمفيش فرق بين المحفوظ والمعتمد.
   const setField = (id: string, value: string) => {
     const capped = value.slice(0, fieldMax(id))
-    setFields(current =>
-      current.map(f => (f.id === id ? { ...f, value: capped, status: f.value === capped ? f.status : 'draft' } : f)),
-    )
+    setFields(current => current.map(f => (f.id === id ? { ...f, value: capped, status: 'approved' as const } : f)))
+    setBaseline(current => (current[id] === capped ? current : { ...current, [id]: capped }))
   }
 
   // The screens that say «حفظ» write the whole workspace right now and say

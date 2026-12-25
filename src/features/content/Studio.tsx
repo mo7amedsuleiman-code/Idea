@@ -323,7 +323,6 @@ export function Studio() {
   const firstOpenKind = (EXECUTION_TYPES.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
   const execExhaustedNote = `خلص حد طلبات التنفيذ في باقتك (${store.plan.label}) هذا الشهر. بيتجدد مع الشهر الجديد، أو رقّي الباقة من «الاشتراك والاستهلاك».`
   const chosenLeft = store.executionLeft(execType)
-  const draftFields = store.fields.filter(field => field.status !== 'approved' && field.value.trim()).length
   // الحقول اللي بتتبعت أطول من سقفها: الشاشة بتقولها قبل الإرسال، بدل ما القص يحصل في السر.
   const trimmedFields = tooLongFields(store.fields)
 
@@ -339,9 +338,6 @@ export function Studio() {
     <div className="studio-grid">
       <section className="panel">
         <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
-        {draftFields > 0 && <p className="muted-note studio-draft-note">
-          {arabicDigits(draftFields)} حقلًا في هوية علامتك لسه مسودة، ومش هيتصدّر للمحرك. اعتمدها من «هوية علامتك التجارية» لو عايز النص يبني عليها.
-        </p>}
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
             ? 'حقل واحد في الهوية أطول من اللي بيتبعت'

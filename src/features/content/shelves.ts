@@ -60,7 +60,7 @@ export const limitOf = fieldMax
 /** الحقول المعتمدة اللي أطول من السقف اللي بتتبعت بيه، عشان الشاشة تقولها بدل ما تقص في السر. */
 export const tooLongFields = (fields: DnaField[]) =>
   fields
-    .filter(field => field.status === 'approved' && field.value.trim())
+    .filter(field => field.value.trim())
     .map(field => {
       const limit = limitOf(field.id)
       return { id: field.id, label: field.label, length: field.value.trim().length, limit }
@@ -225,7 +225,8 @@ const lexiconEntries = (market: Market, brief: string): ModelEntry[] => {
 // document. The model writes from this; nothing here is a sentence to copy.
 // الهوية اللي بتتبعت للمحرك: الحقول المعتمدة بس. الحقل المسودة لسه قرار
 // المستخدم ما اتحسمش، وإرساله بيخلط نصه المعتمد بتعديل ما اعتمدوش.
-const approvedOf = (fields: DnaField[]) => fields.filter(field => field.status === 'approved' && field.value.trim())
+// كل حقل فيه قيمة بيروح للموديل: مفيش حقل مستني اعتماد.
+const approvedOf = (fields: DnaField[]) => fields.filter(field => field.value.trim())
 
 const warehouseBrief = (input: JourneyInput) => {
   const approved = approvedOf(input.fields)
