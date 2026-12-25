@@ -151,6 +151,7 @@ interface BrandStore {
   editRow: (id: string, patch: {
     title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
+    scheduledTime?: string | null
   }) => void
   pieceById: (id: string) => ContentPiece | undefined
   // The server copy of this workspace: its state, and the decisions the person
@@ -841,7 +842,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const now = new Date().toISOString()
     const clean = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined
     setPieces(current => current.map(p => (p.id === id
-      ? { ...p, scheduledAt: clean, updatedAt: now, history: [{ at: now, action: clean ? `تاريخ النشر المخطط: ${clean}` : 'اتشال تاريخ النشر المخطط', by: 'أنت' }, ...p.history] }
+      ? { ...p, scheduledAt: clean, scheduledTime: clean ? p.scheduledTime : undefined, updatedAt: now, history: [{ at: now, action: clean ? `تاريخ النشر المخطط: ${clean}` : 'اتشال تاريخ النشر المخطط', by: 'أنت' }, ...p.history] }
       : p)))
     notify(clean ? 'تاريخ النشر المخطط اتحفظ.' : 'اتشال تاريخ النشر المخطط.')
   }
@@ -851,11 +852,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const editRow = (id: string, patch: {
     title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
+    scheduledTime?: string | null
   }) => {
     const now = new Date().toISOString()
     const clean = patch.scheduledAt === undefined
       ? undefined
       : (patch.scheduledAt && /^\d{4}-\d{2}-\d{2}$/.test(patch.scheduledAt) ? patch.scheduledAt : undefined)
+    const cleanTime = patch.scheduledTime === undefined
+      ? undefined
+      : (patch.scheduledTime && /^\d{2}:\d{2}$/.test(patch.scheduledTime) ? patch.scheduledTime : undefined)
     setPieces(current => current.map(p => {
       if (p.id !== id) return p
       const next: ContentPiece = { ...p, updatedAt: now }
@@ -866,11 +871,13 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (patch.typeId !== undefined) next.typeId = patch.typeId
       if (patch.typeLabel !== undefined) next.typeLabel = patch.typeLabel
       if (patch.scheduledAt !== undefined) next.scheduledAt = clean
+      if (patch.scheduledTime !== undefined) next.scheduledTime = cleanTime
       if (patch.status !== undefined && patch.status !== p.status) {
         next.status = patch.status
         if (isApproved(patch.status)) { next.approvedAt = now; next.approvedBy = 'أنت' }
       }
       const what = patch.status !== undefined && patch.status !== p.status ? `حالة النص: ${patch.status}`
+        : patch.scheduledTime !== undefined ? 'ساعة النشر المخططة'
         : patch.scheduledAt !== undefined ? 'تاريخ النشر المخطط'
         : patch.channels !== undefined ? 'منصات النشر'
         : patch.designerBrief !== undefined ? 'بريف المصمم'

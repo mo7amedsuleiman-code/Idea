@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Library, Send } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Library, Plus, Send } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
@@ -12,6 +12,15 @@ import { PLATFORM_MARKS, markOf } from './calendar/platform-marks'
 const WEEK = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس']
+// ساعات النشر بنصف ساعة، بالعربي: «٩:٣٠ ص». الساعة اللي مش على النصف بتتضاف
+// كخيار لوحدها لو كانت محفوظة قبل كده.
+const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const timeLabel = (value: string) => {
+  const [hours, minutes] = value.split(':').map(Number)
+  const suffix = hours < 12 ? 'ص' : 'م'
+  const hour = hours % 12 === 0 ? 12 : hours % 12
+  return `${arabicDigits(hour)}:${arabicDigits(String(minutes).padStart(2, '0'))} ${suffix}`
+}
 
 // يوم بلا وقت: التاريخ المخزّن 'YYYY-MM-DD' بيتقارن كنص، فمفيش منطقة زمنية
 // تغيّر اليوم اللي اختاره.
@@ -95,16 +104,30 @@ export function Calendar() {
           <tbody>
             {days.map(date => {
               const key = dayKey(date)
-              const items = byDay[key] || []
+              // اليوم ممكن يشيل أكتر من منشور: الترتيب بساعة النشر، واللي بلا وقت في الآخر.
+              const items = (byDay[key] || []).slice().sort((a, b) => (a.scheduledTime || '99:99').localeCompare(b.scheduledTime || '99:99'))
               const rows = items.length ? items : [null]
               const week = weekNo(date)
               const isToday = key === todayKey
               return rows.map((piece, index) => <tr key={`${key}-${piece?.id || 'empty'}`} data-piece={piece?.id || ''} data-day={key} className={`${isToday ? 'is-today' : ''} ${week % 2 === 0 ? 'week-even' : ''}`}>
                 {index === 0 && <td className="cal-week" rowSpan={rows.length} data-label="الأسبوع">الأسبوع {ORDINALS[week - 1] || arabicDigits(week)}</td>}
-                {index === 0 && <td className="cal-date" rowSpan={rows.length} data-label="التاريخ">
-                  <strong>{arabicDigits(date.getDate())} {MONTHS[month]}</strong>
-                  {isToday && <span className="cal-today-chip">اليوم</span>}
-                </td>}
+                <td className="cal-date" data-label="التاريخ">
+                  {index === 0
+                    ? <strong>{arabicDigits(date.getDate())} {MONTHS[month]}</strong>
+                    : <span className="cal-same-day">نفس اليوم</span>}
+                  {isToday && index === 0 && <span className="cal-today-chip">اليوم</span>}
+                  {piece && <select
+                    className="cal-time"
+                    value={piece.scheduledTime || ''}
+                    disabled={!canEdit}
+                    aria-label={`ساعة النشر ${arabicDigits(date.getDate())} ${MONTHS[month]}`}
+                    onChange={e => save(piece.id, { scheduledTime: e.target.value || null })}
+                  >
+                    <option value="">بدون وقت</option>
+                    {piece.scheduledTime && !TIME_SLOTS.includes(piece.scheduledTime) && <option value={piece.scheduledTime}>{timeLabel(piece.scheduledTime)}</option>}
+                    {TIME_SLOTS.map(slot => <option key={slot} value={slot}>{timeLabel(slot)}</option>)}
+                  </select>}
+                </td>
                 {index === 0 && <td className="cal-day" rowSpan={rows.length} data-label="اليوم">{WEEK[weekIndex(date)]}</td>}
 
                 {!piece ? <>
@@ -125,7 +148,7 @@ export function Calendar() {
                   </td>
                   <td data-label="بريف المصمم" className="cal-muted">—</td>
                   <td data-label="الحالة" className="cal-muted">—</td>
-                  <td data-label="انشر"><button className="cal-publish" disabled title="هيتفتح لما النشر على المنصات يشتغل"><Send size={12} /> انشر</button></td>
+                  <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
                 </> : <>
                   <td data-label="المنصات">
                     <details className="cal-platforms">
@@ -162,15 +185,28 @@ export function Calendar() {
                       disabled={!canEdit}
                       onBlur={e => { const value = e.target.value.trim(); if (value !== (piece.title || piece.body.slice(0, 90))) save(piece.id, { title: value }) }}
                     />
-                    <details className="cal-library">
-                      <summary className="cal-lib-btn"><Library size={12} /> من المكتبة</summary>
-                      <div className="cal-lib-menu">
-                        {store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) })}>
-                          <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                          <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
-                        </button>)}
-                      </div>
-                    </details>
+                    <div className="cal-lib-row">
+                      <details className="cal-library">
+                        <summary className="cal-lib-btn"><Library size={12} /> من المكتبة</summary>
+                        <div className="cal-lib-menu">
+                          {store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) })}>
+                            <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                            <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                          </button>)}
+                        </div>
+                      </details>
+                      <details className="cal-library">
+                        <summary className="cal-lib-btn"><Plus size={12} /> منشور آخر في نفس اليوم</summary>
+                        <div className="cal-lib-menu">
+                          {store.pieces.filter(candidate => candidate.scheduledAt !== key).length === 0
+                            ? <p className="muted-note">لا توجد قطع أخرى في المكتبة.</p>
+                            : store.pieces.filter(candidate => candidate.scheduledAt !== key).map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { store.schedulePiece(candidate.id, key); flash() }}>
+                              <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                              <span className="cal-lib-when">{candidate.scheduledAt ? `مجدول ${arabicDigits(Number(candidate.scheduledAt.slice(8, 10)))} ${MONTHS[Number(candidate.scheduledAt.slice(5, 7)) - 1]}` : statusLabel[candidate.status]}</span>
+                            </button>)}
+                        </div>
+                      </details>
+                    </div>
                   </td>
                   <td data-label="بريف المصمم">
                     <textarea
@@ -192,7 +228,7 @@ export function Calendar() {
                     </select>
                     <button className="text-button cal-open" onClick={() => navigate(`/content-studio/${piece.id}`)}>افتح</button>
                   </td>
-                  <td data-label="انشر"><button className="cal-publish" disabled title="هيتفتح لما النشر على المنصات يشتغل"><Send size={12} /> انشر</button></td>
+                  <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
                 </>}
               </tr>)
             })}
