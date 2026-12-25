@@ -33,6 +33,8 @@ export function WritingProfiles() {
   const [sample, setSample] = useState(defaultSample)
   const [creating, setCreating] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  // نمط جديد لسه ما اتحفظش: الاختيار في القايمة مايمسحوش.
+  const [draftIsNew, setDraftIsNew] = useState(false)
 
   const selected = store.profiles.find(p => p.id === selectedId) ?? store.profiles[0]
   // A pattern that is not saved yet has no name to show: the name is what the
@@ -41,10 +43,12 @@ export function WritingProfiles() {
 
   useEffect(() => {
     setReapproved(false)
+    // نمط جديد مش محفوظ: مايتستبدلش بنمط قديم لمجرد إن المستخدم داس «نمط جديد».
+    if (draftIsNew) return
     setDraft(selected
       ? { ...speechOf(selected), examples: selected.examples.map(e => ({ ...e })), rules: selected.rules.map(r => ({ ...r })), banned: [...selected.banned] }
       : blankPattern())
-  }, [selectedId, store.profiles.length])
+  }, [selectedId, store.profiles.length, draftIsNew])
 
   // لغات العلامة من البروفايل: الأنماط بتختار منها بس.
   const brandLanguages = store.profile.languages ?? []
@@ -75,7 +79,7 @@ export function WritingProfiles() {
     actions={<>
       <Badge tone="info">{arabicDigits(store.profiles.filter(p => p.status === 'approved').length)} أنماط معتمدة</Badge>
       <Link className="button button-outline" to="/markets">الأسواق واللهجات <ArrowDownLeft size={16} /></Link>
-      <button className="button button-primary" onClick={() => { setSelectedId(''); setDraft(blankPattern()) }}><Plus size={16} /> نمط جديد</button>
+      <button className="button button-primary" onClick={() => { setSelectedId(''); setDraft(blankPattern()); setDraftIsNew(true) }}><Plus size={16} /> نمط جديد</button>
     </>}
   />
 
@@ -89,6 +93,7 @@ export function WritingProfiles() {
         const next = store.profiles.find(p => p.id !== deleteId)
         setSelectedId(next?.id ?? '')
         setDraft(next ? speechOf(next) : blankPattern())
+        setDraftIsNew(false)
       }}>تأكيد الحذف</button>
     </>}>
       <p>هيتحذف النمط «{profileTitle(target)}» نهائيًا، ومش هيظهر تاني في توليد المحتوى. المحتوى اللي اتكتب بيه قبل كده بيفضل زي ما هو.</p>
@@ -145,7 +150,7 @@ export function WritingProfiles() {
             ? 'مفيش نمط بالاسم ده. جرّب كلمة تانية.'
             : <>
                 <span>مفيش أنماط لسه. النمط بيتعمل من اختياراتك: اللغة واللهجة.</span>
-                <button className="button button-primary button-small" onClick={() => setDraft(blankPattern())}><Plus size={14} /> أنشئ نمطًا جديدًا</button>
+                <button className="button button-primary button-small" onClick={() => { setDraft(blankPattern()); setDraftIsNew(true) }}><Plus size={14} /> أنشئ نمطًا جديدًا</button>
               </>}
         </div>}
       </aside>
@@ -169,6 +174,7 @@ export function WritingProfiles() {
               const next = { ...draft, name: profileTitle(draft), status: wasApproved ? ('review' as const) : draft.status }
               store.saveProfile(next)
               setDraft(next)
+              setDraftIsNew(false)
               setReapproved(wasApproved)
             }}>حفظ النمط</button>
             <button className="button button-primary" disabled={draft.status === 'approved' || unsaved(draft.id)} onClick={() => { store.saveProfile(draft); store.approveProfile(draft.id); setReapproved(false) }}><Check size={15} /> اعتماد</button>

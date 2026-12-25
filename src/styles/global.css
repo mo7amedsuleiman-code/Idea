@@ -429,3 +429,4 @@ a.task-row:hover{background:var(--surface-2)}
 @media(max-width:800px){
   .cal-lib-menu{position:static;box-shadow:none;border:0;padding:4px 0;min-width:0;max-height:none}
 }
+

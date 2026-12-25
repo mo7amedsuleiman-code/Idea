@@ -404,7 +404,7 @@ export function Studio() {
               ? <small className="field-note">{profilePicked
                   ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع للموروث من الهوية</button></>
                   : 'موروث من نسخة الهوية الحالية — غيّره من القائمة وقت ما تحتاج.'}</small>
-              : <small className="field-note">لا يوجد نمط كتابة معتمد بعد. <Link className="link-button" to="/writing-profiles">أنشئ نمطًا أو اعتمد واحدًا</Link> ليأخذه التوليد من هوية علامتك.</small>}
+              : <small className="field-note">دي كل أنماط العلامة. <Link className="link-button" to="/writing-profiles">أنشئ نمطًا أو اعتمد واحدًا</Link> لو محتاج.</small>}
           </label>
           <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
             <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
