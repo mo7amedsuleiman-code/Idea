@@ -677,6 +677,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     })
     // المحرك فشل أو حصته خلصت: النص اللي جه من قواعد التطبيق بيتسجّل مسودة،
     // والحالة بتوصل للشاشة معاه عشان تقول إنه مش من المحرك وتقترح إعادة توليد.
+    if (result.blocked === 'dialect') {
+      return { piece: null, warnings: result.warnings }
+    }
     if (!result.body.trim()) {
       return { piece: null, warnings: ['ملف العلامة لا يحتوي ما يكفي لتوليد نص. أضف التموضع أو الوعد أو الوصف أولًا.', ...result.warnings], quota: result.quota, failure: result.failure }
     }

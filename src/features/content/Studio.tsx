@@ -7,7 +7,7 @@ import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
 import { resolveGoalFramework } from './frameworks'
 import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, NOTES_MAX_CHARS, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
-import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle } from '../../data/brand'
+import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle, speechOf } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
@@ -266,6 +266,13 @@ export function Studio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.marketId])
 
+  // مفيش لهجة مختارة = مفيش توليد. المحرك ما بيكتبش سعودي بالنيابة عن حد.
+  const selectedProfile = store.profiles.find(p => p.id === form.profileId) ?? null
+  const spokenSelected = selectedProfile ? speechOf(selectedProfile) : null
+  const needsDialect = !!spokenSelected && spokenSelected.language === 'ar'
+    && !['sa', 'eg', 'ae', 'jo'].includes(spokenSelected.dialect)
+    && !(spokenSelected.dialect === 'other' && (spokenSelected.dialectOther ?? '').trim())
+
   const gaps = gapsNow()
   const gapLabels = REQUIRED_FIELDS.filter(field => gaps.includes(field.key)).map(field => field.label)
   const fieldClass = (key: string, extra = '') =>
@@ -273,6 +280,10 @@ export function Studio() {
 
   const generate = async () => {
     if (inFlight.current) return
+    if (needsDialect) {
+      setError('اختار لهجة الكتابة الأول من «أنماط الكتابة» — من غير لهجة مفيش توليد.')
+      return
+    }
     if (gaps.length) {
       setMissing(gaps)
       setError(!store.profiles.length && gaps.includes('profile')
@@ -448,10 +459,13 @@ export function Studio() {
         </p>
         <div className="form-actions">
           <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
-          <button className="button button-primary" disabled={busy} onClick={generate}>
+          <button className="button button-primary" disabled={busy || needsDialect} onClick={generate} title={needsDialect ? 'اختار لهجة الكتابة الأول' : undefined}>
             <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
           </button>
         </div>
+        {needsDialect && <div className="inline-warn" role="alert">
+          اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — المحرك مش بيكتب بلهجة سوق تانية بالنيابة عنك، ومفيش توليد قبل ما تختار.
+        </div>}
         {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
         {error && <div className="inline-warn">{error}</div>}
         {!piece && warnings.length > 0 && <ul className="warn-list">

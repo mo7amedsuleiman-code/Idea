@@ -49,6 +49,8 @@ export interface Journey {
   /** The engine failed: the text comes from the app's own rules, and the screen
    *  shows the engine's own words beside it. */
   failure?: string
+  /** Generation stopped before the model: the brand has no dialect chosen. */
+  blocked?: 'dialect'
   engineNote: string
   shelves: ShelfResult[]
   warnings: string[]
@@ -390,9 +392,17 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   const requestLanguage: 'ar' | 'en' = spoken.language === 'en' ? 'en' : 'ar'
   const enDialect = ['us', 'uk', 'ca'].includes(spoken.dialect) ? spoken.dialect : 'us'
   const otherDialect = requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() : ''
-  const requestDialect = requestLanguage === 'en'
-    ? enDialect
-    : (otherDialect ? '' : (profileDialect(profile) ?? marketDialectCode(market)))
+  // لهجة المحرك المختارة. لو مفيش، مفيش توليد: المحرك ما بيكتبش سعودي بالنيابة
+  // عن حد، والشاشة بتطلب اللهجة قبل أي نداء.
+  const chosenDialect = profileDialect(profile)
+  if (requestLanguage === 'ar' && !chosenDialect && !otherDialect) {
+    return {
+      title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+      shelves: [], notes: [], warnings: ['اختار لهجة الكتابة الأول: من غير لهجة مختارة مفيش نص — المحرك مش بيكتب بلهجة سوق تانية بالنيابة عنك.'],
+      trace: [], score: 0, ms: Date.now() - started, requestText, blocked: 'dialect',
+    }
+  }
+  const requestDialect = requestLanguage === 'en' ? enDialect : (otherDialect ? '' : (chosenDialect ?? ''))
 
   if (supports) {
     // نفس المادة اللي في requestText، بس مقسومة طبقات: الوركر بياخد منها
@@ -425,7 +435,11 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // لهجة النمط هي اللي بتحكم لما تكون من لهجات المحرك الأربعة؛ غير كده
       // لهجة السوق. كده اختيار اليوزر في نمط الكتابة بيوصل للمحرك فعلًا.
       dialect: requestDialect,
-      domain: 'media',
+      // سوق المعجم اللي المصطلحات جاية منه، عشان الوركر يعرف يوفّق بينه وبين
+      // اللهجة المختارة بدل ما يخلط سطرين من سوقين في برومبت واحد.
+      market: { id: market.id, name: market.name, dialect: marketDialectCode(market) },
+      // قطاع العلامة الحقيقي، مش 'media' ثابتة.
+      domain: (input.sector || '').trim(),
       tenant: tenantLine(input),
       entries,
       limit: 24,
