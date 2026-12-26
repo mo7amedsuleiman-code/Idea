@@ -183,6 +183,27 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
   --success:#12855F;--warning:#B26A00;
 }
 .pub-home{background:#fff}
+
+/* ---------------------------------------------------------------------------
+   رؤيتنا وفريق العمل: نفس باليت اللاندنج بالظبط (أبيض، أزرق، لمسة برتقالي)،
+   ونفس الهيدر ومقياس الخط والمسافات. متعرّفة على .pub-inner بس، فصفحات
+   الدخول والمستندات لسه على باليتهم القديمة.
+   --------------------------------------------------------------------------- */
+.pub-inner{
+  --primary:#2C46E0;--primary-hover:#2036C4;--primary-on-dark:#9BABFF;
+  --orange:#F59E0B;--orange-soft:#FFF3DF;
+  --bg:#fff;--surface:#fff;--surface-2:#F6F7F9;--surface-3:#EDEFF4;
+  --border:#E6E9F0;
+  --text:#0E1526;--muted:#5B6478;--subtle:#8A93A6;
+  --accent-tint:#EDF0FE;--success-tint:#E8F6EE;--warning-tint:#FFF3E3;
+  --navy:#0B1120;--navy-2:#141B2D;
+  --success:#12855F;--warning:#B26A00;
+}
+.pub-inner{background:#fff}
+.pub-inner .pub-brand-slot{color:var(--orange)}
+.pub-inner .pub-brand-copy strong{color:var(--text)}
+.pub-inner .pub-btn-primary{box-shadow:0 2px 6px rgba(44,70,224,.22)}
+.pub-inner .pub-nav{background:#fff;border-bottom:1px solid var(--border)}
 .pub-home .pub-brand-slot,.pub-home .pub-hero-lockup{color:var(--orange)}
 .pub-home .pub-brand-copy strong{color:var(--text)}
 .pub-home .pub-btn-primary{box-shadow:0 2px 6px rgba(44,70,224,.22)}
@@ -198,7 +219,10 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
    وسكرينات المنتج شمال في كومة مايلة بلافتات. على الموبايل عمود واحد. */
 .pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"tag tag" "copy shots";column-gap:52px;row-gap:20px;align-items:start;text-align:right}
 .pub-home .pub-home-tag{grid-area:tag;justify-self:start;margin:0}
-.pub-hero-copy{grid-area:copy;min-width:0}
+.pub-hero-copy{grid-area:copy;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%}
+/* العمودين يقفلوا على نفس الخط: الكلام فوق مع أعلى السكرينات، وسطر الثقة
+   على نفس خط آخر السكرينات، والفرق البسيط بيتوزّع بالتساوي بين الفقرات. */
+.pub-home .pub-home-hero{align-items:stretch}
 .pub-home .pub-home-head{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:0;max-width:560px;text-wrap:balance}
 .pub-head-line{display:block}
 .pub-head-line.is-blue{color:var(--primary)}
@@ -221,6 +245,7 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
   .pub-home .pub-home-head{margin:0 auto;max-width:640px}
   .pub-home .pub-home-def{margin:16px auto 0;max-width:560px;font-size:12.5px}
   .pub-home .pub-hero-actions{flex-direction:column;align-items:stretch;width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+  .pub-hero-copy{justify-content:flex-start;height:auto}
   .pub-hero-trust{margin-top:12px}
   .pub-shots{aspect-ratio:auto;display:grid;grid-template-columns:1fr;gap:20px;padding:0}
   .pub-shots .pub-shot,.pub-shots .pub-shot.is-main,.pub-shots .pub-shot.is-back-top,.pub-shots .pub-shot.is-back-bottom{position:relative;width:auto;transform:none;inset:auto}

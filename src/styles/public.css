@@ -79,14 +79,14 @@
 .pub-section-head{max-width:640px;margin-bottom:24px}
 .pub-section-head h2{font-size:22px;margin:0;font-weight:700;letter-spacing:-.4px}
 .pub-section-head p{font-size:12px;color:var(--muted);margin:9px 0 0;line-height:1.9}
-.pub-vision{max-width:660px;display:grid;gap:14px}
-.pub-vision p{margin:0;font-size:13.5px;line-height:2;color:var(--muted)}
-.pub-vision-list{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.pub-vision-list li{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
-.pub-vision-list b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--text)}
+.pub-vision{max-width:720px;margin-inline:auto;display:grid;gap:16px}
+.pub-vision p{margin:0;font-size:14.5px;line-height:2.05;color:var(--muted)}
+.pub-vision-list{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pub-vision-list li{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow-1)}
+.pub-vision-list b{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text)}
 .pub-vision-list b i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--accent-tint);color:var(--primary);font-size:9.5px;font-style:normal;font-weight:700}
-.pub-vision-list span{display:block;margin-top:7px;font-size:12.5px;line-height:1.9;color:var(--muted)}
-.pub-vision .pub-vision-close{margin-top:4px;padding-top:16px;border-top:1px solid var(--border);color:var(--text);font-size:14px;font-weight:700}
+.pub-vision-list span{display:block;margin-top:8px;font-size:12.5px;line-height:1.95;color:var(--muted)}
+.pub-vision .pub-vision-close{margin-top:6px;padding-top:18px;border-top:1px solid var(--border);color:var(--text);font-size:15px;font-weight:700;line-height:1.9}
 .pub-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .pub-step{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow-1)}
 .pub-step-icon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;margin-bottom:14px}
@@ -446,10 +446,10 @@ a.pub-price-cta{display:flex;align-items:center;justify-content:center;text-deco
 }
 
 /* ---------- inner pages (رؤيتنا / فريق العمل) ---------- */
-.pub-inner-main{flex:1;padding:52px 0 68px}
-.pub-inner-head{max-width:660px;margin:0 0 24px}
-.pub-inner-title{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;letter-spacing:-.5px;margin:14px 0 0}
-.pub-back{display:inline-flex;align-items:center;gap:8px;margin-top:34px;font-size:13px;font-weight:600;color:var(--primary)}
+.pub-inner-main{flex:1;padding:56px 0 76px}
+.pub-inner-head{max-width:720px;margin:0 auto 30px}
+.pub-inner-title{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:16px 0 0;text-wrap:balance}
+.pub-back{display:flex;max-width:720px;align-items:center;justify-content:flex-start;gap:8px;margin:40px auto 0;font-size:13px;font-weight:600;color:var(--primary)}
 .pub-back:hover{text-decoration:underline}
 
 /* ==========================================================================
