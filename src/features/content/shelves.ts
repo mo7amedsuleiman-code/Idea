@@ -184,7 +184,8 @@ const MODEL_MARKETS = ['sa', 'eg', 'ae', 'jo']
 export const modelSupportsMarket = (marketId: string) => MODEL_MARKETS.includes(marketId)
 
 // لهجات المحرك: الأربعة اللي ليهم بنك وتعليمات في الـworker.
-const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo']
+// لهجات المحرك + «عامة» (فصحى مبسّطة بلا مفردات لهجة). «عامة» اختيار حقيقي، مش غياب اختيار.
+const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo', 'general']
 export const profileDialect = (profile: WritingProfile): string | null =>
   profile.language === 'ar' && ENGINE_DIALECTS.includes(profile.dialect) ? profile.dialect : null
 
@@ -398,7 +399,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   if (requestLanguage === 'ar' && !chosenDialect && !otherDialect) {
     return {
       title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
-      shelves: [], notes: [], warnings: ['اختار لهجة الكتابة الأول: من غير لهجة مختارة مفيش نص — المحرك مش بيكتب بلهجة سوق تانية بالنيابة عنك.'],
+      shelves: [], notes: [], warnings: ['اختار لهجة الكتابة الأول — سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. المحرك مش بيكتب بلهجة سوق بالنيابة عنك.'],
       trace: [], score: 0, ms: Date.now() - started, requestText, blocked: 'dialect',
     }
   }

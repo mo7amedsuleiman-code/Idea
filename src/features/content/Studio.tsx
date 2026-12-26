@@ -270,7 +270,7 @@ export function Studio() {
   const selectedProfile = store.profiles.find(p => p.id === form.profileId) ?? null
   const spokenSelected = selectedProfile ? speechOf(selectedProfile) : null
   const needsDialect = !!spokenSelected && spokenSelected.language === 'ar'
-    && !['sa', 'eg', 'ae', 'jo'].includes(spokenSelected.dialect)
+    && !['sa', 'eg', 'ae', 'jo', 'general'].includes(spokenSelected.dialect)
     && !(spokenSelected.dialect === 'other' && (spokenSelected.dialectOther ?? '').trim())
 
   const gaps = gapsNow()
@@ -464,7 +464,7 @@ export function Studio() {
           </button>
         </div>
         {needsDialect && <div className="inline-warn" role="alert">
-          اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — المحرك مش بيكتب بلهجة سوق تانية بالنيابة عنك، ومفيش توليد قبل ما تختار.
+          اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. «الخليجية» مش لهجة واحدة، فاختار الدولة. ومفيش توليد قبل ما تختار.
         </div>}
         {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
         {error && <div className="inline-warn">{error}</div>}

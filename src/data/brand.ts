@@ -180,7 +180,11 @@ export const SPEECH_FORMALITY: { id: SpeechFormality; label: string }[] = [
 
 // Dialect labels the app stored before the speech band existed.
 export const LEGACY_DIALECTS: Record<string, string> = {
-  'المصرية': 'eg', 'الخليجية': 'sa', 'الشامية': 'jo', 'المغاربية': 'other', 'العربية الفصحى': 'sa',
+  // «الخليجية» مش لهجة واحدة (سعودي/إماراتي/كويتي)، فمش بتتحوّل لسعودي:
+  // بتفضل فاضية، والتطبيق يطلب من صاحب العلامة يختار.
+  'المصرية': 'eg', 'الخليجية': '', 'الشامية': 'jo', 'المغاربية': 'other',
+  // الفصحى مش لهجة: بتروح لمسار «عامة» اللي بيمنع مفردات اللهجات كلها.
+  'العربية الفصحى': 'general',
 }
 
 // A profile saved before the speech band existed has no language, formality,
