@@ -11,3 +11,7 @@ export const PRODUCT = {
 
 /** عنوان التاب: «اسم الصفحة · اسم المنتج»، أو العنوان الافتراضي لو مفيش اسم صفحة */
 export const productTitle = (page?: string) => (page ? `${page} · ${PRODUCT.name}` : PRODUCT.title)
+
+// شارة «نسخة تجريبية»: سطر واحد يطفيها من الشاشات كلها (المساحة وشاشات الحساب).
+// اللاندنج برّه القرار ده دلوقتي.
+export const PROTOTYPE_BADGE = true
