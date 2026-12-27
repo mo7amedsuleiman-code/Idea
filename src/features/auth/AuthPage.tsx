@@ -22,6 +22,10 @@ import '../../styles/public.css'
 type Mode = 'signup' | 'signin'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+// كوبي العمود الداكن: نفس الجملة على الديسكتوب (العمود الكامل) والموبايل (سطرين بس).
+const BRAND_HEAD = 'هوية علامتك ومحتواك، جاهزين وقت ما تكون'
+const BRAND_SUB = 'سجّل دخولك وكمّل شغلك من أي جهاز — كل تعديلاتك ومساحات عملك محفوظة ومتاحة في لحظتها'
+
 const MIN_PASSWORD = 8
 
 // Only a path on this site is a destination; anything else falls back to the
@@ -192,10 +196,13 @@ export function AuthPage() {
 
   return <div className="pub-page pub-auth">
     <div className="pub-form-side">
-      <Link className="pub-mobile-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
-        <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
-        <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
-      </Link>
+      <div className="pub-mobile-top">
+        <Link className="pub-mobile-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
+          <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
+          <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
+        </Link>
+        <p className="pub-mobile-head">{BRAND_HEAD}</p>
+      </div>
 
       <div className="pub-card">
         <Link className="pub-auth-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
@@ -219,11 +226,11 @@ export function AuthPage() {
               >تسجيل الدخول</button>
             </div>
 
-            <h1>{mode === 'signup' ? 'محتوى علامتك بلهجتها، لا بلهجةٍ أخرى' : 'هوية علامتك ومحتواك، جاهزين وقت ما تكون'}</h1>
+            <h1>{mode === 'signup' ? 'محتوى علامتك بلهجتها، لا بلهجةٍ أخرى' : 'ادخل إلى مساحة عملك'}</h1>
             <p className="pub-sub">
               {mode === 'signup'
                 ? 'هوية علامتك مرة واحدة، وكل نص بعدها بضغطة واحدة: من Brief إلى Caption.'
-                : 'سجّل دخولك وكمّل شغلك من أي جهاز — كل تعديلاتك ومساحات عملك محفوظة ومتاحة في لحظتها.'}
+                : 'بالبريد الإلكتروني وكلمة المرور اللذين أنشأت بهما الحساب.'}
             </p>
 
             {resetDone && <p className="pub-field-hint" role="status">تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</p>}
@@ -367,8 +374,8 @@ export function AuthPage() {
       </Link>
 
       <div className="pub-aside-main">
-        <h2>علامتك في مساحة واحدة،<br />تُفتح من أي جهاز</h2>
-        <p>الحساب يربط مساحة العمل بك، فلا تبدأ من جديد كل مرة تفتح فيها المنصة من متصفح آخر.</p>
+        <h2>{BRAND_HEAD}</h2>
+        <p>{BRAND_SUB}</p>
         <ul className="pub-points">
           <li><i><Check size={12} strokeWidth={3} /></i> اسم مساحة العمل وعلامتك محفوظة باسم حسابك</li>
           <li><i><Check size={12} strokeWidth={3} /></i> أكواد استرجاع بدل بريد التأكيد</li>
