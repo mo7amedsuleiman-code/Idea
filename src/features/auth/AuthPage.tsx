@@ -226,7 +226,7 @@ export function AuthPage() {
               >تسجيل الدخول</button>
             </div>
 
-            <h1>{mode === 'signup' ? 'محتوى علامتك بلهجتها، لا بلهجةٍ أخرى' : 'ادخل إلى مساحة عملك'}</h1>
+            <h1>ادخل إلى مساحة عملك</h1>
             <p className="pub-sub">
               {mode === 'signup'
                 ? 'هوية علامتك مرة واحدة، وكل نص بعدها بضغطة واحدة: من Brief إلى Caption.'
