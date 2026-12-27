@@ -22,6 +22,7 @@ import {
   type DnaVersion,
   type ExtractedField,
   type Market,
+  normaliseProfile,
   type WritingProfile,
 } from '../../data/brand'
 import type { ContentPiece } from '../../data/content'
@@ -177,7 +178,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     audit: byId(seedAudit, data.audit),
     // الأنماط مش زي بيانات العرض: لو المستخدم حذف نمط، مينفعش يرجع لوحده عند
     // إعادة التحميل. المخزَّن هو الحقيقة، حتى لو فاضي.
-    profiles: Array.isArray(data.profiles) ? (data.profiles as WritingProfile[]) : seedProfiles,
+    profiles: (Array.isArray(data.profiles) ? (data.profiles as WritingProfile[]) : seedProfiles).map(normaliseProfile),
     markets: byId(seedMarkets, data.markets),
     questions: byId(seedQuestions, data.questions),
     docs: byId(seedDocs, data.docs),

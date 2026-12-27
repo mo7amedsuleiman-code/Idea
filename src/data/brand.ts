@@ -190,19 +190,69 @@ export const LEGACY_DIALECTS: Record<string, string> = {
 // A profile saved before the speech band existed has no language, formality,
 // tone or segment, and its dialect is a label rather than an id. It is filled in
 // here so the screens and the request line read one shape.
+// اسم اللهجة زي ما اتخزن في أي وقت: كود من أي لائحة، أو لابل عربي («مصري»،
+// «المصرية»)، أو الاسم القديم اللي في LEGACY_DIALECTS. الشكل بيتوحّد الأول
+// (تشكيل، «ال» التعريف، ة/ه، ى/ي) وبعدين بيتقابل مع الجدول.
+const foldDialect = (text: string): string =>
+  String(text ?? '')
+    .trim()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/^ال/, '')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+
+// كل الأشكال اللي ليها نفس المعنى. اللي مش هنا بيرجع '' — يعني «لهجة مش
+// معروفة»، والتطبيق بيسأل بدل ما يخمّن سوق.
+const DIALECT_ALIASES: Record<string, string> = {
+  ...LEGACY_DIALECTS,
+  'مصري': 'eg', 'مصر': 'eg',
+  'سعودي': 'sa', 'السعودية': 'sa',
+  'إماراتي': 'ae', 'اماراتي': 'ae', 'الإمارات': 'ae',
+  'أردني': 'jo', 'اردني': 'jo', 'الأردن': 'jo',
+  'عامة': 'general', 'فصحى': 'general', 'الفصحى': 'general',
+  'خليجية': '', 'خليجي': '',
+  'شامية': 'jo', 'شامي': 'jo',
+  'مغاربية': 'other', 'مغاربي': 'other',
+}
+
+const DIALECT_LOOKUP: Record<string, string> = (() => {
+  const table: Record<string, string> = {}
+  for (const list of Object.values(PROFILE_DIALECTS)) {
+    for (const item of list) {
+      table[foldDialect(item.id)] = item.id
+      table[foldDialect(item.label)] = item.id
+    }
+  }
+  for (const [name, code] of Object.entries(DIALECT_ALIASES)) table[foldDialect(name)] = code
+  return table
+})()
+
+/** كود اللهجة من أي شكل مخزّن (كود أو لابل)، أو '' لو مش معروفة. */
+export const dialectCodeOf = (raw: string | null | undefined): string =>
+  DIALECT_LOOKUP[foldDialect(String(raw ?? ''))] ?? ''
+
+// نمط محفوظ قبل اللوائح الجديدة: اللغة واللهجة كانوا لابلز. التحويل بيحصل عند
+// كل تحميل، فالأنماط القديمة بتفضل شغالة من غير ما حد يعيد إنشاءها. اللهجة اللي
+// مش معروفة بتفضل زي ما هي عشان الشاشة تعرضها وتطلب اختيار بدل ما تخمّن.
+export const normaliseProfile = (profile: WritingProfile): WritingProfile => {
+  const language: ProfileLanguage = profile.language === 'en' || profile.language === 'ar'
+    ? profile.language
+    : (PROFILE_LANGUAGES.find(l => foldDialect(l.label) === foldDialect(String(profile.language ?? '')))?.id ?? 'ar')
+  const code = dialectCodeOf(profile.dialect)
+  return { ...profile, language, dialect: code || String(profile.dialect ?? '') }
+}
+
 export const speechOf = (profile: WritingProfile): WritingProfile => {
-  const language: ProfileLanguage = profile.language === 'en' ? 'en' : 'ar'
-  const known = PROFILE_DIALECTS[language].some(d => d.id === profile.dialect)
+  const normal = normaliseProfile(profile)
   return {
-    ...profile,
-    language,
-    dialect: known ? profile.dialect : (LEGACY_DIALECTS[profile.dialect] ?? PROFILE_DIALECTS[language][0].id),
-    formality: profile.formality ?? 'medium',
-    enRegister: profile.enRegister ?? 'semiformal',
-    tone: profile.tone ?? '',
-    audienceId: profile.audienceId ?? '',
-    dialectOther: profile.dialectOther ?? '',
-    segment: profile.segment,
+    ...normal,
+    formality: normal.formality ?? 'medium',
+    enRegister: normal.enRegister ?? 'semiformal',
+    tone: normal.tone ?? '',
+    audienceId: normal.audienceId ?? '',
+    dialectOther: normal.dialectOther ?? '',
+    segment: normal.segment,
   }
 }
 
@@ -210,10 +260,12 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
 // person chose, in their own words. English keeps its Latin letters even when
 // the screen is Arabic.
 export const profileTitle = (profile: WritingProfile): string => {
-  const language = PROFILE_LANGUAGES.find(l => l.id === (profile.language ?? 'ar'))?.label ?? 'عربي'
-  const dialect = profile.dialect === 'other' && profile.dialectOther?.trim()
-    ? profile.dialectOther.trim()
-    : dialectName(profile.dialect)
+  const spoken = speechOf(profile)
+  const language = PROFILE_LANGUAGES.find(l => l.id === spoken.language)?.label ?? 'عربي'
+  const raw = String(profile.dialect ?? '').trim()
+  const dialect = spoken.dialect === 'other' && spoken.dialectOther?.trim()
+    ? spoken.dialectOther.trim()
+    : (dialectName(spoken.dialect) || raw || 'بدون لهجة')
   return `${language} / ${dialect}`
 }
 
@@ -242,9 +294,13 @@ export const marketOf = (market: Market): Market => {
   const language: ProfileLanguage = market.language === 'en' || market.language === 'ar'
     ? market.language
     : (LEGACY_LANGUAGES[market.language] ?? 'ar')
-  const known = PROFILE_DIALECTS[language].some(d => d.id === market.dialect)
-  const mapped = known ? market.dialect : LEGACY_DIALECTS[market.dialect]
-  const dialect = mapped && PROFILE_DIALECTS[language].some(d => d.id === mapped) ? mapped : PROFILE_DIALECTS[language][0].id
+  const code = dialectCodeOf(market.dialect)
+  const raw = String(market.dialect ?? '').trim()
+  // لهجة معروفة بتتحوّل لكودها. اللي مش معروفة بتفضل فاضية (والشاشة تطلب
+  // اختيار) بدل ما تقع على أول لائحة في صمت.
+  const dialect = code && PROFILE_DIALECTS[language].some(d => d.id === code)
+    ? code
+    : (raw ? '' : PROFILE_DIALECTS[language][0].id)
   return { ...market, language, dialect }
 }
 
@@ -622,7 +678,8 @@ export const seedGlossaries: Record<string, GlossaryTerm[]> = {
 // مساحة عمل قديمة مخزّنة «المصرية» أو «الفصحى» بتخرج من هنا بكود، مش باسم.
 const MARKET_IDS = ['sa', 'eg', 'ae', 'jo']
 export const marketDialectCode = (market: Market): string => {
-  if (PROFILE_DIALECTS.ar.some(d => d.id === market.dialect)) return market.dialect
+  const code = dialectCodeOf(market.dialect)
+  if (code) return code
   if (MARKET_IDS.includes(market.id)) return market.id
   return marketOf(market).dialect
 }

@@ -39,7 +39,7 @@ export function Studio() {
   const inheritedProfile = (() => {
     const approved = store.profiles
     const egypt = approved.find(p => p.id === EGYPT_PROFILE_ID)
-      ?? approved.find(p => p.dialect === 'eg' && (!p.marketId || p.marketId === 'all' || p.marketId === DEFAULT_MARKET_ID))
+      ?? approved.find(p => speechOf(p).dialect === 'eg' && (!p.marketId || p.marketId === 'all' || p.marketId === DEFAULT_MARKET_ID))
     if (egypt) return egypt
     return approved.find(p => p.marketId && p.marketId !== 'all' && store.markets.some(m => m.id === p.marketId)) ?? approved[0]
   })()
@@ -261,7 +261,7 @@ export function Studio() {
     if (profilePicked) return
     const market = store.markets.find(m => m.id === form.marketId)
     if (!market) return
-    const match = store.profiles.find(p => p.dialect === market.dialect)
+    const match = store.profiles.find(p => speechOf(p).dialect === marketDialectCode(market))
     if (match && match.id !== form.profileId) setForm(current => ({ ...current, profileId: match.id }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.marketId])
@@ -307,7 +307,10 @@ export function Studio() {
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
       setFailure(result.failure ?? null)
-      setWarnings(result.piece ? result.warnings : [])
+      // السبب بيتعرض حتى لو مفيش منشور: قبل كده التحذير كان بيتبلّع لما التوليد
+      // يقف قبل المحرك، فالزر كان بيبان ميت من غير كلمة. وحد الباقة ليه سطره
+      // عند الزر، فما بيتكررش تحت.
+      setWarnings(result.capped ? [] : (result.warnings ?? []))
       if (result.piece) {
         setActiveId(result.piece.id)
         navigate(`/content-studio/${result.piece.id}`, { replace: true })
@@ -329,7 +332,7 @@ export function Studio() {
       const result = await store.regeneratePiece(piece.id, frameworkId ?? null)
       setQuotaHour(result.quota ? quotaResetLabel() : null)
       setFailure(result.failure ?? null)
-      setWarnings(result.piece ? result.warnings : [])
+      setWarnings(result.warnings ?? [])
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -355,6 +358,11 @@ export function Studio() {
   const firstOpenKind = (EXECUTION_TYPES.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
   const execExhaustedNote = `خلص حد طلبات التنفيذ في باقتك (${store.plan.label}) هذا الشهر. بيتجدد مع الشهر الجديد، أو رقّي الباقة من «الاشتراك والاستهلاك».`
   const chosenLeft = store.executionLeft(execType)
+  // حد الباقة: السبب بيتقال عند الزر نفسه، مش جوه نتيجة مش موجودة.
+  const usage = store.usage
+  const capNote = usage.reached && usage.limit !== null
+    ? `وصلت حد باقة «${store.plan.label}»: ${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} منشور هذا الشهر، فالتوليد واقف لحد ما الباقة تتغير أو الشهر الجديد يبدأ.`
+    : ''
   // الحقول اللي بتتبعت أطول من سقفها: الشاشة بتقولها قبل الإرسال، بدل ما القص يحصل في السر.
   const trimmedFields = tooLongFields(store.fields)
 
@@ -418,11 +426,11 @@ export function Studio() {
               {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(marketDialectCode(m))}</option>)}
             </select>
           </label>
-          {chosenMarket && chosenProfile && chosenMarket.dialect !== chosenProfile.dialect && <div className="field full-field">
-            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(marketDialectCode(chosenMarket))}، والنمط المختار {profileTitle(chosenProfile)}. اختر نمطًا يطابق السوق، أو غيّر السوق.</p>
+          {chosenMarket && chosenProfile && marketDialectCode(chosenMarket) !== speechOf(chosenProfile).dialect && <div className="field full-field">
+            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(marketDialectCode(chosenMarket))}، والنمط المختار {profileTitle(chosenProfile)}. النص هيتكتب بلهجة النمط، ومصطلحات السوق هتتبعت كمرجع — لو مش ده المقصود، اختار نمطًا يطابق السوق أو غيّر السوق.</p>
             <div className="form-actions">
-              {store.profiles.filter(p => p.dialect === chosenMarket.dialect).length > 0
-                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => p.dialect === chosenMarket.dialect); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
+              {store.profiles.filter(p => speechOf(p).dialect === marketDialectCode(chosenMarket)).length > 0
+                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => speechOf(p).dialect === marketDialectCode(chosenMarket)); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
                 : <span className="muted-note">مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».</span>}
             </div>
           </div>}
@@ -463,6 +471,10 @@ export function Studio() {
             <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
           </button>
         </div>
+        {capNote && <div className="inline-warn cap-note" role="status">
+          <strong><Clock size={13} /> حد الباقة الشهرية:</strong>
+          <span>{capNote} <Link to="/billing">اطلب باقة أكبر من «الاشتراك والاستهلاك»</Link></span>
+        </div>}
         {needsDialect && <div className="inline-warn" role="alert">
           اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. «الخليجية» مش لهجة واحدة، فاختار الدولة. ومفيش توليد قبل ما تختار.
         </div>}

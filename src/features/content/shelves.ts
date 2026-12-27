@@ -186,8 +186,12 @@ export const modelSupportsMarket = (marketId: string) => MODEL_MARKETS.includes(
 // لهجات المحرك: الأربعة اللي ليهم بنك وتعليمات في الـworker.
 // لهجات المحرك + «عامة» (فصحى مبسّطة بلا مفردات لهجة). «عامة» اختيار حقيقي، مش غياب اختيار.
 const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo', 'general']
-export const profileDialect = (profile: WritingProfile): string | null =>
-  profile.language === 'ar' && ENGINE_DIALECTS.includes(profile.dialect) ? profile.dialect : null
+export const profileDialect = (profile: WritingProfile): string | null => {
+  // النمط المحفوظ قبل اللوائح بيشيل اللهجة باسمها («المصرية»)، والمقارنة لازم
+  // تكون بالكود: من غير كده كل نمط قديم كان بيتقفل كأنه بلا لهجة.
+  const spoken = speechOf(profile)
+  return spoken.language === 'ar' && ENGINE_DIALECTS.includes(spoken.dialect) ? spoken.dialect : null
+}
 
 export const registerFor = (marketId: string, workerType: ContentType['workerType']): 'green' | 'white' =>
   modelSupportsMarket(marketId) && (workerType === 'social' || workerType === 'ads' || workerType === 'support') ? 'green' : 'white'
@@ -395,6 +399,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   const otherDialect = requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() : ''
   // لهجة المحرك المختارة. لو مفيش، مفيش توليد: المحرك ما بيكتبش سعودي بالنيابة
   // عن حد، والشاشة بتطلب اللهجة قبل أي نداء.
+  // قطاع العلامة الحقيقي: الحقل اللي في الهوية هو المصدر، واللي جاي في الطلب
+  // بيكسب لو موجود. القيمة دي هي domain اللي بيتبعت للمحرك.
+  const sector = ((input.sector ?? '').trim() || value(input.fields, 'f-sector')).trim()
   const chosenDialect = profileDialect(profile)
   if (requestLanguage === 'ar' && !chosenDialect && !otherDialect) {
     return {
@@ -440,8 +447,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // اللهجة المختارة بدل ما يخلط سطرين من سوقين في برومبت واحد.
       market: { id: market.id, name: market.name, dialect: marketDialectCode(market) },
       // قطاع العلامة الحقيقي، مش 'media' ثابتة.
-      domain: (input.sector || '').trim(),
-      tenant: tenantLine(input),
+      domain: sector,
+      tenant: tenantLine({ ...input, sector }),
       entries,
       limit: 24,
       // اختيارات نمط الكتابة بتوصل باراميترات صريحة، مش سطور في وصف العلامة.

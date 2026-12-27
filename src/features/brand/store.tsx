@@ -47,6 +47,19 @@ type FieldValues = Record<string, string>
 const valuesOf = (fields: DnaField[]): FieldValues =>
   Object.fromEntries(fields.map(f => [f.id, f.value]))
 
+// «القطاع» حقل حقيقي في الهوية، مش سطر جوّه الوصف: هو اللي بيروح للمحرك domain
+// وبيفلتر معجم السوق. بيضاف مرة واحدة لأي مساحة فيها حقول، ومساحة فاضية تمامًا
+// بتفضل فاضية زي ما هي.
+const SECTOR_FIELD: DnaField = { id: 'f-sector', tab: 'identity', label: 'القطاع', value: '', status: 'draft' }
+const withSector = (fields: DnaField[]): DnaField[] => {
+  if (!fields.length || fields.some(field => field.id === 'f-sector')) return fields
+  // مكانه بعد الاسم: القطاع أول حاجة بتتعرف عن العلامة، ومكانه مش آخر الشاشة.
+  const after = fields.findIndex(field => field.id === 'f-name')
+  const next = [...fields]
+  next.splice(after < 0 ? fields.length : after + 1, 0, { ...SECTOR_FIELD })
+  return next
+}
+
 // اسم النسخة بالكلام بدل رقم: النسخة الأولى، الثانية… الترتيب من الأقدم.
 // النسخ المحفوظة قبل التغيير ده لسه شايلة أسماء V1.x، وبتتعرض بالاسم الجديد
 // من ترتيبها في القائمة (versionName تحت)، فمفيش V في أي شاشة.
@@ -153,10 +166,10 @@ interface BrandStore {
   versionNameByLabel: (label: string) => string
   notify: (message: string) => void
   saveNow: (label?: string) => void
-  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
+  createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   addManualPiece: (input: ManualPieceInput) => ContentPiece
   deletePiece: (id: string) => void
-  regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string }>
+  regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   requestExecution: (id: string, type: import('../../data/content').ExecutionType) => void
@@ -223,6 +236,12 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // is a WritingProfile, and this is the brand's own face.
   const [brandProfile, setBrandProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
   const [notice, setNotice] = useState('')
+
+  // الحقل بيتضاف بعد أول تحميل، ولو اتحذف بيرجع: الهوية من غيره ناقصة.
+  useEffect(() => {
+    setFields(current => withSector(current))
+    setBaseline(current => ('f-sector' in current ? current : { ...current, 'f-sector': '' }))
+  }, [fields.length])
 
   const notify = (message: string) => {
     setNotice(message)
@@ -659,7 +678,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
-      sector: brand.sector,
+      sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
@@ -773,15 +792,16 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     if (usage.reached) {
       return {
         piece: null,
-        warnings: [`وصلت إلى حد ${plan.label}: ${usage.used} من ${usage.limit} منشور هذا الشهر. غيّر الباقة من صفحة الاشتراك أو انتظر الشهر القادم.`],
+        capped: true,
+        warnings: [`وصلت إلى حد ${plan.label}: ${arabicDigits(usage.used ?? 0)} من ${arabicDigits(usage.limit ?? 0)} منشور هذا الشهر. غيّر الباقة من صفحة الاشتراك أو انتظر الشهر القادم.`],
       }
     }
     const built = await build(input)
-    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
+    if (!built.piece) return { piece: null, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => [piece, ...current])
     notify(`أُنشئت مسودة «${piece.title}». راجع النص قبل اعتماده.`)
-    return { piece, warnings: built.warnings, quota: built.quota, failure: built.failure }
+    return { piece, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
   // محتوى قديم أو اتعمل بره المنصة: بيتسجّل قطعة عادية في المكتبة، ومكتوب
@@ -841,7 +861,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const regeneratePiece = async (id: string, frameworkId?: string | null) => {
     const existing = pieces.find(p => p.id === id)
-    if (!existing) return { piece: null, warnings: ['المنشور غير موجود.'] }
+    if (!existing) return { piece: null, capped: false, warnings: ['المنشور غير موجود.'] }
     const built = await build({
       typeId: existing.typeId,
       objectiveId: existing.objectiveId,
@@ -853,10 +873,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       notes: existing.notes ?? '',
       frameworkId: frameworkId ?? null,
     }, existing)
-    if (!built.piece) return { piece: null, warnings: built.warnings, quota: built.quota, failure: built.failure }
+    if (!built.piece) return { piece: null, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => current.map(p => (p.id === id ? piece : p)))
-    return { piece, warnings: built.warnings, quota: built.quota, failure: built.failure }
+    return { piece, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
   const updatePiece = (id: string, patch: { title?: string; body?: string; cta?: string }) => {
