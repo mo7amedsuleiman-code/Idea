@@ -226,12 +226,7 @@ export function AuthPage() {
               >تسجيل الدخول</button>
             </div>
 
-            <h1>ادخل إلى مساحة عملك</h1>
-            <p className="pub-sub">
-              {mode === 'signup'
-                ? 'هوية علامتك مرة واحدة، وكل نص بعدها بضغطة واحدة: من Brief إلى Caption.'
-                : 'بالبريد الإلكتروني وكلمة المرور اللذين أنشأت بهما الحساب.'}
-            </p>
+            <h1 className="pub-auth-head">{resetOpen ? 'استرجاع كلمة المرور' : mode === 'signup' ? 'إنشاء حساب' : 'تسجيل الدخول'}</h1>
 
             {resetDone && <p className="pub-field-hint" role="status">تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</p>}
 
@@ -286,7 +281,6 @@ export function AuthPage() {
                     onClick={() => setShowPassword(v => !v)}
                   >{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                 </span>
-                {mode === 'signup' && <span className="pub-field-hint">{MIN_PASSWORD} حروف على الأقل، وتُشفّر في متصفحك قبل الإرسال.</span>}
                 {mode === 'signin' && <button type="button" className="pub-link-button" onClick={() => { setResetOpen(true); setError(null); setField(null) }}>نسيت كلمة المرور؟</button>}
               </div>
 
@@ -301,7 +295,7 @@ export function AuthPage() {
                   value={invite}
                   onChange={e => setInvite(e.target.value)}
                 />
-                <span className="pub-field-hint">التسجيل بالدعوة حاليًا. الكود يصل من إدارة المنصة.</span>
+                <span className="pub-field-hint">الكود يصل من إدارة المنصة.</span>
               </div>}
 
               {mode === 'signup' && <div className={field === 'workspace' ? 'pub-field is-error' : 'pub-field'}>
@@ -313,7 +307,6 @@ export function AuthPage() {
                   value={workspaceName}
                   onChange={e => setWorkspaceName(e.target.value)}
                 />
-                <span className="pub-field-hint">يظهر في أعلى مساحة العمل، ويمكن تغييره بعدين.</span>
               </div>}
 
               {mode === 'signup' && <div className={field === 'phone' ? 'pub-field is-error' : 'pub-field'}>
@@ -327,7 +320,6 @@ export function AuthPage() {
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
                 />
-                <span className="pub-field-hint">بكود الدولة. رقم التواصل الرسمي — بنبعت عليه أمور الحساب والاشتراك على واتساب.</span>
               </div>}
 
               {mode === 'signup' && (planNote || chosenPlan) && <p className="pub-plan-note" role="status">
@@ -355,14 +347,6 @@ export function AuthPage() {
                 : <>ليس لديك حساب؟ <button type="button" onClick={() => switchMode('signup')}>أنشئ حسابًا</button></>}
             </p>
 
-            <div className="pub-next">
-              <span className="pub-next-title">ما يفعله الحساب</span>
-              <ol>
-                <li><b>١</b> مساحة عمل باسم علامتك، تعود إليها من أي جهاز.</li>
-                <li><b>٢</b> عشر أكواد استرجاع بدل بريد التأكيد.</li>
-                <li><b>٣</b> النسخة المحلية تبقى تعمل إن انقطع الاتصال.</li>
-              </ol>
-            </div>
           </>}
       </div>
     </div>
