@@ -1,7 +1,7 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -29,6 +29,8 @@ export function Studio() {
   const session = useSession()
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
+  // حذف المنشور من صفحته: خطوة تأكيد واحدة بتسمّي المنشور ونسخته.
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   // الافتراضي صريح مش ترتيب في مصفوفة: مصر هي السوق الافتراضي، والنمط المصري
   // المعتمد هو النمط الافتراضي. لو المساحة مفيهاش مصر (أو مفيهاش نمط مصري)
@@ -685,6 +687,9 @@ export function Studio() {
               {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
             </>}
             {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+            {/* الحذف متاح لكل منشور، مش للمضاف يدويًا بس: من غير كده مفيش طريقة
+                يخرج بيها منشور من المكتبة. */}
+            <button className="button button-outline" onClick={() => setDeleteOpen(true)}><Trash2 size={15} /> حذف المنشور</button>
           </div>
           {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
 
@@ -706,6 +711,20 @@ export function Studio() {
       </section>
     </div>
 
+    {piece && deleteOpen && <Modal
+      title="حذف منشور من المكتبة"
+      onClose={() => setDeleteOpen(false)}
+      footer={<>
+        <button className="button button-outline" onClick={() => setDeleteOpen(false)}>إلغاء</button>
+        <button className="button button-danger" onClick={() => {
+          store.deletePiece(piece.id)
+          setDeleteOpen(false)
+          navigate('/content-library')
+        }}>حذف نهائي</button>
+      </>}
+    >
+      <p>هيتحذف «{piece.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({piece.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
+    </Modal>}
     {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>

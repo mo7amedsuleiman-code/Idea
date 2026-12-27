@@ -1,5 +1,6 @@
 import { DismissableDetails } from '../calendar/menus'
 import { useState } from 'react'
+import { Modal } from '../brand/parts'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, FileText, PencilLine, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
@@ -26,13 +27,21 @@ export function Library() {
   const [note, setNote] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  // الحذف بيعدي على خطوة تأكيد واحدة بتسمّي المنشور ونسخته، من الصف ومن الكارت.
+  const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const visible = store.pieces
     .filter(p => filter === 'all' || p.status === filter)
     .filter(p => !query.trim() || p.title.includes(query) || p.body.includes(query) || p.typeLabel.includes(query))
 
   const selected = selectedId ? store.pieceById(selectedId) : undefined
+  const deleting = deleteId ? store.pieceById(deleteId) : undefined
+  // المنشور المحسوب على باقة الشهر: حذفه بيرجّع مكانه في العداد.
+  const inThisMonth = (iso: string) => {
+    const then = new Date(iso)
+    const now = new Date()
+    return then.getFullYear() === now.getFullYear() && then.getMonth() === now.getMonth()
+  }
   const counts = {
     all: store.pieces.length,
     idea: store.pieces.filter(p => p.status === 'idea').length,
@@ -84,13 +93,22 @@ export function Library() {
         </div>
         <div className="responsive-table">
           <table className="library-table">
-            <thead><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th></tr></thead>
+            <thead><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th><th>إجراءات</th></tr></thead>
             <tbody>
               {visible.map(p => <tr key={p.id} className={selectedId === p.id ? 'row-active' : ''} onClick={() => { setSelectedId(p.id); setNote('') }}>
                 <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong>{p.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}</div></td>
                 <td>{p.typeLabel}</td>
                 <td><Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge></td>
                 <td>{formatWhen(p.updatedAt)}</td>
+                <td className="row-actions">
+                  <button
+                    type="button"
+                    className="icon-button row-delete"
+                    aria-label={`حذف «${p.title || 'من غير عنوان'}»`}
+                    title="حذف"
+                    onClick={event => { event.stopPropagation(); setDeleteId(p.id) }}
+                  ><Trash2 size={15} /></button>
+                </td>
               </tr>)}
             </tbody>
           </table>
@@ -159,15 +177,10 @@ export function Library() {
             <Link className="button button-outline" to={`/content-studio/${selected.id}`}>فتح في الاستوديو</Link>
           </div>}
 
-          {selected.origin === 'manual' && <div className="piece-actions">
-            <button className="button button-outline" onClick={() => { setEditing(true); setConfirmDelete(false) }}><PencilLine size={15} /> تعديل</button>
-            {confirmDelete
-              ? <>
-                  <button className="button button-outline" onClick={() => { store.deletePiece(selected.id); setConfirmDelete(false); setSelectedId(null) }}>تأكيد الحذف</button>
-                  <button className="button button-outline" onClick={() => setConfirmDelete(false)}>إلغاء</button>
-                </>
-              : <button className="button button-outline" onClick={() => setConfirmDelete(true)}><Trash2 size={15} /> حذف</button>}
-          </div>}
+          <div className="piece-actions">
+            {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> تعديل</button>}
+            <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} /> حذف</button>
+          </div>
 
           <div className="piece-foot">
             <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
@@ -181,6 +194,22 @@ export function Library() {
         </>}
       </section>
     </div>}
+
+    {deleting && <Modal
+      title="حذف منشور من المكتبة"
+      onClose={() => setDeleteId(null)}
+      footer={<>
+        <button className="button button-outline" onClick={() => setDeleteId(null)}>إلغاء</button>
+        <button className="button button-danger" onClick={() => {
+          store.deletePiece(deleting.id)
+          if (selectedId === deleting.id) setSelectedId(null)
+          setDeleteId(null)
+        }}>حذف نهائي</button>
+      </>}
+    >
+      <p>هيتحذف «{deleting.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({deleting.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
+      {inThisMonth(deleting.createdAt) && <p>المنشور محسوب على باقة الشهر، فحذفه بيرجّع مكانه في العداد.</p>}
+    </Modal>}
   </div>
 }
 

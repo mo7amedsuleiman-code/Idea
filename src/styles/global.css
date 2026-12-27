@@ -77,6 +77,10 @@ a.task-row:hover{background:var(--surface-2)}
 .library-table td,.library-table th{white-space:normal}
 .library-table td:first-child{min-width:170px}
 .library-table td:last-child{white-space:nowrap}
+/* زر الحذف في صف المكتبة: أيقونة هادية، وبتوضّح نفسها عند الوقوف عليها */
+.library-table td.row-actions{width:46px;padding:8px 6px}
+.row-delete{width:30px;height:30px;color:var(--subtle);margin:0 auto}
+.row-delete:hover{background:var(--danger-tint);color:#b3261e}
 
 .field-note{display:block;font-size:9.5px;color:var(--muted);line-height:1.9;margin-top:7px}
 
