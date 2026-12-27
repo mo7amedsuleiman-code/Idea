@@ -244,10 +244,10 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 /* العمودين يقفلوا على نفس الخط: الكلام فوق مع أعلى السكرينات، وسطر الثقة
    على نفس خط آخر السكرينات، والفرق البسيط بيتوزّع بالتساوي بين الفقرات. */
 .pub-home .pub-home-hero{align-items:stretch}
-.pub-home .pub-home-head{font-size:clamp(26px,3.5vw,46px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:0;max-width:560px;text-wrap:balance}
+.pub-home .pub-home-head{font-size:clamp(26px,4.5vw,64px);line-height:1.28;font-weight:700;letter-spacing:-1.2px;margin:0;max-width:560px;text-wrap:balance}
 .pub-head-line{display:block}
 .pub-head-line.is-blue{color:var(--primary)}
-.pub-home .pub-home-def{font-size:14px;line-height:1.95;max-width:520px;margin:16px 0 0}
+.pub-home .pub-home-def{font-size:15px;line-height:1.95;max-width:520px;margin:16px 0 0}
 .pub-home .pub-hero-actions{margin-top:24px;justify-content:flex-start}
 .pub-hero-trust{margin:14px 0 0;font-size:11px;color:var(--subtle)}
 

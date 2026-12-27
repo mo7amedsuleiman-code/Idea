@@ -296,7 +296,7 @@
 .pub-home-tag{display:inline-flex;align-items:center;gap:6px;margin-top:22px;font-size:11px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px}
 .pub-home-tag i{width:5px;height:5px;border-radius:50%;background:var(--primary);display:block}
 .pub-home-line{font-size:clamp(26px,7.4vw,44px);line-height:1.4;font-weight:700;letter-spacing:-.8px;margin:22px 0 0;max-width:660px;width:100%}
-.pub-home-def{font-size:13px;line-height:1.95;color:var(--muted);margin:18px auto 0;max-width:560px;text-wrap:balance}
+.pub-home-def{font-size:15px;line-height:1.95;color:var(--muted);margin:18px auto 0;max-width:560px;text-wrap:balance}
 .pub-def-em{color:var(--primary)}
 .pub-home-hero .pub-hero-actions{justify-content:center;width:100%;max-width:380px}
 .pub-trust-strip{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-2)}
