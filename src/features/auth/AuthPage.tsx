@@ -243,7 +243,6 @@ export function AuthPage() {
               <div className={field === 'password' ? 'pub-field is-error' : 'pub-field'}>
                 <span className="pub-field-label">كلمة المرور الجديدة</span>
                 <input type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" aria-label="كلمة المرور الجديدة" value={password} onChange={e => setPassword(e.target.value)} />
-                <span className="pub-field-hint">{MIN_PASSWORD} حروف على الأقل، وتُشفّر في متصفحك قبل الإرسال.</span>
               </div>
               {error && <p className="pub-error" role="alert">{error.message}</p>}
               <button className="pub-submit" type="submit" disabled={busy}>{busy ? 'جارٍ التغيير…' : 'تغيير كلمة المرور'}</button>
