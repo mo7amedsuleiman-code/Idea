@@ -204,6 +204,27 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 .pub-inner .pub-brand-copy strong{color:var(--text)}
 .pub-inner .pub-btn-primary{box-shadow:0 2px 6px rgba(44,70,224,.22)}
 .pub-inner .pub-nav{background:#fff;border-bottom:1px solid var(--border)}
+
+/* ---------------------------------------------------------------------------
+   شاشات الحساب (تسجيل، دخول، أكواد الاسترجاع): نفس باليت الموقع ونفس مقياس
+   الخط وحدود الكروت. المحتوى والسلوك زي ما هما، ده ثيم بس.
+   --------------------------------------------------------------------------- */
+.pub-auth{
+  --primary:#2C46E0;--primary-hover:#2036C4;--primary-on-dark:#9BABFF;
+  --orange:#F59E0B;--orange-soft:#FFF3DF;
+  --bg:#fff;--surface:#fff;--surface-2:#F6F7F9;--surface-3:#EDEFF4;
+  --border:#E6E9F0;
+  --text:#0E1526;--muted:#5B6478;--subtle:#8A93A6;
+  --accent-tint:#EDF0FE;--danger-tint:#FDECEC;--warning-tint:#FFF3E3;--success-tint:#E8F6EE;
+  --navy:#0B1120;--navy-2:#141B2D;
+  --nav-text:#fff;--nav-muted:#9AA4B8;--nav-accent:#F59E0B;
+  --success:#12855F;--warning:#B26A00;--danger:#D14343;
+  --focus-ring:rgba(44,70,224,.14);
+  --shadow-1:0 1px 2px rgba(15,23,42,.05);
+  --shadow-2:0 12px 30px rgba(15,23,42,.12);
+}
+.pub-auth .pub-logo{color:var(--orange)}
+.pub-auth .pub-form-side{background:#fff}
 .pub-home .pub-brand-slot,.pub-home .pub-hero-lockup{color:var(--orange)}
 .pub-home .pub-brand-copy strong{color:var(--text)}
 .pub-home .pub-btn-primary{box-shadow:0 2px 6px rgba(44,70,224,.22)}
