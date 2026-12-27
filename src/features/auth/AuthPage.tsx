@@ -201,7 +201,6 @@ export function AuthPage() {
           <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
           <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
         </Link>
-        <p className="pub-mobile-head">{BRAND_HEAD}</p>
       </div>
 
       <div className="pub-card">
