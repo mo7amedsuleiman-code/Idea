@@ -712,10 +712,26 @@ export const relabelSeedNotes = (market: Market): Market => {
 
 // A market that was never seeded takes its seed the first time it is opened;
 // once it is marked, an emptied glossary stays empty, because that is a choice.
+// البذرة القديمة كانت بتزرع معجم قهوة تجريبي (قهوة/إبريق/باردة). المساحات اللي
+// اتعملت قبل ما البذرة دي تتشال لسه شايلة الصفوف في مستندها، وكانت بتتبعت
+// للمحرك كأنها مفردات العلامة المعتمدة — فالنص بيتطالب بكلمات محدش اختارها.
+// الصفوف دي بقايا عرض، فبتتشال عند التحميل. أي صف المستخدم كتبه بنفسه بيفضل.
+const PLANTED_DEMO_TERMS: { term: string; local: string }[] = [
+  { term: 'قهوة', local: 'بُن' },
+  { term: 'إبريق', local: 'كنكة' },
+  { term: 'باردة', local: 'ساقعة' },
+]
+const withoutPlantedTerms = (market: Market): Market => {
+  const glossary = market.glossary ?? []
+  const kept = glossary.filter(row => !PLANTED_DEMO_TERMS.some(demo =>
+    (row.term ?? '').trim() === demo.term && (row.local ?? '').trim() === demo.local))
+  return kept.length === glossary.length ? market : { ...market, glossary: kept }
+}
+
 export const withSeedGlossary = (list: Market[]): Market[] =>
-  list.map(market => relabelSeedNotes(market.glossarySeeded
+  list.map(market => withoutPlantedTerms(relabelSeedNotes(market.glossarySeeded
     ? market
-    : { ...market, glossary: market.glossary.length ? market.glossary : (seedGlossaries[market.id] ?? []), glossarySeeded: true }))
+    : { ...market, glossary: market.glossary.length ? market.glossary : (seedGlossaries[market.id] ?? []), glossarySeeded: true })))
 
 const marketExtras: Record<string, Pick<Market, 'phrases' | 'avoid'>> = {
   sa: { phrases: [], avoid: [] },
