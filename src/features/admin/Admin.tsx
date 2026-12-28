@@ -23,7 +23,8 @@ interface AdminAccount {
   workspaceId: string
   workspaceName: string
   plan: string | null
-  accountKind: string
+  /** null = العمود مش موجود على السيرفر، يعني مش عارفين — مش «self-serve». */
+  accountKind: string | null
   createdAt: string
   updatedAt: string
   userId: string | null
@@ -32,7 +33,15 @@ interface AdminAccount {
   phone: string | null
   disabled: boolean
   userCreatedAt: string | null
+  /** عدد القطع من مستند المساحة. null = لسه مفيش مستند. */
+  pieces?: number | null
+  versions?: number | null
+  savedAt?: string | null
+  savedBy?: string | null
+  members?: number | null
 }
+
+const UNKNOWN = 'غير معروف'
 
 
 interface AdminInvite {
@@ -90,7 +99,7 @@ interface AdminPlanRequest {
 }
 
 const identityStateLabel = (state: string) =>
-  ({ new: 'جديد', in_progress: 'بيتشتغل عليه', done: 'خلص' } as Record<string, string>)[state] || state
+  ({ new: 'جديد', in_progress: 'بيتشتغل عليه', done: 'خلص' } as Record<string, string>)[state] || UNKNOWN
 
 const planRequestStateLabel: Record<AdminPlanRequest['state'], string> = {
   new: 'جديد',
@@ -558,7 +567,7 @@ export function Admin() {
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
+              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>القطع</th><th>آخر حفظ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
             </thead>
             <tbody>
               {accounts.map(account => {
@@ -569,7 +578,7 @@ export function Admin() {
                   <td>
                     <div className="table-name">
                       <span className="table-file-icon"><Users size={16} /></span>
-                      <strong>{account.email || account.ownerName || '—'}</strong>
+                      <strong>{account.email || account.ownerName || UNKNOWN}</strong>
                       {managedAccount && <span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}
                       <PhoneActions phone={account.phone} onCopied={copyPhone} />
                       {copiedPhone && copiedPhone === account.phone && <small className="muted-note">اتنسخ</small>}
@@ -583,6 +592,8 @@ export function Admin() {
                       disabled={busy}
                       onChange={e => void changePlan(account, e.target.value)}
                     >
+                      {/* بلا باقة = حالة حقيقية، ما تتعرضش كأنها باقة البداية. */}
+                      {!account.plan && <option value="">بلا باقة مفعّلة</option>}
                       {!knownLabel && account.plan && <option value={account.plan}>{UNKNOWN_PLAN_LABEL}</option>}
                       <optgroup label="المنصة فقط">
                         {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -593,10 +604,24 @@ export function Admin() {
                     </select>
                   </td>
                   <td>
-                    <Badge tone={managedAccount ? 'success' : 'neutral'}>{managedAccount ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge>
+                    {account.accountKind == null
+                      ? <Badge tone="neutral">{UNKNOWN}</Badge>
+                      : <Badge tone={managedAccount ? 'success' : 'neutral'}>{managedAccount ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge>}
                   </td>
+                  {/* رقم من السيرفر = نعرضه. null = مفيش مستند. مش موجود خالص =
+                      الوركر مش بيقول، فبنقول إننا مش عارفين بدل ما نخترع صفر. */}
+                  <td>{typeof account.pieces === 'number'
+                    ? <span title={`${arabicDigits(account.versions ?? 0)} نسخة هوية`}>{arabicDigits(account.pieces)}</span>
+                    : account.pieces === null
+                      ? <span className="muted-note">لسه مفيش</span>
+                      : <span className="muted-note">{UNKNOWN}</span>}</td>
+                  <td>{account.savedAt
+                    ? formatWhen(account.savedAt)
+                    : account.savedAt === null
+                      ? <span className="muted-note">لسه ما اتحفظش</span>
+                      : <span className="muted-note">{UNKNOWN}</span>}</td>
                   <td><Badge tone={account.disabled ? 'warning' : 'success'}>{account.disabled ? 'متوقف' : 'نشط'}</Badge></td>
-                  <td>{account.createdAt ? formatWhen(account.createdAt) : '—'}</td>
+                  <td>{account.createdAt ? formatWhen(account.createdAt) : <span className="muted-note">{UNKNOWN}</span>}</td>
                   <td>
                     <button
                       className="button button-outline button-small"
@@ -721,7 +746,7 @@ export function Admin() {
                   <PhoneActions phone={request.phone} onCopied={copyPhone} />
                 </td>
                 <td>{request.planLabel || request.plan}</td>
-                <td><Badge tone={planRequestTone(request.state)}>{planRequestStateLabel[request.state] || request.state}</Badge></td>
+                <td><Badge tone={planRequestTone(request.state)}>{planRequestStateLabel[request.state] || UNKNOWN}</Badge></td>
                 <td>{request.createdAt ? formatWhen(request.createdAt) : '—'}</td>
                 <td>{request.updatedAt ? formatWhen(request.updatedAt) : '—'}</td>
                 <td className="plan-row-actions">
