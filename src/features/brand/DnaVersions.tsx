@@ -9,6 +9,9 @@ import { EmptyState, ErrorState, ForbiddenState, Modal, ScreenHead, Skeletons, T
 export function DnaVersions() {
   const store = useBrandData()
   const { state, retry } = useScreenState()
+  // العدد محسوب من القطع نفسها: كل قطعة بتشيل نسخة الهوية اللي اتكتبت عليها.
+  // الرقم المخزَّن في النسخة عمره ما كان بيتحدّث، فما بنعرضهوش.
+  const piecesOn = (versionId: string) => store.pieces.filter(piece => piece.dnaVersionId === versionId).length
   const [fromId, setFromId] = useState(store.versions[1]?.id ?? store.versions[0]?.id ?? '')
   const [toId, setToId] = useState(store.activeVersion?.id ?? '')
   const [reverting, setReverting] = useState<string | null>(null)
@@ -52,7 +55,7 @@ export function DnaVersions() {
             <p>{v.reason}</p>
             <div className="bi-version-meta">
               <span>اعتمدها {v.author}</span>
-              <span>· {arabicDigits(v.contentCount)} منشورات مبنية عليها</span>
+              <span>· {arabicDigits(piecesOn(v.id))} {piecesOn(v.id) === 1 ? 'منشور مبني عليها' : 'منشورات مبنية عليها'}</span>
               <span>· {arabicDigits(v.changes.length)} تعديل</span>
             </div>
             <div className="bi-version-actions">

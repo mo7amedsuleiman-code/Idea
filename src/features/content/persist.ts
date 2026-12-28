@@ -46,7 +46,7 @@ export const cacheKeyFor = (workspaceId?: string | null): string => {
   const id = workspaceId && String(workspaceId).trim() ? String(workspaceId).trim() : cacheOwner
   return id ? `${STORE_KEY}.${id}` : STORE_KEY
 }
-export const STORE_VERSION = 8
+export const STORE_VERSION = 9
 
 // A copy of whatever the browser held before it was moved into an account.
 // Written once, never read by the app, so a move can always be undone by hand.
@@ -57,6 +57,25 @@ export const IMPORT_BACKUP_KEY = 'siyaq.workspace.pre-account'
 // would inherit — and upload — the first account's work. Written whenever this
 // build syncs a workspace; read before any local copy is trusted.
 export const OWNER_KEY = 'siyaq.workspace.owner'
+
+// الباقة المفعّلة على الحساب، زي ما السيرفر قالها آخر مرة. الهيدر بره مزوّد
+// البيانات، فبيقراها من هنا بدل ما يعرض باقة المستند كأنها مفعّلة.
+export const ACTIVE_PLAN_KEY = 'siyaq.plan.active.v1'
+
+export function readActivePlan(): string | null | undefined {
+  try {
+    const raw = localStorage.getItem(ACTIVE_PLAN_KEY)
+    if (raw === null) return undefined
+    return raw.trim() ? raw.trim() : null
+  } catch { return undefined }
+}
+
+export function writeActivePlan(planId: string | null): void {
+  try {
+    if (planId) localStorage.setItem(ACTIVE_PLAN_KEY, planId)
+    else localStorage.setItem(ACTIVE_PLAN_KEY, '')
+  } catch { /* blocked */ }
+}
 
 export function readOwner(): string | null {
   try {
@@ -108,6 +127,20 @@ export interface StoredShape {
 // `phrases` and `avoid`. Anything the user edited is kept; only the new fields
 // are filled, from the seed where it has them.
 const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  // 8 -> 9: أسماء زرعها إصدار قديم في سجل الهوية والنشاط (اسم مالك تجريبي،
+  // مش اسم صاحب المساحة). الحركة نفسها كانت حركة صاحب المساحة — الاسم بس هو
+  // اللي كان مزروعًا — فالسجل بيسمّيه «أنت» بدل ما ينسب شغله لحد تاني.
+  8: (data) => {
+    const planted = ['سارة العتيبي', 'نورة القحطاني', 'أحمد فتحي']
+    const real = (name: unknown) => (typeof name === 'string' && planted.includes(name.trim()) ? 'أنت' : name)
+    const versions = Array.isArray(data.versions)
+      ? (data.versions as DnaVersion[]).map(version => ({ ...version, author: real(version.author) as string }))
+      : data.versions
+    const audit = Array.isArray(data.audit)
+      ? (data.audit as AuditEntry[]).map(entry => ({ ...entry, actor: real(entry.actor) as string }))
+      : data.audit
+    return { ...data, versions, audit }
+  },
   // 7 -> 8: the workspace remembers its own market. مساحة قديمة بتاخد السوق من
   // النمط اللي اتربط بسوق، وإلا من لهجة نمط من أنماطها؛ ولو مفيش، بتفضل فاضية
   // والاستوديو ياخد أول سوق زي ما كان.

@@ -38,7 +38,7 @@ import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type Conte
 import { examplesForRequest, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
-import { deriveMarketId, loadStore, saveStore, setCacheOwner, type StoredShape } from '../content/persist'
+import { deriveMarketId, loadStore, saveStore, setCacheOwner, writeActivePlan, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { ALL_PLANS, DEFAULT_PLAN_ID, executionLeft, planById, usageOf, type AppPlan, type ExecutionKind, type ExecutionLeft, type PlanUsage } from '../plan'
@@ -163,6 +163,9 @@ interface BrandStore {
   brandName: string
   /** The plan this workspace works under, from the pricing catalogue. */
   plan: AppPlan
+  /** هل في باقة مفعّلة على الحساب فعلًا (الأدمن فعّلها على السيرفر)؟ لو لأ،
+   *  الشاشات بتقول الحقيقة بدل ما تعرض باقة البداية كأنها باقته. */
+  planAssigned: boolean
   /** Whether this person works in marketing. Off by default, and the only
    *  thing that decides whether framework names reach the screen. */
   marketingExpert: boolean
@@ -326,6 +329,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [suggesting, setSuggesting] = useState(false)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
+  // الباقة المفعّلة بتيجي من السيرفر بس. اللي في المستند هو طلب، مش تفعيل.
+  const [planAssigned, setPlanAssigned] = useState(false)
+  // معرّف الباقة اللي السيرفر قالها، منفصل عن اللي في المستند: تحميل المستند
+  // بيكتب planId، وما ينفعش يمسح تفعيل الأدمن.
+  const [serverPlanId, setServerPlanId] = useState<string | null>(null)
   const [marketingExpert, setMarketingExpert] = useState<boolean>(persisted?.marketingExpert === true)
   // Named apart from the writing-profile locals below: `profile` inside build()
   // is a WritingProfile, and this is the brand's own face.
@@ -379,8 +387,13 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // الباقة اللي الأدمن فعّلها على السيرفر هي اللي بتشتغل في التطبيق: من غير كده
     // حساب «تنفيذ كامل» بيفضل شايف باقة المنصة القديمة.
     onPlan: (plan: string | null) => {
-      if (!plan || !ALL_PLANS.some(candidate => candidate.id === plan)) return
-      setPlanId(plan)
+      const known = !!plan && ALL_PLANS.some(candidate => candidate.id === plan)
+      // السيرفر قال «مفيش باقة»: دي حالة حقيقية، مش سبب نكمّل على الافتراضية.
+      setPlanAssigned(known)
+      setServerPlanId(known && plan ? plan : null)
+      // الهيدر بيقرا الباقة من هنا، عشان ما يعرضش باقة المستند كأنها مفعّلة.
+      writeActivePlan(known && plan ? plan : null)
+      window.dispatchEvent(new Event('siyaq:plan'))
     },
   })
   const syncRef = useRef(sync)
@@ -1118,8 +1131,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // التغيير بعد ما المستند يتكتب، عشان اللي بيقرا من التخزين يلاقي القيمة الجديدة.
   useEffect(() => { window.dispatchEvent(new Event('siyaq:plan')) }, [planId])
 
-  const plan = planById(planId)
-  const usage = usageOf(pieces, plan)
+  const plan = planById(planAssigned && serverPlanId ? serverPlanId : planId)
+  // الحد الأعلى رقم بيخص باقة مفعّلة. حساب من غير باقة مفعّلة مفيش عليه حد،
+  // فما ينفعش نطبّق عليه حد باقة البداية كأنه باقته.
+  const usage = usageOf(pieces, planAssigned ? plan : { ...plan, limit: null })
 
   // The logo and the links are workspace state like anything else: they save
   // with the document and sync to the server. The header lives outside this
@@ -1520,7 +1535,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const value: BrandStore = {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
-    plan, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
+    plan, planAssigned, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
     marketingExpert, setMarketingExpert,
     profile: brandProfile, workspaceMarketId, setWorkspaceMarket, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,

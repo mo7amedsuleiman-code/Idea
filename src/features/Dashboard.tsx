@@ -27,6 +27,9 @@ const fieldValue = (fields: { id: string; tab: string; label: string; value: str
 export function Dashboard() {
   const store = useBrandData()
   const plan = store.plan
+  // الباقة المفعّلة بتيجي من السيرفر. من غيرها الكارت بيقول الحقيقة بدل ما
+  // يعرض باقة البداية وحدها كأنه باقته.
+  const planAssigned = store.planAssigned
   const usage = store.usage
   const limit = usage.limit
   const pieces = store.pieces
@@ -152,7 +155,7 @@ export function Dashboard() {
           </Link>)}
           {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>اعتماد تعديلات الهوية</strong><small>{fieldCount(store.pendingFields.length)} معدّل · {store.activeVersion?.label}</small></div>
+            <div><strong>اعتماد تعديلات الهوية</strong><small>{fieldCount(store.pendingFields.length)} معدّل · {store.versionName(store.activeVersion?.id)}</small></div>
             <Badge tone="info">اعتماد</Badge>
           </Link>}
           {tasks.length === 0 && store.pendingFields.length === 0 && <p className="tasks-empty"><CheckCircle2 size={14} /> كل المهام مكتملة.</p>}
@@ -179,21 +182,25 @@ export function Dashboard() {
         <div className="panel-heading">
           <div>
             <h3>الباقة والاستهلاك</h3>
-            <p>{plan.label} · {limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(limit)} منشور شهريًا`}</p>
+            <p>{planAssigned
+              ? `${plan.label} · ${limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(limit)} منشور شهريًا`}`
+              : 'مفيش باقة مفعّلة على الحساب'}</p>
           </div>
-          <Link className="text-button" to="/billing">تغيير الباقة <ArrowDownLeft size={15} /></Link>
+          <Link className="text-button" to="/billing">{planAssigned ? 'تغيير الباقة' : 'اختار باقة'} <ArrowDownLeft size={15} /></Link>
         </div>
         <div className="chart-summary">
           <strong>{arabicDigits(usage.used)}</strong>
-          <small>{limit === null ? 'منشور هذا الشهر' : `من ${arabicDigits(limit)} منشور هذا الشهر`}</small>
+          <small>{planAssigned && limit !== null ? `من ${arabicDigits(limit)} منشور هذا الشهر` : 'منشور هذا الشهر'}</small>
         </div>
-        {limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
+        {planAssigned && limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
         <p className="muted-note">
-          {usage.reached
-            ? `وصلت إلى حد ${plan.label}. غيّر الباقة من صفحة الاشتراك لتكمل الشهر.`
-            : limit === null
-              ? 'باقتك بلا حد أعلى: كل منشور يُنشأ يُحسب في هذا الشهر.'
-              : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} منشور حتى نهاية الشهر.`}
+          {!planAssigned
+            ? 'الحساب شغال من غير حد منشورات لحد ما الفريق يفعّل باقة. اختار الباقة اللي تناسبك من صفحة الاشتراك.'
+            : usage.reached
+              ? `وصلت إلى حد ${plan.label}. غيّر الباقة من صفحة الاشتراك لتكمل الشهر.`
+              : limit === null
+                ? 'باقتك بلا حد أعلى: كل منشور يُنشأ يُحسب في هذا الشهر.'
+                : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} منشور حتى نهاية الشهر.`}
         </p>
       </section>
     </div>
@@ -205,7 +212,7 @@ export function Dashboard() {
           ? <p className="muted-note" style={{ paddingTop: 12 }}>لا نشاط مسجّل بعد.</p>
           : <div className="activity-list">{store.audit.slice(0, 4).map(entry => <div className="activity-row" key={entry.id}>
             <div className="activity-icon info"><CheckCircle2 size={17} /></div>
-            <div className="activity-copy"><strong>{entry.action}</strong><p>{entry.target}</p></div>
+            <div className="activity-copy"><strong>{entry.action}</strong><p>{store.versionNameByLabel(entry.target)}</p></div>
             <time>{entry.at}</time>
           </div>)}</div>}
       </section>

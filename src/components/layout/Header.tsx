@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../../lib/session'
 import { readStoredProfile } from '../../features/brand/profile'
 import { MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, isManagedPlan, planById } from '../../features/plan'
-import { readStoredPlanId } from '../../features/content/persist'
+import { readActivePlan, readStoredPlanId } from '../../features/content/persist'
 import { Bell, ChevronDown, CircleHelp, FileText, Menu, Plus, Search, UserRound, X, Building2 } from 'lucide-react'
 import { navGroups, primaryItems } from '../../data/navigation'
 import { loadStore } from '../../features/content/persist'
@@ -55,9 +55,13 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const screenHits=query?screens.filter(s=>s.label.includes(query)).slice(0,5):[]
   const pieceHits=query?(loadStore()?.pieces??[]).filter(p=>`${p.title||''} ${p.typeLabel||''}`.includes(query)).slice(0,4):[]
   const [planId,setPlanId]=useState<string>(()=>readStoredPlanId())
-  const managed=isManagedPlan(planId)
-  const currentPlan=planById(planId)
-  useEffect(()=>{const sync=()=>setPlanId(readStoredPlanId());window.addEventListener('siyaq:workspace',sync);window.addEventListener('siyaq:plan',sync);return()=>{window.removeEventListener('siyaq:workspace',sync);window.removeEventListener('siyaq:plan',sync)}},[])
+  // undefined = السيرفر لسه ما قالش؛ null = قال مفيش باقة مفعّلة.
+  const [activePlan,setActivePlan]=useState<string|null|undefined>(()=>readActivePlan())
+  const managed=activePlan===undefined ? isManagedPlan(planId) : !!activePlan && isManagedPlan(activePlan)
+  const currentPlan=planById(activePlan===undefined ? planId : (activePlan ?? undefined))
+  const planLabel=activePlan===undefined ? currentPlan.label : (activePlan ? currentPlan.label : 'مفيش باقة مفعّلة')
+  const hasPlan=activePlan===undefined || !!activePlan
+  useEffect(()=>{const sync=()=>{setPlanId(readStoredPlanId());setActivePlan(readActivePlan())};window.addEventListener('siyaq:workspace',sync);window.addEventListener('siyaq:plan',sync);return()=>{window.removeEventListener('siyaq:workspace',sync);window.removeEventListener('siyaq:plan',sync)}},[])
   return <header className="topbar">
     <div className="topbar-start">
       <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
@@ -85,7 +89,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
       
       <button className={`icon-button notification-trigger ${noticeOpen?'selected':''}`} onClick={()=>setNoticeOpen(!noticeOpen)} aria-label="التنبيهات"><Bell size={19}/><i/></button>
       <a className="icon-button help-button" aria-label={`المساعدة: كيف يعمل ${PRODUCT.name}`} href={`${import.meta.env.BASE_URL}#how`} target="_blank" rel="noreferrer"><CircleHelp size={19}/></a>
-      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span>{managed&&<span className="managed-badge" title="باقة المنصة + تنفيذ كامل">{MANAGED_BADGE_LABEL}</span>}<ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small><div className="dropdown-plan"><span>الباقة</span><strong>{currentPlan.label}</strong><span className={`badge badge-${managed?'success':'neutral'}`}>{managed?'منصة + تنفيذ':'منصة فقط'}</span></div>{managed&&<><span className="managed-badge">{MANAGED_BADGE_LABEL}</span><small className="managed-note">{MANAGED_BADGE_NOTE}</small></>}</div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); navigate('/billing') }}>الاشتراك والباقة</button><button onClick={() => { setProfileOpen(false); navigate('/settings') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
+      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span>{managed&&<span className="managed-badge" title="باقة المنصة + تنفيذ كامل">{MANAGED_BADGE_LABEL}</span>}<ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small><div className="dropdown-plan"><span>الباقة</span><strong>{planLabel}</strong>{hasPlan&&<span className={`badge badge-${managed?'success':'neutral'}`}>{managed?'منصة + تنفيذ':'منصة فقط'}</span>}</div>{managed&&<><span className="managed-badge">{MANAGED_BADGE_LABEL}</span><small className="managed-note">{MANAGED_BADGE_NOTE}</small></>}</div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); navigate('/billing') }}>الاشتراك والباقة</button><button onClick={() => { setProfileOpen(false); navigate('/settings') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
     </div>
     
     {noticeOpen&&<div className="notification-popover"><div className="popover-heading"><strong>التنبيهات</strong></div><p className="muted-note" style={{padding:'10px 2px'}}>مفيش تنبيهات لسه. أول ما يبقى فيه حاجة محتاجة انتباهك هتظهر هنا.</p></div>}

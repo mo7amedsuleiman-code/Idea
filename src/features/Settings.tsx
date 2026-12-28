@@ -117,10 +117,10 @@ export function Settings() {
         <label className="field">
           <span>الباقة</span>
           <div className="settings-static">
-            <Badge tone={store.plan.managed ? 'success' : 'neutral'}>{store.plan.label} · {store.plan.managed ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge>
+            <Badge tone={store.plan.managed && store.planAssigned ? 'success' : 'neutral'}>{store.planAssigned ? `${store.plan.label} · ${store.plan.managed ? 'منصة + تنفيذ' : 'منصة فقط'}` : 'مفيش باقة مفعّلة'}</Badge>
             <Link className="text-button" to="/billing">إدارة الاشتراك</Link>
           </div>
-          <small className="field-note">{store.plan.limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(store.plan.limit)} منشور شهريًا`} · تغيير الباقة بيروح طلب للأدمن.</small>
+          <small className="field-note">{!store.planAssigned ? 'اختار باقة من صفحة الاشتراك، والفريق بيفعّلها على الحساب.' : `${store.plan.limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(store.plan.limit)} منشور شهريًا`} · تغيير الباقة بيروح طلب للأدمن.`}</small>
         </label>
       </div>
       <div className="form-actions">
