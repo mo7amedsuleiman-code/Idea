@@ -1,7 +1,7 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, Mic, PenLine, Plus, RefreshCw, Send, Sparkles, Square, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -16,6 +16,7 @@ import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleTex
 import { applyOverrides, buildLayers, OMIT_KEYS } from './layers'
 import { RequestPanel } from './RequestPanel'
 import { quotaResetLabel } from './model'
+import { FILLED_LABELS, fillRequestFromSentence, speechSupported, startDictation } from './agent'
 
 type Edit = { title: string; body: string; cta: string }
 
@@ -285,6 +286,80 @@ export function Studio() {
     document.fonts?.ready.then(grow).catch(() => undefined)
     return () => cancelAnimationFrame(frame)
   }, [edit?.body, piece?.id])
+
+  // التعبئة من جملة واحدة: الكلام بيتحوّل نص في المتصفح، ونداء واحد بيملا
+  // أربع خانات. النص اللي اتقال بيفضل ظاهر في الشريط، وما بيمسحش أي حاجة كتبها.
+  const [agentText, setAgentText] = useState('')
+  const [listening, setListening] = useState(false)
+  const [agentBusy, setAgentBusy] = useState(false)
+  const [agentNote, setAgentNote] = useState<{ filled: string[]; question: string } | null>(null)
+  const [agentError, setAgentError] = useState('')
+  const micStop = useRef<null | (() => void)>(null)
+  const speechOk = speechSupported()
+
+  const stopMic = () => {
+    micStop.current?.()
+    micStop.current = null
+    setListening(false)
+  }
+
+  const toggleMic = () => {
+    if (listening) { stopMic(); return }
+    setAgentError('')
+    setListening(true)
+    micStop.current = startDictation({
+      onText: text => { if (text) setAgentText(text) },
+      onEnd: () => setListening(false),
+      onError: code => {
+        setListening(false)
+        setAgentError(code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'المتصفح محتاج إذن المايك. اسمح به من إعدادات الموقع وجرّب تاني.'
+          : code === 'no-speech'
+            ? 'مسِمتش كلام. جرّب تاني واتكلم أوضح.'
+            : code === 'unsupported'
+              ? 'المايك شغال على كروم وEdge بس. املأ الحقول تحت بنفسك.'
+              : 'تعذّر تحويل الكلام لنص. جرّب تاني أو املأ الحقول تحت.')
+      },
+    })
+  }
+
+  useEffect(() => () => { micStop.current?.() }, [])
+
+  const fillFromSentence = async () => {
+    const sentence = agentText.trim()
+    if (!sentence || agentBusy) return
+    setAgentBusy(true)
+    setAgentError('')
+    setAgentNote(null)
+    try {
+      const result = await fillRequestFromSentence(sentence, session.token ?? undefined)
+      const picked = result.fields || { typeId: '', channelId: '', formatId: '', objectiveId: '' }
+      // كل معرّف بيتأكد عندنا كمان: نوع موجود، منصة موجودة، شكل مسموح على
+      // المنصة دي، وهدف متاح للنوع ده. اللي مش كده بيتشال وما بيتحطش.
+      const nextType = CONTENT_TYPES.find(t => t.id === picked.typeId)
+      const nextChannel = CHANNELS.find(c => c.id === picked.channelId)
+      const allowedFormats = nextType ? formatsOnChannel(nextType, nextChannel?.id ?? '') : []
+      const nextFormat = allowedFormats.find(f => f.id === picked.formatId)
+      const nextObjective = OBJECTIVES.find(o => o.id === picked.objectiveId
+        && (o.id !== 'trust' || nextType?.workerType === 'social' || nextType?.workerType === 'ads'))
+      const patch: Partial<typeof form> = {}
+      const filled: string[] = []
+      if (nextType) { patch.typeId = nextType.id; filled.push('type') }
+      if (nextChannel) { patch.channelId = nextChannel.id; filled.push('channel') }
+      if (nextFormat) { patch.formatId = nextFormat.id; filled.push('format') }
+      if (nextObjective) { patch.objectiveId = nextObjective.id; filled.push('objective') }
+      // في وضع البريف بس: جملة العميل بتنزل خانة الفكرة لو فاضية. في وضع
+      // التظبيط الخانة دي مسودة العميل، فما بنلمسهاش.
+      if (form.mode === 'brief' && !form.brief.trim()) patch.brief = sentence
+      if (Object.keys(patch).length) set(patch)
+      setAgentNote({ filled, question: result.question || '' })
+      if (!filled.length) setAgentError('مقدرتش أطلّع اختيار واضح من الجملة دي. املأ الحقول تحت بنفسك.')
+    } catch (err) {
+      setAgentError(err instanceof Error ? err.message : 'تعذّر تعبئة الطلب. جرّب تاني.')
+    } finally {
+      setAgentBusy(false)
+    }
+  }
 
   const set = (patch: Partial<typeof form>) => {
     setForm(current => ({ ...current, ...patch }))
@@ -604,6 +679,32 @@ export function Studio() {
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
           <span>{requiredFields.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
         </div>}
+        <div className="agent-strip">
+          {speechOk && <button type="button" className={`agent-mic${listening ? ' is-on' : ''}`} onClick={toggleMic} aria-label={listening ? 'أوقف الكلام' : 'ابدأ الكلام'}>
+            {listening ? <Square size={15} /> : <Mic size={17} />}
+          </button>}
+          <div className="agent-body">
+            <p className="agent-label">{agentText.trim() ? 'اللي اتقال' : 'احكي طلبك مرة واحدة'}</p>
+            <p className={`agent-said${agentText.trim() ? '' : ' is-empty'}`}>
+              {agentText.trim() || (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.')}
+            </p>
+            {listening && <p className="agent-live">بسمع… اتكلم عادي، وادوس الزرار تاني لما تخلص.</p>}
+          </div>
+          <div className="agent-acts">
+            <button type="button" className="button button-primary button-small" disabled={!agentText.trim() || agentBusy} onClick={() => { void fillFromSentence() }}>
+              <Sparkles size={14} /> {agentBusy ? 'بعبّي…' : 'املا الطلب'}
+            </button>
+          </div>
+        </div>
+        {agentNote && agentNote.filled.length > 0 && <div className="agent-filled" role="status">
+          <CheckCircle2 size={14} />
+          <span>
+            عمّرت: {agentNote.filled.map(key => FILLED_LABELS[key] ?? key).join('، ')}.
+            {agentNote.question ? <> <span className="agent-ask">{agentNote.question}</span></> : null}
+            {' '}راجع الاختيارات قبل التوليد، وتقدر تغيّرها زي أي حقل.
+          </span>
+        </div>}
+        {agentError && <p className="inline-warn" role="status">{agentError}</p>}
         <div className="form-grid">
           <label className="field"><span>العلامة التجارية</span>
             <select value={store.brandName} disabled><option>{store.brandName}</option></select>

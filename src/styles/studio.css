@@ -192,3 +192,35 @@
 .request-disclosure-toggle:hover{text-decoration:underline}
 
 /* تبديل تجربة مؤقتة: الحالي / المقترح. */
+
+/* شريط التعبئة من جملة واحدة: مايك واحد فوق الحقول، والكلام اللي اتقال، وزرار
+   «املا الطلب». العميل عنده اختيارين — يحكي، أو يملأ الحقول بنفسه تحت — والسطر
+   ده بيقول كده صريح عشان اللي مش عايز يتكلم ما يحسش إنه مجبر. */
+.agent-strip{
+  display:flex;align-items:flex-start;gap:10px;
+  border:1px solid var(--border);border-radius:var(--radius-md);
+  background:var(--surface-2);padding:10px 12px;margin:0 0 14px;
+}
+.agent-mic{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;border-radius:50%;cursor:pointer;
+  border:1px solid var(--primary);background:var(--accent-tint);color:var(--primary);
+}
+.agent-mic:hover{background:var(--surface)}
+.agent-mic.is-on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.agent-body{flex:1 1 auto;min-width:0}
+.agent-label{font-size:11px;color:var(--muted);margin:0 0 2px}
+.agent-said{font-size:12.5px;color:var(--text);line-height:1.55;margin:0}
+.agent-said.is-empty{color:var(--subtle)}
+.agent-live{font-size:11px;color:var(--primary);margin:4px 0 0}
+.agent-acts{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.agent-filled{
+  display:flex;align-items:flex-start;gap:7px;margin:0 0 12px;padding:9px 12px;
+  border-radius:var(--radius-md);background:var(--accent-tint);border:1px solid var(--border);
+  font-size:11.5px;color:var(--primary);line-height:1.6;
+}
+.agent-filled .agent-ask{color:var(--text)}
+@media(max-width:640px){
+  .agent-strip{flex-wrap:wrap}
+  .agent-acts{width:100%;justify-content:flex-end}
+}
