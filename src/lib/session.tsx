@@ -70,6 +70,8 @@ interface SessionValue {
   signIn(email: string, password: string): Promise<void>
   signUp(input: SignUpInput): Promise<SignUpResult>
   renameWorkspace(workspaceId: string, name: string): Promise<void>
+  /** براند جديد للحساب: مساحة عمل جديدة بمستند فاضي، وبتتنقل ليه. */
+  createWorkspace(name: string): Promise<{ id: string } | { error: string }>
   signOut(): Promise<void>
 }
 
@@ -179,18 +181,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const activeWorkspace = workspaces.find(w => w.id === activeId) ?? workspaces[0] ?? null
   const setActiveWorkspace = useCallback((id: string) => { writeActive(id); setActiveId(id) }, [])
 
+  const createWorkspace = useCallback(async (name: string) => {
+    if (!session?.token) return { error: 'سجّل دخول الأول.' }
+    try {
+      const res = await apiCall<{ workspace: WorkspaceRef }>('/api/workspace/create', { name }, { token: session.token })
+      const created = res.workspace
+      if (!created || !created.id) return { error: 'السيرفر ما رجّعش البراند الجديد.' }
+      const next: StoredSession = { ...session, workspaces: [...session.workspaces, created] }
+      writeSession(next)
+      setSession(next)
+      writeActive(created.id)
+      setActiveId(created.id)
+      return { id: created.id }
+    } catch (err) {
+      const api = err as { message?: string }
+      return { error: api && api.message ? api.message : 'تعذّر إنشاء البراند. جرّب تاني.' }
+    }
+  }, [session])
+
   const value = useMemo<SessionValue>(() => ({
     signedIn: !!session,
     token: session?.token ?? null,
     user: session?.user ?? null,
     workspaces: workspaces,
     activeWorkspace: activeWorkspace,
+    createWorkspace,
     setActiveWorkspace: setActiveWorkspace,
     signIn,
     signUp,
     renameWorkspace,
     signOut,
-  }), [session, workspaces, activeWorkspace, setActiveWorkspace, signIn, signUp, renameWorkspace, signOut])
+  }), [session, workspaces, activeWorkspace, setActiveWorkspace, createWorkspace, signIn, signUp, renameWorkspace, signOut])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

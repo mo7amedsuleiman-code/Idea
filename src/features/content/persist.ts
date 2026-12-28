@@ -32,6 +32,20 @@ import { DEFAULT_PLAN_ID } from '../plan'
 import { EMPTY_PROFILE, type BrandProfile } from '../brand/profile'
 
 export const STORE_KEY = 'siyaq.workspace'
+
+// مفتاح الكاش بيتبع البراند: كل مساحة عمل ليها نسختها المحلية، فمستند براند
+// ما ينفعش يتقدّم تحت معرّف براند تاني. من غير براند (وضع محلي) بيفضل المفتاح
+// القديم زي ما هو.
+let cacheOwner: string | null = null
+
+export function setCacheOwner(workspaceId: string | null | undefined): void {
+  cacheOwner = workspaceId && String(workspaceId).trim() ? String(workspaceId).trim() : null
+}
+
+export const cacheKeyFor = (workspaceId?: string | null): string => {
+  const id = workspaceId && String(workspaceId).trim() ? String(workspaceId).trim() : cacheOwner
+  return id ? `${STORE_KEY}.${id}` : STORE_KEY
+}
 export const STORE_VERSION = 8
 
 // A copy of whatever the browser held before it was moved into an account.
@@ -236,7 +250,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
 }
 
 const backup = (version: number, raw: string) => {
-  try { localStorage.setItem(`${STORE_KEY}.backup.v${version}`, raw) } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(`${cacheKeyFor()}.backup.v${version}`, raw) } catch { /* storage full or blocked */ }
 }
 
 /** الباقة المحفوظة في مساحة العمل: للشاشات اللي بره مزوّد البيانات (الهيدر). */
@@ -249,7 +263,16 @@ export function readStoredPlanId(): string {
 
 export function loadStore(): StoredShape | null {
   try {
-    const raw = localStorage.getItem(STORE_KEY)
+    let raw = localStorage.getItem(cacheKeyFor())
+    // نسخة من قبل تعدد البراندات: بترحّل لمفتاح براندها بس لو مالكها هو نفس
+    // البراند المفتوح دلوقتي. غير كده ما تتقراش خالص.
+    if (!raw && cacheOwner) {
+      const legacy = localStorage.getItem(STORE_KEY)
+      if (legacy && readOwner() === cacheOwner) {
+        try { localStorage.setItem(cacheKeyFor(), legacy) } catch { /* blocked */ }
+        raw = legacy
+      }
+    }
     if (!raw) return null
     const envelope = JSON.parse(raw) as { v?: number; data?: Partial<StoredShape> }
     if (!envelope || typeof envelope.v !== 'number' || !envelope.data) return null
@@ -280,7 +303,7 @@ export interface Envelope {
 export function saveStore(shape: StoredShape, savedAt?: string): Envelope {
   const envelope: Envelope = { v: STORE_VERSION, savedAt: savedAt ?? new Date().toISOString(), data: shape }
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(envelope))
+    localStorage.setItem(cacheKeyFor(), JSON.stringify(envelope))
   } catch { /* storage full or blocked: the session keeps working in memory */ }
   return envelope
 }
@@ -309,7 +332,7 @@ export function readEnvelope(): Envelope | null {
   if (!shape) return null
   let savedAt = new Date().toISOString()
   try {
-    const raw = localStorage.getItem(STORE_KEY)
+    const raw = localStorage.getItem(cacheKeyFor())
     const parsed = raw ? (JSON.parse(raw) as { savedAt?: unknown }) : null
     if (parsed && typeof parsed.savedAt === 'string') savedAt = parsed.savedAt
   } catch { /* keep the fresh stamp */ }
@@ -321,13 +344,13 @@ export function cacheEnvelope(remote: { savedAt?: unknown; data?: unknown }): vo
   const shape = shapeFromEnvelope(remote)
   if (!shape) return
   const savedAt = typeof remote.savedAt === 'string' ? remote.savedAt : new Date().toISOString()
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, savedAt, data: shape })) } catch { /* blocked */ }
+  try { localStorage.setItem(cacheKeyFor(), JSON.stringify({ v: STORE_VERSION, savedAt, data: shape })) } catch { /* blocked */ }
 }
 
 // Keep the pre-account copy before anything is moved or replaced.
 export function backupLocalRaw(): boolean {
   try {
-    const raw = localStorage.getItem(STORE_KEY)
+    const raw = localStorage.getItem(cacheKeyFor())
     if (!raw) return false
     localStorage.setItem(IMPORT_BACKUP_KEY, raw)
     return true
@@ -348,7 +371,7 @@ export function piecesIn(shape: StoredShape): number {
 
 export function storedAt(): string | null {
   try {
-    const raw = localStorage.getItem(STORE_KEY)
+    const raw = localStorage.getItem(cacheKeyFor())
     if (!raw) return null
     const envelope = JSON.parse(raw) as { savedAt?: string }
     return envelope.savedAt ?? null

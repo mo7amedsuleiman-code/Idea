@@ -38,7 +38,7 @@ import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type Conte
 import { examplesForRequest, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
-import { deriveMarketId, loadStore, saveStore, type StoredShape } from '../content/persist'
+import { deriveMarketId, loadStore, saveStore, setCacheOwner, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { ALL_PLANS, DEFAULT_PLAN_ID, executionLeft, planById, usageOf, type AppPlan, type ExecutionKind, type ExecutionLeft, type PlanUsage } from '../plan'
@@ -243,6 +243,10 @@ interface BrandStore {
   notify: (message: string) => void
   saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
+  /** تبديل البراند: بيفضّي أي حفظ معلّق الأول، وبعدها يحوّل الكاش والجلسة. */
+  switchBrand: (id: string) => Promise<void>
+  /** براند جديد للحساب نفسه: مساحة عمل جديدة بمستند فاضي. */
+  createBrand: (name: string) => Promise<{ id: string } | { error: string }>
   /** الأمثلة المرجعية لمسودة مفتوحة: بترتيبها، أو null للرجوع للتلقائي. */
   setPieceExamples: (id: string, ids: string[] | null) => void
   /** شرايط «ما يُرسل للمحرك» للطلب: بتتحفظ مع المسودة زي الأمثلة. */
@@ -297,7 +301,8 @@ const Ctx = createContext<BrandStore | null>(null)
 export function BrandDataProvider({ children }: { children: ReactNode }) {
   const session = useSession()
   const workspaceId = session.activeWorkspace?.id ?? null
-  const persisted = useMemo(loadStore, [])
+  // الكاش بيتقرا تحت مفتاح البراند المفتوح، فالتبديل بيجيب مستنده هو.
+  const persisted = useMemo(() => { setCacheOwner(workspaceId); return loadStore() }, [workspaceId])
 
   const [fields, setFields] = useState<DnaField[]>(persisted?.fields ?? seedFields)
   const [baseline, setBaseline] = useState<FieldValues>(persisted?.baseline ?? valuesOf(seedFields))
@@ -1503,6 +1508,19 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return index < 0 ? label : `النسخة ${versionOrdinal(versions.length - 1 - index)}`
   }
 
+  const switchBrand = async (id: string) => {
+    if (!id || id === workspaceId) return
+    // الحفظ المعلّق بيتنفّذ قبل التحويل: مستند ما يضيعش في لحظة التبديل.
+    try { await syncRef.current.flush('save') } catch { /* الشبكة: الكاش المحلي اتكتب بالفعل */ }
+    session.setActiveWorkspace(id)
+  }
+
+  const createBrand = async (name: string) => {
+    const result = await session.createWorkspace(name)
+    if ('error' in result) return { error: result.error }
+    return { id: result.id }
+  }
+
   const value: BrandStore = {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
@@ -1514,6 +1532,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    switchBrand, createBrand,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,

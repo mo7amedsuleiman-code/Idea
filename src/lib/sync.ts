@@ -172,6 +172,14 @@ export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Enve
   return { kind: 'cached', rev }
 }
 
+// آخر حفظ معلّق: بيترفع قبل تبديل البراند. الهيدر بره مزوّد البيانات، فبيسأل
+// هنا بدل ما يوصله الـstore.
+let pendingFlush: (() => Promise<boolean>) | null = null
+
+export const flushPending = async (): Promise<boolean> => {
+  try { return pendingFlush ? await pendingFlush() : true } catch { return false }
+}
+
 /* ---------------------------------- hook ---------------------------------- */
 
 export interface SyncOptions {
@@ -187,6 +195,8 @@ export interface SyncApi {
   info: SyncInfo
   booted: boolean
   markDirty(envelope: Envelope): void
+  /** رفع أي حفظ معلّق فورًا (قبل تبديل البراند مثلًا). */
+  flush(reason?: 'save' | 'import-local'): Promise<boolean>
   retry(): void
   acceptImport(): void
   declineImport(): void
@@ -473,5 +483,10 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       })
   }, [signedIn, token, workspaceId, flush])
 
-  return { info, booted, markDirty, retry, acceptImport, declineImport, takeServer, keepMine }
+  useEffect(() => {
+    pendingFlush = () => flush('save')
+    return () => { pendingFlush = null }
+  }, [flush])
+
+  return { info, booted, markDirty, flush, retry, acceptImport, declineImport, takeServer, keepMine }
 }

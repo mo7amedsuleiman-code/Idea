@@ -491,3 +491,11 @@ a.task-row:hover{background:var(--surface-2)}
 
 /* سطر الطبقة تحت تابات هوية العلامة: بيقول إمتى الطبقة دي بتتبعت. */
 .bi-layer-note{margin:10px 2px 0;font-size:11px;color:var(--muted);line-height:1.9}
+.add-brand-button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px dashed var(--border);border-radius:8px;font-size:10.5px;color:var(--muted);background:#fff}
+.add-brand-button:hover{border-color:var(--primary);color:var(--primary)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(11,17,32,.42);display:grid;place-items:center;z-index:80;padding:16px}
+.add-brand-modal{width:min(420px,100%);background:#fff;border-radius:14px;padding:18px;box-shadow:var(--shadow-2);display:grid;gap:10px}
+.add-brand-modal .modal-head{display:flex;align-items:center;justify-content:space-between}
+.add-brand-modal h3{margin:0;font-size:14px}
+.add-brand-modal .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+@media (max-width:640px){.add-brand-button span{display:none}}

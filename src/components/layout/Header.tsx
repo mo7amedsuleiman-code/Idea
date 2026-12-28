@@ -4,9 +4,10 @@ import { useSession } from '../../lib/session'
 import { readStoredProfile } from '../../features/brand/profile'
 import { MANAGED_BADGE_LABEL, MANAGED_BADGE_NOTE, isManagedPlan, planById } from '../../features/plan'
 import { readStoredPlanId } from '../../features/content/persist'
-import { Bell, ChevronDown, CircleHelp, FileText, Menu, Search, UserRound, X, Building2 } from 'lucide-react'
+import { Bell, ChevronDown, CircleHelp, FileText, Menu, Plus, Search, UserRound, X, Building2 } from 'lucide-react'
 import { navGroups, primaryItems } from '../../data/navigation'
 import { loadStore } from '../../features/content/persist'
+import { flushPending } from '../../lib/sync'
 import { PRODUCT } from '../../data/product'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
@@ -19,7 +20,23 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   const location=useLocation()
   // The account, when there is one. With no session the block keeps exactly
   // what it showed before accounts existed.
-  const {signedIn,user,workspaces,activeWorkspace,setActiveWorkspace,signOut}=useSession()
+  const {signedIn,user,workspaces,activeWorkspace,setActiveWorkspace,signOut,createWorkspace}=useSession()
+  // «أضف براند»: مساحة عمل جديدة للحساب نفسه، بمستند فاضي. البراند الجديد
+  // بيبقى المفتوح، والمبدّل اللي فوق بيعرض الاتنين بعده.
+  const [addBrandOpen,setAddBrandOpen]=useState(false)
+  const [brandName,setBrandName]=useState('')
+  const [brandBusy,setBrandBusy]=useState(false)
+  const [brandError,setBrandError]=useState('')
+  const submitBrand=async()=>{
+    if(brandBusy) return
+    setBrandBusy(true); setBrandError('')
+    // الحفظ المعلّق بيترفع قبل التحويل، فمستند البراند الحالي ما يضيعش.
+    try { await flushPending() } catch { /* الشبكة: الكاش المحلي اتكتب */ }
+    const result=await createWorkspace(brandName.trim()||'براند جديد')
+    setBrandBusy(false)
+    if('error' in result){ setBrandError(result.error); return }
+    setAddBrandOpen(false); setBrandName(''); navigate('/dashboard')
+  }
   const [switchOpen,setSwitchOpen]=useState(false)
   const accountEmail=signedIn?user?.email??null:null
   const accountWorkspace=signedIn?(activeWorkspace?.name||workspaces[0]?.name||'مساحة العمل'):null
@@ -48,6 +65,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
         {workspaces.length>1
           ? <button className="context-button" onClick={()=>setSwitchOpen(v=>!v)} aria-expanded={switchOpen}>{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span><ChevronDown size={14}/></button>
           : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span>}
+        {signedIn&&<button className="add-brand-button" onClick={()=>{setBrandError('');setAddBrandOpen(true)}} title="أضف براند"><Plus size={14}/><span>أضف براند</span></button>}
         {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.caps?.manager?'مدير':'عضو'}</small></button>)}</div>}
       </div>
     </div>
@@ -71,5 +89,19 @@ export function Header({onMenu}:{onMenu:()=>void}) {
     </div>
     
     {noticeOpen&&<div className="notification-popover"><div className="popover-heading"><strong>التنبيهات</strong></div><p className="muted-note" style={{padding:'10px 2px'}}>مفيش تنبيهات لسه. أول ما يبقى فيه حاجة محتاجة انتباهك هتظهر هنا.</p></div>}
+    {addBrandOpen&&<div className="modal-backdrop" role="presentation" onClick={()=>setAddBrandOpen(false)}>
+      <div className="modal add-brand-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
+        <div className="modal-head"><h3>أضف براند</h3><button className="icon-button" onClick={()=>setAddBrandOpen(false)} aria-label="قفل"><X size={16}/></button></div>
+        <p className="muted-note">براند جديد بيبدأ فاضي: هوية وجمهور ونبرة وأنماط ومحتوى من الأول، ومش نسخة من براند تاني. تقدر تبدّل بينهم من المبدّل فوق.</p>
+        <label className="field"><span>اسم البراند</span>
+          <input value={brandName} onChange={e=>setBrandName(e.target.value)} placeholder="براند جديد" maxLength={60} autoFocus/>
+        </label>
+        {brandError&&<p className="inline-warn">{brandError}</p>}
+        <div className="modal-foot">
+          <button className="button button-outline" onClick={()=>setAddBrandOpen(false)}>إلغاء</button>
+          <button className="button button-primary" onClick={()=>void submitBrand()} disabled={brandBusy}>{brandBusy?'بينشئ…':'أنشئ البراند'}</button>
+        </div>
+      </div>
+    </div>}
   </header>
 }
