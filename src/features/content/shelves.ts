@@ -539,6 +539,8 @@ const lexiconEntries = (market: Market, brief: string): ModelEntry[] => {
 const approvedOf = (fields: DnaField[]) => fields.filter(field => field.value.trim())
 
 const warehouseBrief = (input: JourneyInput) => {
+  // شكل الشكل المختار (لو فيه): نفس اللي بيتكتب في الطبقات والطلب.
+  const chosenShape = (input.type.formats.find(f => f.id === input.formatId)?.shape ?? '').trim()
   const approved = approvedOf(input.fields)
   const value = (id: string) => (approved.find(field => field.id === id)?.value ?? '').trim()
   const positioning = value('f-pos')
@@ -598,7 +600,11 @@ const warehouseBrief = (input: JourneyInput) => {
     input.audience?.objections?.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
     constraintRows.length ? `حقائق وقيود مسجّلة: ${constraintRows.map(row => clip(row, 200)).join('؛ ')}` : '',
     verified.length ? `حقائق موثّقة: ${verified.map(f => `${f.title}: ${f.detail}`).join(' · ')}` : '',
-    `الشكل: ${input.type.shape} — بدون عناوين أقسام وبدون خلاصة.`,
+    // الشكل المختار بيحكم سطر الشكل نفسه: كاروسيل مش «متن قصير بدون عناوين»،
+    // ومقال محتاج عناوين فرعية. من غير اختيار، السطر زي ما كان بالحرف.
+    chosenShape
+      ? `الشكل: ${chosenShape}.`
+      : `الشكل: ${input.type.shape} — بدون عناوين أقسام وبدون خلاصة.`,
     `القناة: ${input.channelLabel} · الهدف: ${input.objectiveLabel}`,
   ].filter(Boolean).join('\n')
 }
@@ -725,7 +731,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       market,
       profile,
       channelLabel: input.channelLabel,
-      shape: type.shape,
+      shape: (type.formats.find(f => f.id === input.formatId)?.shape ?? type.shape),
       audience: input.audience,
     }), input.overrides)
     // «تعليمات أخرى»: بتتحفظ في المتغير لوحدها، والمفتاح بيتضاف للجسم بس لما

@@ -26,6 +26,12 @@ export interface Choice {
 export interface ContentFormat {
   id: string
   label: string
+  /**
+   * شكل النص اللي الشكل ده بيطلبه، بالكلام اللي بيتكتب في الطلب نفسه.
+   * بياخد مكان شكل النوع لما يكون فيه شكل مختار: الكاروسيل مش «متن قصير بدون
+   * عناوين»، والاختيار لازم يبان في الطلب مش في الواجهة بس.
+   */
+  shape?: string
 }
 
 export interface ContentType extends Choice {
@@ -41,30 +47,30 @@ export interface ContentType extends Choice {
 
 export const CONTENT_TYPES: ContentType[] = [
   { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true, formats: [
-    { id: 'post', label: 'Image Post' },
-    { id: 'carousel', label: 'Carousel' },
-    { id: 'reel', label: 'Reel' },
-    { id: 'story', label: 'Story' },
+    { id: 'post', label: 'Image Post', shape: 'نص واحد متماسك — بدون شرائح' },
+    { id: 'carousel', label: 'Carousel', shape: 'شرائح مرقّمة، أول شريحة هي الـHook' },
+    { id: 'reel', label: 'Reel', shape: 'أول سطر Hook، وبعده مشاهد/لقطات مرقّمة' },
+    { id: 'story', label: 'Story', shape: 'سطر أو سطرين — بدون مقدمات' },
   ], formatHint: 'Reel بيبدأ بهوك ومشاهد مرقّمة، وCarousel بيتقسّم شرائح أولها الـHook، وStory سطر أو سطرين، وImage Post نص واحد متماسك.' },
   { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true, formats: [
-    { id: 'ad_image', label: 'Image Ad' },
-    { id: 'ad_video', label: 'Video Ad' },
+    { id: 'ad_image', label: 'Image Ad', shape: 'زاوية بيعية واحدة · دعوة واحدة' },
+    { id: 'ad_video', label: 'Video Ad', shape: 'نص يتحمّل يتقال في فيديو قصير · دعوة واحدة' },
   ], formatHint: 'Image Ad نص ثابت، وVideo Ad نص يتحمّل يتقال في فيديو قصير — الاتنين بزاوية بيعية واحدة ودعوة واحدة.' },
   { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true, formats: [
-    { id: 'message_reply', label: 'Support Reply' },
-    { id: 'canned_reply', label: 'Canned Reply' },
+    { id: 'message_reply', label: 'Support Reply', shape: 'رد مباشر قصير — بدون مقدمات' },
+    { id: 'canned_reply', label: 'Canned Reply', shape: 'نص قابل لإعادة الاستخدام · علامة مكان للمتغيرات' },
   ], formatHint: 'Support Reply رد مباشر قصير، وCanned Reply نص قابل لإعادة الاستخدام بعلامة مكان للمتغيرات.' },
   { id: 'corporate', label: 'مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false, formats: [
-    { id: 'article', label: 'Article' },
+    { id: 'article', label: 'Article', shape: 'عنوان · عناوين فرعية · فقرات' },
   ] },
   { id: 'explain', label: 'شرح وتعليم', hint: 'فكرة واحدة، وخطوات مرقّمة', workerType: 'explain', shape: 'فكرة · شرح · خطوات', maxChars: 900, ctaExpected: false, formats: [
-    { id: 'explainer', label: 'Explainer' },
-    { id: 'feature_doc', label: 'Feature Docs' },
-    { id: 'step_guide', label: 'How-to Guide' },
+    { id: 'explainer', label: 'Explainer', shape: 'فكرة واحدة · تشبيه بسيط' },
+    { id: 'feature_doc', label: 'Feature Docs', shape: 'عنوان الميزة · بتعمل إيه · إزاي تستخدمها · الشروط' },
+    { id: 'step_guide', label: 'How-to Guide', shape: 'خطوات مرقّمة، كل خطوة فعل واحد' },
   ], formatHint: 'Explainer فكرة واحدة بتشبيه بسيط من غير مصطلحات، وFeature Docs عنوان ووظيفة وشروط، وHow-to Guide خطوات مرقّمة كل واحدة فعل واحد.' },
   { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false, formats: [
-    { id: 'ui_text', label: 'UI Text' },
-    { id: 'error_message', label: 'Error Message' },
+    { id: 'ui_text', label: 'UI Text', shape: 'النص كما يظهر للمستخدم — بس' },
+    { id: 'error_message', label: 'Error Message', shape: 'سبب المشكلة · خطوة واحدة للحل' },
   ], formatHint: 'UI Text النص كما يظهر للمستخدم، وError Message سبب المشكلة وخطوة واحدة للحل.' },
 ]
 
