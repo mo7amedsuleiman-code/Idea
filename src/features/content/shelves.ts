@@ -65,6 +65,8 @@ export interface JourneyInput extends AssembleInput {
   sector?: string
   /** Approved posts from this workspace, as style examples. Empty means none. */
   examples?: string[]
+  /** شكل النص المختار (ريل، كاروسيل…). فاضي = مفيش حقل في الطلب خالص. */
+  formatId?: string
 }
 
 export interface Journey {
@@ -479,6 +481,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       request: (input.brief ?? '').trim(),
       layers,
       tone: register,
+      // الشكل حقل لوحده، مش جوه البريف: الوركر بيدي كل شكل تعليمة تشكيل خاصة.
+      ...(input.formatId ? { format: input.formatId } : {}),
       // The person's own goal, or nothing at all: «تلقائي» leaves the choice
       // to the writer rather than guessing one for it.
       goal: workerGoalFor(input.objective.id),

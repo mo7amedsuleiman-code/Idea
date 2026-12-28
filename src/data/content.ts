@@ -22,20 +22,49 @@ export interface Choice {
 // Every type here is a post shape, not a document shape: a hook, a short body
 // and one call to action. `workerType` is the profile name the SIYAQ worker
 // expects, so the shape is decided in one place and sent as-is.
+/** شكل النص جوه نوع المحتوى: ريل وكاروسيل ومنشور صورة مش مخرَج واحد. */
+export interface ContentFormat {
+  id: string
+  label: string
+}
+
 export interface ContentType extends Choice {
   hint: string
-  workerType: 'social' | 'ads' | 'support' | 'institutional' | 'ux'
+  workerType: 'social' | 'ads' | 'support' | 'institutional' | 'ux' | 'explain'
   shape: string
   maxChars: number
   ctaExpected: boolean
+  formats: ContentFormat[]
 }
 
 export const CONTENT_TYPES: ContentType[] = [
-  { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true },
-  { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true },
-  { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true },
-  { id: 'corporate', label: 'بيان مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false },
-  { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false },
+  { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true, formats: [
+    { id: 'post', label: 'منشور صورة' },
+    { id: 'carousel', label: 'كاروسيل' },
+    { id: 'reel', label: 'ريل' },
+    { id: 'story', label: 'ستوري' },
+  ] },
+  { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true, formats: [
+    { id: 'ad_image', label: 'إعلان صورة' },
+    { id: 'ad_video', label: 'إعلان فيديو' },
+  ] },
+  { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true, formats: [
+    { id: 'message_reply', label: 'رد على رسالة' },
+    { id: 'canned_reply', label: 'رد جاهز' },
+  ] },
+  { id: 'corporate', label: 'بيان مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false, formats: [
+    { id: 'article', label: 'مقال' },
+    { id: 'press_release', label: 'بيان صحفي' },
+  ] },
+  { id: 'explain', label: 'شرح وتعليم', hint: 'فكرة واحدة، وخطوات مرقّمة', workerType: 'explain', shape: 'فكرة · شرح · خطوات', maxChars: 900, ctaExpected: false, formats: [
+    { id: 'explainer', label: 'إكسبلينر' },
+    { id: 'feature_doc', label: 'توثيق ميزة' },
+    { id: 'step_guide', label: 'دليل خطوة بخطوة' },
+  ] },
+  { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false, formats: [
+    { id: 'ui_text', label: 'نص واجهة' },
+    { id: 'error_message', label: 'رسالة خطأ' },
+  ] },
 ]
 
 export const OBJECTIVES: Choice[] = [
@@ -156,6 +185,9 @@ export interface ContentPiece {
   brandName: string
   typeId: string
   typeLabel: string
+  /** شكل النص اللي اتكتب: ريل، كاروسيل… فاضي لقطعة قديمة قبل الحقل ده. */
+  formatId?: string
+  formatLabel?: string
   objectiveId: string
   objectiveLabel: string
   channelId: string

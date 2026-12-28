@@ -48,6 +48,9 @@ export function Studio() {
 
   const [form, setForm] = useState({
     typeId: CONTENT_TYPES[0].id,
+    // الشكل: بيتحدد لكل نوع. النوع اللي له أكتر من شكل بيبدأ فاضي — اختيار
+    // الشكل قرار المستخدم، مش افتراض مننا. النوع اللي له شكل واحد بياخده على طول.
+    formatId: CONTENT_TYPES[0].formats.length === 1 ? CONTENT_TYPES[0].formats[0].id : '',
     objectiveId: OBJECTIVES[0].id,
     channelId: CHANNELS[0].id,
     profileId: inheritedProfile?.id ?? '',
@@ -232,6 +235,15 @@ export function Studio() {
   // left over from a list that has since changed is not a choice: the select
   // shows «اختر…» for it, and this says it is empty — the screen and the check
   // can never disagree about whether a field is filled.
+  const typeFormats = type?.formats ?? []
+  const chosenFormat = typeFormats.length === 1
+    ? typeFormats[0]
+    : typeFormats.find(f => f.id === form.formatId)
+  // «الشكل» مطلوب بس لما النوع له أكتر من شكل. النوع اللي له شكل واحد مفيش
+  // اختيار فيه أصلاً، فما بيتحسبش ناقص.
+  const requiredFields: { key: string; label: string }[] = typeFormats.length > 1
+    ? [...REQUIRED_FIELDS.slice(0, 1), { key: 'format', label: 'الشكل' }, ...REQUIRED_FIELDS.slice(1)]
+    : REQUIRED_FIELDS
   const chosenObjective = goalsForType.find(o => o.id === form.objectiveId)
   const chosenChannel = CHANNELS.find(c => c.id === form.channelId)
   const chosenMarket = store.markets.find(m => m.id === form.marketId)
@@ -239,13 +251,14 @@ export function Studio() {
   const gapsNow = () => {
     const empty: Record<string, boolean> = {
       type: !type,
+      format: !chosenFormat,
       objective: !chosenObjective,
       channel: !chosenChannel,
       market: !chosenMarket,
       profile: !chosenProfile,
       brief: !form.brief.trim(),
     }
-    return REQUIRED_FIELDS.filter(field => empty[field.key]).map(field => field.key)
+    return requiredFields.filter(field => empty[field.key]).map(field => field.key)
   }
   // A pattern that was deleted must not stay chosen: the studio falls back to the
   // pattern inherited from the identity, or to «اختر…», instead of pointing at
@@ -276,7 +289,7 @@ export function Studio() {
     && !(spokenSelected.dialect === 'other' && (spokenSelected.dialectOther ?? '').trim())
 
   const gaps = gapsNow()
-  const gapLabels = REQUIRED_FIELDS.filter(field => gaps.includes(field.key)).map(field => field.label)
+  const gapLabels = requiredFields.filter(field => gaps.includes(field.key)).map(field => field.label)
   const fieldClass = (key: string, extra = '') =>
     `field${extra ? ` ${extra}` : ''}${missing.includes(key) ? ' is-missing' : ''}`
 
@@ -304,7 +317,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece(form)
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '' })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -389,17 +402,28 @@ export function Studio() {
         </div>}
         {missing.length > 0 && <div className="form-alert" role="alert">
           <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
-          <span>{REQUIRED_FIELDS.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
+          <span>{requiredFields.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
         </div>}
         <div className="form-grid">
           <label className="field"><span>العلامة التجارية</span>
             <select value={store.brandName} disabled><option>{store.brandName}</option></select>
           </label>
           <label className={fieldClass('type')} data-missing="type"><span>نوع المحتوى <i className="req">*</i></span>
-            <select value={form.typeId} onChange={e => set({ typeId: e.target.value })}>
+            <select value={form.typeId} onChange={e => {
+              const next = CONTENT_TYPES.find(t => t.id === e.target.value)
+              // الشكل بيتبع النوع: نوع واحد الشكل بياخد شكله، ونوع متعدد بيرجع فاضي.
+              set({ typeId: e.target.value, formatId: next && next.formats.length === 1 ? next.formats[0].id : '' })
+            }}>
               {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
+          {typeFormats.length > 0 && <label className={fieldClass('format')} data-missing="format"><span>الشكل {typeFormats.length > 1 && <i className="req">*</i>}</span>
+            <select value={chosenFormat?.id ?? ''} onChange={e => set({ formatId: e.target.value })}>
+              {typeFormats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
+              {typeFormats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </select>
+            <small className="field-note">الشكل بيغيّر بناء النص: الريل بيبدأ بهوك ومشاهد، والكاروسيل بيتقسّم شرائح، والستوري سطر أو سطرين.</small>
+          </label>}
           <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
               {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}

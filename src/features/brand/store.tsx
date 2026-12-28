@@ -92,6 +92,8 @@ export interface ManualPieceInput {
 
 export interface NewPieceInput {
   typeId: string
+  /** شكل النص جوه النوع (ريل، كاروسيل…). فاضي = النوع مالوش أشكال. */
+  formatId?: string
   objectiveId: string
   channelId: string
   profileId: string
@@ -758,6 +760,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       return { piece: null, warnings: [`اختر أولًا: ${missing.join('، ')}.`] }
     }
 
+    // الشكل لازم يبقى من أشكال النوع ده: قيمة قديمة من نوع تاني ما بتتبعتش.
+    const format = type.formats.find(f => f.id === input.formatId)
+      ?? (type.formats.length === 1 ? type.formats[0] : undefined)
+
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
@@ -770,6 +776,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       market,
       audience,
       type: type as ContentType,
+      formatId: format?.id ?? '',
       objective,
       brief: input.brief,
       notes: input.notes ?? '',
@@ -794,6 +801,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       typeId: type.id,
       typeLabel: type.label,
+      ...(format ? { formatId: format.id, formatLabel: format.label } : {}),
       objectiveId: objective.id,
       objectiveLabel: objective.label,
       channelId: channel.id,
@@ -953,6 +961,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     if (!existing) return { piece: null, capped: false, warnings: ['المنشور غير موجود.'] }
     const built = await build({
       typeId: existing.typeId,
+      formatId: existing.formatId,
       objectiveId: existing.objectiveId,
       channelId: existing.channelId,
       profileId: existing.profileId,
