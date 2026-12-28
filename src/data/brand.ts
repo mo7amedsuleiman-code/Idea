@@ -34,6 +34,15 @@ export interface DnaField {
   editCount?: number
 }
 
+/** اقتراح شريحة من المحرك قبل ما تبقى سطر في الهوية. الاقتراح بيعدّل ويتضاف
+ *  أو يتشال، وما بيدخلش الهوية غير لما الشخص يقبله. */
+export interface SegmentIdea {
+  id: string
+  name: string
+  detail: string
+  at?: string
+}
+
 export interface AudienceSegment {
   id: string
   name: string

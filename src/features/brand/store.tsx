@@ -31,6 +31,7 @@ import {
   type ExtractedField,
   type GlossaryTerm,
   type Market,
+  type SegmentIdea,
   type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf, DEFAULT_FIELD_MAX,
   DEFAULT_STYLE, dialectName, marketDialectCode } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
@@ -47,6 +48,43 @@ type FieldValues = Record<string, string>
 
 const valuesOf = (fields: DnaField[]): FieldValues =>
   Object.fromEntries(fields.map(f => [f.id, f.value]))
+
+// الاقتراح بيدخل من نفس رد الاستخراج: حقل الجمهور بمفتاحه أو بمسمّاه.
+const isAudienceRow = (row: { key?: string; label?: string }) => {
+  const key = String(row.key ?? '').toLowerCase()
+  const label = String(row.label ?? '')
+  return key === 'audience' || key === 'segments' || /جمهور|شرائح|شريحة/.test(label)
+}
+
+// مطابقة أسماء الشرائح: تشكيل وهمزات و«ال» التعريف ما بيفرقوش.
+const foldArabic = (value: string) => String(value || '')
+  .replace(/[\u064B-\u0652\u0640]/g, '')
+  .replace(/[أإآ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .toLowerCase()
+
+// رد المحرك بيوصف الجمهور في فقرة أو قايمة. التقسيم هنا حتمي (مش مكالمة
+// تانية): أسطر، نقاط، فواصل منقوطة، أو جمل. الاسم والوصف قابلين للتعديل في
+// الشاشة قبل الإضافة، فالتقسيم مش لازم يكون مثالي.
+const splitSegments = (value: string): { name: string; detail: string }[] => {
+  const raw = String(value || '').replace(/\r/g, '').trim()
+  if (!raw) return []
+  let parts = raw.split(/\n+|•|·|؛|\u061B/).map(part => part.trim()).filter(Boolean)
+  if (parts.length < 2) {
+    parts = raw.split(/(?<=[.!؟])\s+/).map(part => part.trim()).filter(Boolean)
+  }
+  return parts.slice(0, 3).map(part => {
+    const clean = part.replace(/^[\s•·\-–—٠-٩0-9.)]+/, '').trim()
+    const split = clean.match(/^(.{3,40}?)\s*[:—–]\s*(.+)$/)
+    if (split) return { name: split[1].trim().slice(0, 60), detail: split[2].trim() }
+    const words = clean.split(/\s+/)
+    const name = words.length > 6 ? words.slice(0, 5).join(' ') : clean
+    return { name: name.slice(0, 60), detail: clean }
+  }).filter(part => part.name && part.detail)
+}
 
 // «القطاع» حقل حقيقي في الهوية، مش سطر جوّه الوصف: هو اللي بيروح للمحرك domain
 // وبيفلتر معجم السوق. بيضاف مرة واحدة لأي مساحة فيها حقول، ومساحة فاضية تمامًا
@@ -153,6 +191,18 @@ interface BrandStore {
   /** سطر جديد في الهوية: شريحة جمهور أو حقيقة/قيد. */
   addEntry: (tab: 'audience' | 'facts', label: string, value: string) => void
   removeEntry: (id: string) => void
+  /** اقتراحات شرائح من المحرك لسه ما دخلتش الهوية. */
+  segmentIdeas: SegmentIdea[]
+  /** مكالمة اقتراح شغالة دلوقتي: الزرار بيتقفل لحد ما ترد. */
+  suggesting: boolean
+  /** اقتراح شرائح الجمهور من الهوية اللي موجودة. ضغطة = مكالمة واحدة. */
+  suggestSegments: () => Promise<void>
+  /** تعديل اقتراح قبل ما يتضاف. */
+  editIdea: (id: string, patch: { name?: string; detail?: string }) => void
+  /** الاقتراح بقى سطر في الهوية. */
+  acceptIdea: (id: string) => void
+  /** الاقتراح اتشال من غير ما يدخل الهوية. */
+  dropIdea: (id: string) => void
   saveDraft: () => void
   approve: (reason: string) => DnaVersion
   revertTo: (versionId: string) => void
@@ -252,6 +302,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const [questions, setQuestions] = useState<DiscoveryQuestion[]>(() => mergeQuestions(persisted?.questions ?? seedQuestions))
   const [docs, setDocs] = useState<DiscoveryDoc[]>(persisted?.docs ?? seedDocs)
   const [extracts, setExtracts] = useState<ExtractedField[]>(persisted?.extracts ?? seedExtracts)
+  const [segmentIdeas, setSegmentIdeas] = useState<SegmentIdea[]>(persisted?.segmentIdeas ?? [])
+  const [suggesting, setSuggesting] = useState(false)
   const [pieces, setPieces] = useState<ContentPiece[]>(persisted?.pieces ?? [])
   const [planId, setPlanId] = useState<string>(persisted?.planId ?? DEFAULT_PLAN_ID)
   const [marketingExpert, setMarketingExpert] = useState<boolean>(persisted?.marketingExpert === true)
@@ -294,6 +346,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setQuestions(next.questions)
     setDocs(next.docs)
     setExtracts(next.extracts)
+    setSegmentIdeas(next.segmentIdeas ?? [])
     setPieces(next.pieces)
     saveStore(next, savedAt ?? undefined)
   }, [])
@@ -322,9 +375,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces })
     syncRef.current.markDirty(envelope)
-  }, [planId, marketingExpert, brandProfile, workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, marketingExpert, brandProfile, workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces])
 
   useEffect(() => { hydrating.current = false })
 
@@ -412,10 +465,98 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify(field ? `اتشال «${field.label}» من الهوية.` : 'اتشال السطر من الهوية.')
   }
 
+  // ---------------- اقتراح شرائح الجمهور ----------------
+  //
+  // مسار الاستخراج نفسه هو اللي بيقرا الهوية: بنبعت نص الهوية كأنه مستند،
+  // والمحرك بيرجّع حقل الجمهور، وإحنا بنقسّمه شرائح. مفيش مسار جديد على
+  // السيرفر ومفيش ملف worker جديد — نفس /api/extract ونفس الرد.
+  // ضغطة واحدة على الزرار = مكالمة واحدة، وما بتبقاش تلقائية أبدًا: حصة
+  // المحرك مشتركة والمكالمة الفاشلة بتتحسب.
+  const acceptIdea = (id: string) => {
+    const idea = segmentIdeas.find(item => item.id === id)
+    if (!idea) return
+    addEntry('audience', idea.name, idea.detail)
+    setSegmentIdeas(current => current.filter(item => item.id !== id))
+  }
+
+  const dropIdea = (id: string) => {
+    const idea = segmentIdeas.find(item => item.id === id)
+    setSegmentIdeas(current => current.filter(item => item.id !== id))
+    if (idea) notify(`اتشال اقتراح «${idea.name.trim() || 'شريحة'}». ما اتضافش للهوية.`)
+  }
+
+  const editIdea = (id: string, patch: { name?: string; detail?: string }) => {
+    setSegmentIdeas(current => current.map(item => (item.id === id
+      ? { ...item, ...(patch.name === undefined ? {} : { name: patch.name.slice(0, 60) }), ...(patch.detail === undefined ? {} : { detail: patch.detail.slice(0, DEFAULT_FIELD_MAX) }) }
+      : item)))
+  }
+
+  const suggestSegments = async () => {
+    if (suggesting) return
+    const valueOfField = (id: string) => fields.find(field => field.id === id)?.value.trim() ?? ''
+    const sector = valueOfField('f-sector')
+    const identity = valueOfField('f-identity')
+    // الهوية الرقيقة ما بتبعتش مكالمة: الاقتراح من غير وصف وقطاع بيبقى تخمين،
+    // والمكالمة بتتحسب على حصته.
+    if (!identity || !sector) {
+      notify(!identity
+        ? 'الاقتراح محتاج «وصف العلامة» الأول. املأه في الأساسية · الهوية، وبعدها اطلب الاقتراح.'
+        : 'الاقتراح محتاج «القطاع» الأول. املأه في الأساسية · الهوية، وبعدها اطلب الاقتراح.')
+      return
+    }
+    if (!session.token) { notify('الاقتراح محتاج تسجيل دخول. سجّل دخول وجرّب تاني.'); return }
+    const market = markets.find(item => item.id === workspaceMarketId)
+    const existing = fields.filter(field => field.id.startsWith('f-aud-seg-')).map(field => field.label.trim()).filter(Boolean)
+    const text = [
+      'هوية العلامة الحالية',
+      `اسم العلامة: ${valueOfField('f-name') || brandProfile.name?.trim() || ''}`,
+      `القطاع: ${sector}`,
+      `وصف العلامة: ${identity}`,
+      market?.name ? `السوق: ${market.name}` : '',
+      valueOfField('f-tone') ? `نبرة العلامة: ${valueOfField('f-tone')}` : '',
+      existing.length ? `شرائح مسجّلة عندنا بالفعل: ${existing.join(' · ')}` : '',
+      '',
+      'اقترح من الهوية دي شرائح جمهور جديدة (٢–٣ شرائح). كل شريحة: اسم قصير، ووصف فيه مين العميل واحتياجه والاعتراض اللي بيمنعه. ما تكررش الشرائح المسجلة، وما تخترعش معلومة مش في الهوية.',
+    ].filter(Boolean).join('\n')
+    setSuggesting(true)
+    try {
+      const result = await extractFields(session.token, text, 'هوية العلامة')
+      const rows = result.fields ?? []
+      const audienceRows = rows.filter(row => isAudienceRow(row))
+      const taken = new Set(existing.map(foldArabic))
+      const ideas: SegmentIdea[] = []
+      audienceRows.forEach(row => {
+        splitSegments(row.value).forEach(part => {
+          const key = foldArabic(part.name)
+          if (!key || taken.has(key) || ideas.some(idea => foldArabic(idea.name) === key)) return
+          taken.add(key)
+          ideas.push({ id: `s-${Date.now()}-${ideas.length}`, name: part.name, detail: part.detail })
+        })
+      })
+      if (!ideas.length) {
+        notify('المحرك ما رجّعش شرائح جديدة من الهوية دي. زوّد تفاصيل في «وصف العلامة» وجرّب تاني.')
+        return
+      }
+      setSegmentIdeas(ideas.slice(0, 3))
+      setAudit(current => [
+        { id: `a-${Date.now()}`, at: nowStamp(), actor: 'المحرك', action: 'اقترح شرائح جمهور من الهوية', target: `${ideas.length} اقتراح` },
+        ...current,
+      ])
+      notify(`وصلوا ${arabicDigits(ideas.length)} اقتراح. عدّل اللي تحبه وضيف اللي يعجبك — مفيش حاجة بتتضاف لوحدها.`)
+    } catch (err) {
+      const api = err as { message?: string; code?: string }
+      notify(api && api.code === 'quota_exhausted'
+        ? 'المحرك مشغول أو حصته خلصت. استنى دقيقة وجرّب تاني.'
+        : api && api.message ? api.message : 'تعذّر جلب الاقتراحات. جرّب تاني.')
+    } finally {
+      setSuggesting(false)
+    }
+  }
+
   // The screens that say «حفظ» write the whole workspace right now and say
   // when, instead of only showing a toast over work that was already saved.
   const saveNow = (label?: string) => {
-    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces })
     syncRef.current.markDirty(envelope)
     const at = new Intl.DateTimeFormat('ar-EG-u-nu-arab', { hour: 'numeric', minute: '2-digit' }).format(new Date())
     notify(label ? `اتحفظ ${label} في مساحة العمل · ${at}.` : `اتحفظت مساحة العمل · ${at}.`)
@@ -1269,7 +1410,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, workspaceMarketId, setWorkspaceMarket, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, editField, addEntry, removeEntry, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
+    setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,

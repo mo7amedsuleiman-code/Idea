@@ -432,6 +432,19 @@
 .bi-entry-form{display:grid;gap:10px;background:#fff;border:1px dashed var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
 .bi-entry-add{align-self:flex-start}
 .bi-entry-remove{color:var(--danger)}
+/* اقتراح الشرائح: زرار صريح، وسطر بيقول إن الضغطة مكالمة واحدة، وبطاقات
+   اقتراح بتتعدّل وتتضاف أو تتشال — مفيش اقتراح بيدخل الهوية لوحده. */
+.bi-suggest{display:grid;gap:6px;margin:0 0 14px}
+.bi-suggest .button{align-self:flex-start}
+.bi-suggest-note{font-size:10px;line-height:1.9;color:var(--muted);max-width:64ch}
+.bi-ideas{display:grid;gap:10px;margin:0 0 14px;padding:12px;border:1px dashed var(--border);border-radius:12px;background:#fff}
+.bi-ideas .bi-subhead{margin:0 0 4px}
+.bi-idea{background:var(--surface-2)}
+.bi-idea .field span{font-size:10px}
+@media (max-width:640px){
+  .bi-suggest .button{width:100%;justify-content:center}
+  .bi-ideas{padding:10px}
+}
 @media (max-width:560px){
   .bi-entry-add{width:100%;justify-content:center}
   .bi-field-actions .button{flex:1}

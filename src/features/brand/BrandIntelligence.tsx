@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Trash2, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, fieldMax, type DnaField, type DnaTabId } from '../../data/brand'
+import { arabicDigits, DEFAULT_FIELD_MAX, fieldMax, type DnaField, type DnaTabId } from '../../data/brand'
 import { useBrandData } from './store'
 import { useSession } from '../../lib/session'
 import { requestIdentityHelp } from '../../lib/api'
@@ -330,6 +330,31 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
       <h3>{copy.title}</h3>
       <span>{rows.length ? `${arabicDigits(rows.length)} ${copy.unit} في الملف` : copy.none}</span>
     </div>
+    {tab === 'audience' && <div className="bi-suggest">
+      <button className="button button-outline" onClick={() => { void store.suggestSegments() }} disabled={store.suggesting}>
+        <Sparkles size={15} /> {store.suggesting ? 'بجيب اقتراحات…' : 'اقترح شرائح'}
+      </button>
+      {/* الحصة مشتركة والمكالمة الفاشلة بتتحسب: الشخص لازم يعرف إن الضغطة مكالمة. */}
+      <small className="bi-suggest-note">ضغطة واحدة = مكالمة واحدة للمحرك، وما بتتكررش لوحدها. الاقتراحات بتوصلك للمراجعة هنا، وما بتتحطش في الهوية غير لما تقبلها.</small>
+    </div>}
+    {tab === 'audience' && store.segmentIdeas.length > 0 && <div className="bi-ideas">
+      <div className="bi-subhead">
+        <h3><Sparkles size={14} /> اقتراحات من الهوية</h3>
+        <span>{arabicDigits(store.segmentIdeas.length)} اقتراح — مش في الهوية لسه</span>
+      </div>
+      {store.segmentIdeas.map(idea => <div className="bi-entry bi-idea" key={idea.id}>
+        <label className="field"><span>{copy.nameLabel}</span>
+          <input value={idea.name} maxLength={60} onChange={event => store.editIdea(idea.id, { name: event.target.value })} />
+        </label>
+        <label className="field"><span>{copy.textLabel}</span>
+          <textarea rows={3} maxLength={DEFAULT_FIELD_MAX} value={idea.detail} onChange={event => store.editIdea(idea.id, { detail: event.target.value })} />
+        </label>
+        <div className="bi-field-actions">
+          <button className="button button-primary button-small" disabled={!idea.name.trim() || !idea.detail.trim()} onClick={() => store.acceptIdea(idea.id)}><Plus size={14} /> أضف للهوية</button>
+          <button className="button button-outline button-small bi-entry-remove" onClick={() => store.dropIdea(idea.id)}><Trash2 size={14} /> حذف</button>
+        </div>
+      </div>)}
+    </div>}
     {!rows.length && <p className="muted-note">{copy.empty}</p>}
     {rows.length > 0 && <div className="bi-entry-list">
       {rows.map(row => {

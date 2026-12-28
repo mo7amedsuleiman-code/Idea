@@ -22,6 +22,7 @@ import {
   type DnaVersion,
   type ExtractedField,
   type Market,
+  type SegmentIdea,
   normaliseProfile,
   dialectCodeOf,
   type WritingProfile,
@@ -80,6 +81,9 @@ export interface StoredShape {
   questions: DiscoveryQuestion[]
   docs: DiscoveryDoc[]
   extracts: ExtractedField[]
+  /** اقتراحات شرائح الجمهور اللي لسه ما دخلتش الهوية: بتتحفظ عشان ما تضيعش
+   *  لو الصفحة اتعملت من جديد قبل ما الشخص يراجعها. */
+  segmentIdeas: SegmentIdea[]
   pieces: ContentPiece[]
 }
 
@@ -209,6 +213,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     questions: byId(seedQuestions, data.questions),
     docs: byId(seedDocs, data.docs),
     extracts: byId(seedExtracts, data.extracts),
+    segmentIdeas: Array.isArray(data.segmentIdeas) ? (data.segmentIdeas as SegmentIdea[]) : [],
     // «معتمد» اتقسم لـ«قيد التنفيذ» و«منشور»: أي قطعة محفوظة بالحالة القديمة
     // بتتقرأ كـ«قيد التنفيذ»، فالبيانات القديمة ماتضيعش ومفيش قاموسين.
     pieces: Array.isArray(data.pieces)
