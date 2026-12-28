@@ -31,7 +31,7 @@ import {
   type ExtractedField,
   type GlossaryTerm,
   type Market,
-  type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf } from '../../data/brand'
+  type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf, DEFAULT_FIELD_MAX } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { approvedExamples, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
@@ -138,6 +138,11 @@ interface BrandStore {
   activeVersion: DnaVersion
   pendingFields: DnaField[]
   setField: (id: string, value: string) => void
+  /** تعديل حقل معتمد: القيمة بتتحدث، والأثر (مين وامتى) بيفضل معاه. */
+  editField: (id: string, value: string, label?: string) => void
+  /** سطر جديد في الهوية: شريحة جمهور أو حقيقة/قيد. */
+  addEntry: (tab: 'audience' | 'facts', label: string, value: string) => void
+  removeEntry: (id: string) => void
   saveDraft: () => void
   approve: (reason: string) => DnaVersion
   revertTo: (versionId: string) => void
@@ -317,6 +322,76 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setBaseline(current => (current[id] === capped ? current : { ...current, [id]: capped }))
   }
 
+  // التعديل بعد الاعتماد: القيمة الجديدة بتحل محل القديمة، والقديمة لسه محفوظة
+  // في نسخ الهوية وسجل النشاط. الحقل بيفضل معتمد، ومعاه أثر بيقول مين عدّل وامتى
+  // — عشان التعديل ما يمسحش تاريخ الاعتماد في السر.
+  const editField = (id: string, value: string, label?: string) => {
+    const field = fields.find(f => f.id === id)
+    const capped = value.slice(0, fieldMax(id))
+    const at = nowStamp()
+    const named = (label ?? '').trim()
+    setFields(current => current.map(f => (f.id === id
+      ? {
+          ...f,
+          ...(named ? { label: named } : {}),
+          value: capped,
+          status: 'approved' as const,
+          approvedAt: f.approvedAt ?? at,
+          approvedBy: f.approvedBy ?? 'أنت',
+          editedAt: at,
+          editedBy: 'أنت',
+          editCount: (f.editCount ?? 0) + 1,
+        }
+      : f)))
+    setBaseline(current => ({ ...current, [id]: capped }))
+    if (field) {
+      setAudit(current => [
+        { id: `a-${Date.now()}`, at, actor: 'أنت', action: 'عدّل حقلًا معتمدًا في الهوية', target: named || field.label },
+        ...current,
+      ])
+    }
+    notify(`اتحفظ تعديل «${named || field?.label || ''}» واعتُمد من جديد.`)
+  }
+
+  // سطر جديد في الهوية بيتخزن كحقل في تابّه، فبيروح مع الطلب زي أي حقل تاني:
+  // مفيش نموذج بيانات تاني بيتجمع في الشاشة وما بيوصلش للمحرك.
+  const addEntry = (tab: 'audience' | 'facts', label: string, value: string) => {
+    const at = nowStamp()
+    const id = `${tab === 'audience' ? 'f-aud-seg-' : 'f-fact-row-'}${Date.now()}`
+    const field: DnaField = {
+      id,
+      tab,
+      label: label.trim(),
+      value: value.trim().slice(0, DEFAULT_FIELD_MAX),
+      status: 'approved',
+      source: 'أُضيف يدويًا',
+      approvedAt: at,
+      approvedBy: 'أنت',
+    }
+    setFields(current => [...current, field])
+    setBaseline(current => ({ ...current, [id]: field.value }))
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at, actor: 'أنت', action: tab === 'audience' ? 'أضاف شريحة جمهور' : 'أضاف حقيقة أو قيدًا', target: field.label },
+      ...current,
+    ])
+    notify(tab === 'audience' ? `اتضافت شريحة «${field.label}».` : `اتضاف «${field.label}» للهوية.`)
+  }
+
+  const removeEntry = (id: string) => {
+    const field = fields.find(f => f.id === id)
+    setFields(current => current.filter(f => f.id !== id))
+    setBaseline(current => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'حذف سطرًا من الهوية', target: field?.label ?? id },
+      ...current,
+    ])
+    notify(field ? `اتشال «${field.label}» من الهوية.` : 'اتشال السطر من الهوية.')
+  }
+
   // The screens that say «حفظ» write the whole workspace right now and say
   // when, instead of only showing a toast over work that was already saved.
   const saveNow = (label?: string) => {
@@ -347,7 +422,12 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       changes: changed.map(f => ({ field: f.label, before: baseline[f.id] || '—', after: f.value })),
     }
     setVersions(current => [version, ...current.map(v => ({ ...v, status: 'archived' as const }))])
-    setFields(current => current.map(f => ({ ...f, status: 'approved' as const })))
+    setFields(current => current.map(f => ({
+      ...f,
+      status: 'approved' as const,
+      approvedAt: f.approvedAt ?? nowStamp(),
+      approvedBy: f.approvedBy ?? 'أنت',
+    })))
     setBaseline(valuesOf(fields))
     setAudit(current => [
       { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اعتمد نسخة جديدة من الهوية', target: version.label, versionId: version.id },
@@ -1073,7 +1153,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     profile: brandProfile, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
-    setField, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
+    setField, editField, addEntry, removeEntry, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
     createPiece, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,

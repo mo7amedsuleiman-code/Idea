@@ -25,6 +25,13 @@ export interface DnaField {
   hint?: string
   source?: string
   status: Status
+  // أثر الاعتماد: مين اعتمد الحقل وامتى. التعديل بعد كده ما بيمسحوش — بيضيف
+  // عليه وقت آخر تعديل ومين عمله وعدد المرات.
+  approvedAt?: string
+  approvedBy?: string
+  editedAt?: string
+  editedBy?: string
+  editCount?: number
 }
 
 export interface AudienceSegment {

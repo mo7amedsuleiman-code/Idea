@@ -417,3 +417,22 @@
 .bi-price-option.on{border-color:var(--primary);background:var(--accent-tint)}
 .bi-price-option.on strong{color:var(--primary)}
 @media (max-width:520px){.bi-price-options{flex-direction:column}}
+
+/* الحقل المعتمد: بيتعرض للقراءة، وجنبه «تعديل». الحفظ بيرجع يعتمده. */
+.bi-field-read .bi-field-value{margin:0;font-size:11px;line-height:1.9;color:var(--text);background:var(--surface-2);border:1px solid var(--surface-3);border-radius:8px;padding:10px 11px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.bi-field-read .bi-field-empty{color:var(--muted);background:#fff;border-style:dashed}
+.bi-field-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bi-field-trail{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--subtle);line-height:1.7;flex-wrap:wrap}
+/* أسطر الشرائح والحقائق: قايمة + زرار إضافة ظاهر */
+.bi-entry-list{display:grid;gap:10px;margin-bottom:12px}
+.bi-entry{background:var(--surface-2);border:1px solid var(--surface-3);border-radius:10px;padding:12px;display:grid;gap:8px}
+.bi-entry-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bi-entry-head strong{font-size:11px}
+.bi-entry-text{margin:0;font-size:10px;line-height:1.9;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.bi-entry-form{display:grid;gap:10px;background:#fff;border:1px dashed var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+.bi-entry-add{align-self:flex-start}
+.bi-entry-remove{color:var(--danger)}
+@media (max-width:560px){
+  .bi-entry-add{width:100%;justify-content:center}
+  .bi-field-actions .button{flex:1}
+}

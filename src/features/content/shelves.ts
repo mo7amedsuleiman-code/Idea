@@ -300,6 +300,14 @@ const warehouseBrief = (input: JourneyInput) => {
   const bannedWords = value('f-banned')
   const brandFacts = value('f-facts')
   const audienceField = value('f-audience')
+  // الشرائح والحقائق اللي الشخص بيضيفها بنفسه بتتخزن كحقول في تابّها، وبتتبعت
+  // هنا مع الطلب زي أي حقل: الاسم وبعده التفاصيل.
+  const segmentRows = approved
+    .filter(field => field.id.startsWith('f-aud-seg-') && field.value.trim())
+    .map(field => `${field.label}: ${field.value.trim()}`)
+  const constraintRows = approved
+    .filter(field => field.id.startsWith('f-fact-row-') && field.value.trim())
+    .map(field => `${field.label}: ${field.value.trim()}`)
   const nameField = value('f-name')
   // The brand's own product facts travel only when the brief asks for product or
   // service details. Sent with every request they stop being evidence and become
@@ -328,8 +336,10 @@ const warehouseBrief = (input: JourneyInput) => {
     styleBanned ? `ممنوعة في نمط الكتابة: ${clip(styleBanned, 200)}` : '',
     brandFacts ? `حقائق عن العلامة: ${clip(brandFacts)}` : '',
     input.audience?.name ? `الجمهور: ${input.audience.name}${input.audience.summary ? ' — ' + input.audience.summary : ''}` : audienceField ? `الجمهور: ${clip(audienceField)}` : '',
+    segmentRows.length ? `شرائح الجمهور: ${segmentRows.map(row => clip(row, 200)).join('؛ ')}` : '',
     input.audience?.needs?.length ? `يحتاج: ${input.audience.needs.join('، ')}` : '',
     input.audience?.objections?.length ? `يعترض على: ${input.audience.objections.join('، ')}` : '',
+    constraintRows.length ? `حقائق وقيود مسجّلة: ${constraintRows.map(row => clip(row, 200)).join('؛ ')}` : '',
     verified.length ? `حقائق موثّقة: ${verified.map(f => `${f.title}: ${f.detail}`).join(' · ')}` : '',
     `الشكل: ${input.type.shape} — بدون عناوين أقسام وبدون خلاصة.`,
     `القناة: ${input.channelLabel} · الهدف: ${input.objectiveLabel}`,

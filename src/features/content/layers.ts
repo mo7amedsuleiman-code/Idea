@@ -27,11 +27,21 @@ export interface LayerInput {
 
 const value = (fields: DnaField[], id: string) => (fields.find(f => f.id === id)?.value ?? '').trim()
 
+// أسطر اتضافت من الشاشة (شرائح جمهور، حقائق وقيود): الاسم وبعده التفاصيل.
+const entryLines = (fields: DnaField[], prefix: string) =>
+  fields
+    .filter(field => field.id.startsWith(prefix) && field.value.trim())
+    .map(field => `${field.label}: ${field.value.trim()}`)
+
 /** الطبقات الست اللي بيشتغل عليها المحرك. كل قيمة نص أو فاضي؛ الفاضي ما بيتبعتش. */
 export const buildLayers = (input: LayerInput): BrandLayers => {
   const { fields } = input
   const market = input.market
   const profile = input.profile
+  // الشرائح بتروح في «الوصف» جوه طبقة الجمهور، والحقائق في «حقائق» جوه القيود:
+  // نفس المفاتيح اللي الوركر بيعرف لها لابل عربي، فمفيش مفتاح جديد بيوصل بلا اسم.
+  const segments = entryLines(fields, 'f-aud-seg-').join('؛ ')
+  const constraints = entryLines(fields, 'f-fact-row-')
   return {
     core: {
       name: input.brandName || value(fields, 'f-name'),
@@ -48,7 +58,7 @@ export const buildLayers = (input: LayerInput): BrandLayers => {
     },
     audience: {
       audienceName: input.audience?.name || value(fields, 'f-audience'),
-      summary: input.audience?.summary ?? '',
+      summary: input.audience?.summary ?? segments,
       needs: (input.audience?.needs ?? []).join('، '),
       objections: (input.audience?.objections ?? []).join('، '),
     },
@@ -65,7 +75,7 @@ export const buildLayers = (input: LayerInput): BrandLayers => {
       banned: value(fields, 'f-banned'),
       styleBanned: (profile?.banned ?? []).map(w => w.trim()).filter(Boolean).join('، '),
       avoid: (market?.avoid ?? []).join('، '),
-      facts: value(fields, 'f-facts'),
+      facts: [value(fields, 'f-facts'), ...constraints].filter(Boolean).join('؛ '),
       rules: (profile?.rules ?? []).map(r => (r.text ?? '').trim()).filter(Boolean).join('، '),
     },
   }
