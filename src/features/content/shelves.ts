@@ -17,39 +17,181 @@ import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
 
 // أمثلة معتمدة من علامة العميل نفسه: بندي المحرك أسلوبها وطولها.
-// مفيش أمثلة = مفيش حقل في الطلب خالص، فالطلب يفضل مطابق بالبايت للي قبله.
+// الاختيار بالأقرب للطلب، مش بأول المعتمد: النوع والشكل والسوق واللهجة
+// وكلمات الطلب نفسه بترتب الأمثلة، والجديد كسر تعادل وآخر حل لما مفيش أي
+// إشارة. السقف صريح: ٥ أمثلة و٢٠٠٠ حرف، وأقل من مثالين = مفيش حقل خالص،
+// فالطلب يفضل مطابق بالبايت للي قبله.
 export const EXAMPLES_MAX = 5
 export const EXAMPLES_CHARS = 2000
 const EXAMPLES_MIN = 2
 
-export const approvedExamples = (
-  pieces: { status: PieceStatus; title?: string; body?: string; typeId?: string; marketId?: string; approvedAt?: string; updatedAt?: string }[],
-  context: { typeId?: string; marketId?: string },
-): string[] => {
+// الترتيب على مرحلتين: الأول أمثلة نفس السوق واللهجة (مثال بلهجة تانية
+// بيعلم المحرك لهجة غلط، فمش بيتقدّم على مثال بنفس اللهجة مهما كانت كلماته
+// أقرب)، وجوه المرحلة دي النوع والشكل وكلمات الطلب. الكلمات مسقوفة عشان نص
+// طويل ما يغلبش النوع والشكل.
+const W_TYPE = 6
+const W_FORMAT = 4
+const W_WORD_TITLE = 3
+const W_WORD_BODY = 2
+const W_WORDS_CAP = 8
+
+// كلمات وظيفية بتتكرر في كل نص ومش بتقول حاجة عن موضوعه.
+const EXAMPLE_STOP = new Set([
+  'من', 'في', 'على', 'عن', 'الى', 'إلى', 'مع', 'هذا', 'هذه', 'ذلك', 'التي', 'الذي', 'اللي',
+  'كان', 'كانت', 'يكون', 'ان', 'أن', 'او', 'أو', 'ثم', 'لكن', 'لا', 'ما', 'هو', 'هي', 'هم',
+  'كل', 'بعد', 'قبل', 'عند', 'بين', 'حتى', 'قد', 'لقد', 'كما', 'اي', 'أي', 'بعض', 'غير',
+  'مثل', 'فيه', 'فيها', 'عشان', 'علشان', 'كمان', 'برضو', 'جدا', 'جدًا', 'يا', 'ده', 'دي', 'دا',
+  'انا', 'أنا', 'احنا', 'إحنا', 'انتم', 'أنتم', 'عنه', 'عنها', 'منه', 'منها', 'له', 'لها',
+  'بيه', 'بيها', 'ولا', 'لو', 'لما', 'مش', 'و', 'او', 'ال', 'ايضا', 'أيضا',
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'your', 'you', 'our', 'are', 'was', 'will',
+  'about', 'into', 'over', 'they', 'them', 'have', 'has', 'had', 'not', 'but', 'all', 'any', 'can',
+  'how', 'what', 'when', 'where', 'who', 'why', 'its', 'of', 'to', 'in', 'on', 'at', 'as', 'by',
+  'or', 'be', 'is', 'an', 'a', 'it', 'we', 'us', 'their', 'there', 'then', 'than', 'so', 'if', 'no',
+  'do', 'does', 'did', 'up', 'out', 'one', 'new', 'more', 'most', 'also',
+])
+
+/** كلمات النص للمقارنة: توحيد الهمزات والتاء المربوطة والياء، وشيل «ال»
+ *  البادئة والتشكيل، وبعدها الكلمات الوظيفية والقصيرة. */
+const exampleWords = (raw: string): string[] =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064Aa-z0-9]+/g, ' ')
+    .split(' ')
+    .map(word => word.replace(/^(وال|بال|كال|فال|ال)/, ''))
+    .filter(word => word.length >= 3 && !EXAMPLE_STOP.has(word))
+
+/** القطعة زي ما بتتحفظ في المساحة، بس بالحقول اللي الاختيار بيقراها. */
+export interface ExamplePiece {
+  id?: string
+  status: PieceStatus
+  title?: string
+  body?: string
+  typeId?: string
+  formatId?: string
+  marketId?: string
+  profileId?: string
+  approvedAt?: string
+  updatedAt?: string
+}
+
+/** الطلب اللي بيتاخد منه القرب: النوع والشكل والسوق والنمط، وكلام الشخص. */
+export interface ExampleContext {
+  typeId?: string
+  formatId?: string
+  marketId?: string
+  /** النمط اللي الطلب بيتكتب بيه: لهجته هي لهجة الطلب. */
+  profileId?: string
+  /** أنماط المساحة: القطعة بتاخد لهجتها من النمط اللي اتكتبت بيه. */
+  profiles?: { id: string; dialect?: string }[]
+  /** بريف الشخص وتعليماته: الكلمات بتتاخد من كلامه هو، مش من وصف عام. */
+  brief?: string
+  notes?: string
+}
+
+/** مثال مرتّب بدرجته وأسبابه، عشان الاختيار يبان مش يتخمّن. */
+export interface ExamplePick {
+  id?: string
+  title: string
+  text: string
+  chars: number
+  score: number
+  reasons: string[]
+  selected: boolean
+}
+
+const pieceDialect = (piece: ExamplePiece, context: ExampleContext): string => {
+  const profile = context.profiles?.find(item => item.id === piece.profileId)
+  if (profile?.dialect && ENGINE_DIALECTS.includes(profile.dialect)) return profile.dialect
+  return piece.marketId && ENGINE_DIALECTS.includes(piece.marketId) ? piece.marketId : ''
+}
+
+const pieceTime = (piece: ExamplePiece): number => {
+  const time = Date.parse(String(piece.approvedAt ?? piece.updatedAt ?? ''))
+  return Number.isFinite(time) ? time : 0
+}
+
+/** كل المعتمد مرتّب بالأقرب للطلب، وكل واحد معاه سبب ترتيبه. */
+export const explainApprovedExamples = (pieces: ExamplePiece[], context: ExampleContext): ExamplePick[] => {
   const approved = pieces.filter(piece => isApproved(piece.status) && String(piece.body ?? '').trim())
   // نص معتمد واحد مش مثال: ممكن يبقى شاذ. أقل من اتنين = مفيش.
   if (approved.length < EXAMPLES_MIN) return []
-  const score = (piece: typeof approved[number]) =>
-    (piece.typeId && piece.typeId === context.typeId ? 2 : 0) + (piece.marketId && piece.marketId === context.marketId ? 1 : 0)
-  const sorted = [...approved].sort((a, b) =>
-    score(b) - score(a) ||
-    String(b.approvedAt ?? b.updatedAt ?? '').localeCompare(String(a.approvedAt ?? a.updatedAt ?? '')))
-  const out: string[] = []
-  let chars = 0
-  for (const piece of sorted) {
-    if (out.length >= EXAMPLES_MAX) break
+
+  const requestWords = new Set(exampleWords([context.brief, context.notes].filter(Boolean).join(' ')))
+  const requestDialect = (() => {
+    const profile = context.profiles?.find(item => item.id === context.profileId)
+    if (profile?.dialect && ENGINE_DIALECTS.includes(profile.dialect)) return profile.dialect
+    return context.marketId && ENGINE_DIALECTS.includes(context.marketId) ? context.marketId : ''
+  })()
+
+  const ranked = approved.map(piece => {
+    let score = 0
+    const reasons: string[] = []
+    const sameMarket = !!context.marketId && piece.marketId === context.marketId
+    const sameVoice = sameMarket || (!!requestDialect && pieceDialect(piece, context) === requestDialect)
+    if (sameVoice) reasons.push(sameMarket ? 'السوق نفسه' : 'اللهجة نفسها')
+    else reasons.push('سوق تاني: احتياطي')
+    if (context.typeId && piece.typeId === context.typeId) {
+      score += W_TYPE
+      reasons.push('النوع نفسه')
+    }
+    if (context.formatId && piece.formatId && piece.formatId === context.formatId) {
+      score += W_FORMAT
+      reasons.push('الشكل نفسه')
+    }
+    const titleWords = new Set(exampleWords(piece.title ?? ''))
+    const bodyWords = new Set(exampleWords(piece.body ?? ''))
+    const hits: string[] = []
+    let wordScore = 0
+    requestWords.forEach(word => {
+      if (titleWords.has(word)) {
+        wordScore += W_WORD_TITLE
+        hits.push(word)
+      } else if (bodyWords.has(word)) {
+        wordScore += W_WORD_BODY
+        hits.push(word)
+      }
+    })
+    if (hits.length) {
+      score += Math.min(wordScore, W_WORDS_CAP)
+      reasons.push(`كلمات مشتركة: ${hits.slice(0, 4).join('، ')}`)
+    }
     const text = [piece.title, piece.body].filter(Boolean).join('\n').trim()
-    if (!text) continue
-    // السقف على الحروف كلها: البرومبت ما يكبرش بلا حدود.
-    if (chars + text.length > EXAMPLES_CHARS) {
-      if (out.length >= EXAMPLES_MIN) break
+    return { id: piece.id, title: String(piece.title ?? '').trim(), text, chars: text.length, score, reasons, selected: false, piece, sameVoice }
+  })
+
+  // الترتيب: نفس اللهجة الأول، وبعدها الدرجة، وبعدها الأحدث، وبعدها المعرّف —
+  // نفس الطلب بيدي نفس الأمثلة.
+  ranked.sort((a, b) =>
+    Number(b.sameVoice) - Number(a.sameVoice) ||
+    b.score - a.score ||
+    pieceTime(b.piece) - pieceTime(a.piece) ||
+    String(a.id ?? '').localeCompare(String(b.id ?? '')))
+
+  // السقف على العدد والحروف مع بعض: البرومبت ما يكبرش بلا حدود.
+  let chars = 0
+  let count = 0
+  for (const pick of ranked) {
+    if (!pick.text) continue
+    if (count >= EXAMPLES_MAX) break
+    if (chars + pick.chars > EXAMPLES_CHARS) {
+      if (count >= EXAMPLES_MIN) break
       continue
     }
-    out.push(text)
-    chars += text.length
+    pick.selected = true
+    count += 1
+    chars += pick.chars
   }
-  return out.length >= EXAMPLES_MIN ? out : []
+  if (count < EXAMPLES_MIN) return []
+  return ranked.map(({ piece: _piece, ...pick }) => pick)
 }
+
+/** الأمثلة اللي بتتبعت للمحرك: الأقرب للطلب، بنفس الترتيب. */
+export const approvedExamples = (pieces: ExamplePiece[], context: ExampleContext): string[] =>
+  explainApprovedExamples(pieces, context).filter(pick => pick.selected).map(pick => pick.text)
 
 export interface JourneyInput extends AssembleInput {
   type: ContentType

@@ -999,8 +999,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
-      // أمثلة الأسلوب: منشورات المساحة المعتمدة بس (قيد التنفيذ أو منشور).
-      examples: approvedExamples(pieces, { typeId: type.id, marketId: market.id }),
+      // أمثلة الأسلوب: منشورات المساحة المعتمدة بس (قيد التنفيذ أو منشور)،
+      // والأقرب للطلب الأول: النوع والشكل والسوق واللهجة وكلام الشخص.
+      examples: approvedExamples(pieces, {
+        typeId: type.id,
+        formatId: format?.id,
+        marketId: market.id,
+        profileId: profile.id,
+        profiles,
+        brief: input.brief,
+        notes: input.notes ?? '',
+      }),
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
