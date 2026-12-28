@@ -58,6 +58,9 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   // undefined = السيرفر لسه ما قالش؛ null = قال مفيش باقة مفعّلة.
   const [activePlan,setActivePlan]=useState<string|null|undefined>(()=>readActivePlan())
   const managed=activePlan===undefined ? isManagedPlan(planId) : !!activePlan && isManagedPlan(activePlan)
+  // البراند الأساسي = أول براند على الحساب (السيرفر بيرجّعهم بترتيب created_at
+  // ASC). القايمة بتحكي عن نوع البراند مش عن صلاحية حد: اللي مش مدير بيفضل «عضو».
+  const primaryBrandId = workspaces[0]?.id ?? ''
   const currentPlan=planById(activePlan===undefined ? planId : (activePlan ?? undefined))
   const planLabel=activePlan===undefined ? currentPlan.label : (activePlan ? currentPlan.label : 'مفيش باقة مفعّلة')
   const hasPlan=activePlan===undefined || !!activePlan
@@ -70,7 +73,7 @@ export function Header({onMenu}:{onMenu:()=>void}) {
           ? <button className="context-button" onClick={()=>setSwitchOpen(v=>!v)} aria-expanded={switchOpen}>{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span><ChevronDown size={14}/></button>
           : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span>}
         {signedIn&&<button className="add-brand-button" onClick={()=>{setBrandError('');setAddBrandOpen(true)}} title="أضف براند"><Plus size={14}/><span>أضف براند</span></button>}
-        {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.caps?.manager?'مدير':'عضو'}</small></button>)}</div>}
+        {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.id===primaryBrandId?'الأساسي':'فرعي'}</small></button>)}</div>}
       </div>
     </div>
     <div className="topbar-search-wrap">
