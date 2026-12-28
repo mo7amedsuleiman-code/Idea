@@ -66,8 +66,9 @@ export function Library() {
 
     {adding && <PieceForm
       submitLabel="حفظ في المكتبة"
+      allowApproved
       onSubmit={value => {
-        const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, designerBrief: value.designerBrief, status: value.status })
+        const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, designerBrief: value.designerBrief, status: value.status, approved: value.approved })
         setAdding(false)
         setSelectedId(piece.id)
       }}
@@ -214,10 +215,12 @@ export function Library() {
 }
 
 /** نموذج موحّد لإضافة محتوى من بره المنصة وتعديله: نفس حقول التقويم. */
-function PieceForm({ initial, submitLabel, onSubmit, onCancel }: {
+function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: {
   initial?: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus }
   submitLabel: string
-  onSubmit: (value: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus }) => void
+  /** «أضف محتوى من بره» بس: العميل عنده محتوى معتمد جاهز يرفعه. */
+  allowApproved?: boolean
+  onSubmit: (value: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus; approved?: boolean }) => void
   onCancel: () => void
 }) {
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -225,7 +228,7 @@ function PieceForm({ initial, submitLabel, onSubmit, onCancel }: {
   const [channels, setChannels] = useState<string[]>(initial?.channels.length ? initial.channels : ['instagram'])
   const [typeId, setTypeId] = useState(initial?.typeId ?? 'social')
   const [brief, setBrief] = useState(initial?.designerBrief ?? '')
-  const [status, setStatus] = useState<PieceStatus>(initial?.status ?? 'draft')
+  const [status, setStatus] = useState<PieceStatus | 'approved'>(initial?.status ?? 'draft')
   const toggle = (id: string) => setChannels(current => current.includes(id)
     ? (current.length > 1 ? current.filter(x => x !== id) : current)
     : [...current, id])
@@ -251,6 +254,7 @@ function PieceForm({ initial, submitLabel, onSubmit, onCancel }: {
       <label className="field"><span>الحالة</span>
         <select value={status} onChange={e => setStatus(e.target.value as PieceStatus)}>
           {(['idea', 'draft', 'review'] as PieceStatus[]).map(state => <option key={state} value={state}>{statusLabel[state]}</option>)}
+          {allowApproved && <option value="approved">معتمد</option>}
         </select>
       </label>
       <label className="field full-field"><span>بريف المصمم</span>
@@ -258,7 +262,12 @@ function PieceForm({ initial, submitLabel, onSubmit, onCancel }: {
       </label>
     </div>
     <div className="form-actions">
-      <button className="button button-primary" disabled={!title.trim()} onClick={() => onSubmit({ title: title.trim(), body, channels, typeId, designerBrief: brief, status })}>{submitLabel}</button>
+      <button className="button button-primary" disabled={!title.trim()} onClick={() => onSubmit({
+        title: title.trim(), body, channels, typeId, designerBrief: brief,
+        status: status === 'approved' ? 'published' : status,
+        approved: status === 'approved',
+      })}>{submitLabel}</button>
+      {status === 'approved' && <span className="muted-note">هيتحفظ «منشور» بتاريخ اعتماد، وبيدخل أمثلة الأسلوب في التوليد.</span>}
       <button className="button button-outline" onClick={onCancel}>إلغاء</button>
     </div>
   </section>

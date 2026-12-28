@@ -86,6 +86,8 @@ export interface ManualPieceInput {
   typeId: string
   designerBrief?: string
   status: import('../../data/content').PieceStatus
+  /** اتضاف وهو معتمد: بيتحفظ «منشور» بتاريخ اعتماد، زي الاعتماد من جوه التطبيق. */
+  approved?: boolean
 }
 
 export interface NewPieceInput {
@@ -842,11 +844,16 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       origin: 'manual',
       channels,
       designerBrief: input.designerBrief?.trim() || undefined,
-      status: input.status,
+      // «معتمد» من الفورم معناها إن العميل نشرها فعلًا: بتتحفظ «منشور» بتاريخ
+      // اعتماد زي ما الاعتماد من جوه التطبيق بيعمل.
+      status: input.approved ? 'published' : input.status,
+      ...(input.approved ? { approvedAt: now, approvedBy: 'أنت' } : {}),
       version: 1,
       createdAt: now,
       updatedAt: now,
-      history: [{ at: now, action: 'أُضيف من بره المنصة', by: 'أنت' }],
+      history: [
+        { at: now, action: input.approved ? 'أُضيف من بره المنصة — معتمد' : 'أُضيف من بره المنصة', by: 'أنت' },
+      ],
     }
     setPieces(current => [piece, ...current])
     setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'إضافة محتوى من بره المنصة', target: piece.title, versionId: piece.dnaVersionId }, ...current])
