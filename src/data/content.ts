@@ -39,31 +39,30 @@ export interface ContentType extends Choice {
 
 export const CONTENT_TYPES: ContentType[] = [
   { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true, formats: [
-    { id: 'post', label: 'منشور صورة' },
-    { id: 'carousel', label: 'كاروسيل' },
-    { id: 'reel', label: 'ريل' },
-    { id: 'story', label: 'ستوري' },
+    { id: 'post', label: 'Image Post' },
+    { id: 'carousel', label: 'Carousel' },
+    { id: 'reel', label: 'Reel' },
+    { id: 'story', label: 'Story' },
   ] },
   { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true, formats: [
-    { id: 'ad_image', label: 'إعلان صورة' },
-    { id: 'ad_video', label: 'إعلان فيديو' },
+    { id: 'ad_image', label: 'Image Ad' },
+    { id: 'ad_video', label: 'Video Ad' },
   ] },
   { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true, formats: [
-    { id: 'message_reply', label: 'رد على رسالة' },
-    { id: 'canned_reply', label: 'رد جاهز' },
+    { id: 'message_reply', label: 'Support Reply' },
+    { id: 'canned_reply', label: 'Canned Reply' },
   ] },
-  { id: 'corporate', label: 'بيان مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false, formats: [
-    { id: 'article', label: 'مقال' },
-    { id: 'press_release', label: 'بيان صحفي' },
+  { id: 'corporate', label: 'مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false, formats: [
+    { id: 'article', label: 'Article' },
   ] },
   { id: 'explain', label: 'شرح وتعليم', hint: 'فكرة واحدة، وخطوات مرقّمة', workerType: 'explain', shape: 'فكرة · شرح · خطوات', maxChars: 900, ctaExpected: false, formats: [
-    { id: 'explainer', label: 'إكسبلينر' },
-    { id: 'feature_doc', label: 'توثيق ميزة' },
-    { id: 'step_guide', label: 'دليل خطوة بخطوة' },
+    { id: 'explainer', label: 'Explainer' },
+    { id: 'feature_doc', label: 'Feature Docs' },
+    { id: 'step_guide', label: 'How-to Guide' },
   ] },
   { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false, formats: [
-    { id: 'ui_text', label: 'نص واجهة' },
-    { id: 'error_message', label: 'رسالة خطأ' },
+    { id: 'ui_text', label: 'UI Text' },
+    { id: 'error_message', label: 'Error Message' },
   ] },
 ]
 
