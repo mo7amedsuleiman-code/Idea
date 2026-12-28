@@ -43,6 +43,8 @@ export interface ModelRequest {
   tenant: string | null
   entries: ModelEntry[]
   limit: number
+  /** نصوص معتمدة من علامة العميل نفسه، تتبعت كأمثلة أسلوب. مش بتتبعت فاضية. */
+  examples?: string[]
 }
 
 export interface ModelBriefReply {

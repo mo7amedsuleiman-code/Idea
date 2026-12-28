@@ -33,7 +33,7 @@ import {
   type Market,
   type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
-import { runJourney } from '../content/shelves'
+import { approvedExamples, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
 import { loadStore, saveStore, type StoredShape } from '../content/persist'
@@ -679,6 +679,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
+      // أمثلة الأسلوب: منشورات المساحة المعتمدة بس (قيد التنفيذ أو منشور).
+      examples: approvedExamples(pieces, { typeId: type.id, marketId: market.id }),
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,

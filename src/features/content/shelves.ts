@@ -8,13 +8,48 @@
 // stays as the fallback and as the shape the post is checked against.
 
 import { DEFAULT_FIELD_MAX, FIELD_MAX_CHARS, facts, fieldMax, LEGACY_DIALECTS, PROFILE_DIALECTS, PROFILE_LANGUAGES, PROFILE_REGISTERS, SPEECH_FORMALITY, dialectLabel, marketDialectCode, profileTitle, segmentLabel, speechOf, type DnaField, type Market, type ProfileStyle, type WritingProfile } from '../../data/brand'
-import { NOTES_MAX_CHARS, workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, type ShelfResult, type TraceItem } from '../../data/content'
+import { NOTES_MAX_CHARS, isApproved, workerGoalFor, type ContentType, type ModelBrief, type PieceFramework, type PieceStatus, type ShelfResult, type TraceItem } from '../../data/content'
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { UNNAMED_BRAND } from '../brand/profile'
 import { buildLayers } from './layers'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
+
+// أمثلة معتمدة من علامة العميل نفسه: بندي المحرك أسلوبها وطولها.
+// مفيش أمثلة = مفيش حقل في الطلب خالص، فالطلب يفضل مطابق بالبايت للي قبله.
+export const EXAMPLES_MAX = 5
+export const EXAMPLES_CHARS = 2000
+const EXAMPLES_MIN = 2
+
+export const approvedExamples = (
+  pieces: { status: PieceStatus; title?: string; body?: string; typeId?: string; marketId?: string; approvedAt?: string; updatedAt?: string }[],
+  context: { typeId?: string; marketId?: string },
+): string[] => {
+  const approved = pieces.filter(piece => isApproved(piece.status) && String(piece.body ?? '').trim())
+  // نص معتمد واحد مش مثال: ممكن يبقى شاذ. أقل من اتنين = مفيش.
+  if (approved.length < EXAMPLES_MIN) return []
+  const score = (piece: typeof approved[number]) =>
+    (piece.typeId && piece.typeId === context.typeId ? 2 : 0) + (piece.marketId && piece.marketId === context.marketId ? 1 : 0)
+  const sorted = [...approved].sort((a, b) =>
+    score(b) - score(a) ||
+    String(b.approvedAt ?? b.updatedAt ?? '').localeCompare(String(a.approvedAt ?? a.updatedAt ?? '')))
+  const out: string[] = []
+  let chars = 0
+  for (const piece of sorted) {
+    if (out.length >= EXAMPLES_MAX) break
+    const text = [piece.title, piece.body].filter(Boolean).join('\n').trim()
+    if (!text) continue
+    // السقف على الحروف كلها: البرومبت ما يكبرش بلا حدود.
+    if (chars + text.length > EXAMPLES_CHARS) {
+      if (out.length >= EXAMPLES_MIN) break
+      continue
+    }
+    out.push(text)
+    chars += text.length
+  }
+  return out.length >= EXAMPLES_MIN ? out : []
+}
 
 export interface JourneyInput extends AssembleInput {
   type: ContentType
@@ -28,6 +63,8 @@ export interface JourneyInput extends AssembleInput {
   frameworkId?: string | null
   /** The brand's sector, when the workspace has one. */
   sector?: string
+  /** Approved posts from this workspace, as style examples. Empty means none. */
+  examples?: string[]
 }
 
 export interface Journey {
@@ -459,7 +496,11 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       audience: segmentLabel(spoken.segment) || null,
       dialectOther: requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() || null : null,
     }
-    const payload = otherNotes ? { ...request, notes: otherNotes } : request
+    // الأمثلة حقل لوحده، وبتتحط بس لما يكون فيه أمثلة: الطلب من غيرها
+    // بيطلع بنفس الشكل القديم بالحرف.
+    const examples = (input.examples ?? []).map(x => String(x ?? '').trim()).filter(Boolean).slice(0, EXAMPLES_MAX)
+    const withExamples = examples.length ? { ...request, examples } : request
+    const payload = otherNotes ? { ...withExamples, notes: otherNotes } : withExamples
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
     try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(payload)) } catch { /* private mode */ }
