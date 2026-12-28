@@ -422,7 +422,7 @@ export function Studio() {
               {typeFormats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
               {typeFormats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
-            <small className="field-note">الشكل بيغيّر بناء النص: الريل بيبدأ بهوك ومشاهد، والكاروسيل بيتقسّم شرائح، والستوري سطر أو سطرين.</small>
+            <small className="field-note">الشكل بيغيّر بناء النص: Reel بيبدأ بهوك ومشاهد، وCarousel بيتقسّم شرائح، وStory سطر أو سطرين.</small>
           </label>}
           <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
