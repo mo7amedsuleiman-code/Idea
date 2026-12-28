@@ -198,6 +198,8 @@ export interface ContentPiece {
   profileName: string
   marketId: string
   marketName: string
+  /** السوق اتاختار بنفسه (فورم الاستيراد أو الاستوديو) — مش تعبئة افتراضية. */
+  marketPicked?: boolean
   audienceId: string
   audienceName: string
   dnaVersionId: string

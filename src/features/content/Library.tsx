@@ -68,7 +68,7 @@ export function Library() {
       submitLabel="حفظ في المكتبة"
       allowApproved
       onSubmit={value => {
-        const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, designerBrief: value.designerBrief, status: value.status, approved: value.approved })
+        const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, marketId: value.marketId, formatId: value.formatId, designerBrief: value.designerBrief, status: value.status, approved: value.approved })
         setAdding(false)
         setSelectedId(piece.id)
       }}
@@ -119,11 +119,19 @@ export function Library() {
 
       <section className="panel piece-panel">
         {selected && editing && <PieceForm
-          initial={{ title: selected.title, body: selected.body, channels: selected.channels?.length ? selected.channels : [selected.channelId], typeId: selected.typeId, designerBrief: selected.designerBrief ?? '', status: selected.status }}
+          initial={{ title: selected.title, body: selected.body, channels: selected.channels?.length ? selected.channels : [selected.channelId], typeId: selected.typeId, marketId: selected.marketId, formatId: selected.formatId, designerBrief: selected.designerBrief ?? '', status: selected.status }}
           submitLabel="حفظ التعديل"
           onSubmit={value => {
             const type = CONTENT_TYPES.find(t => t.id === value.typeId)
-            store.editRow(selected.id, { title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, typeLabel: type?.label ?? selected.typeLabel, designerBrief: value.designerBrief, status: value.status })
+            const market = store.markets.find(m => m.id === value.marketId)
+            const format = type?.formats.find(f => f.id === value.formatId)
+            store.editRow(selected.id, {
+              title: value.title, body: value.body, channels: value.channels,
+              typeId: value.typeId, typeLabel: type?.label ?? selected.typeLabel,
+              ...(market ? { marketId: market.id, marketName: market.name } : {}),
+              formatId: format?.id ?? '', formatLabel: format?.label ?? '',
+              designerBrief: value.designerBrief, status: value.status,
+            })
             setEditing(false)
           }}
           onCancel={() => setEditing(false)}
@@ -138,7 +146,7 @@ export function Library() {
               <Badge tone={statusTone[selected.status]}>{statusLabel[selected.status]}</Badge>
               {selected.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}
               {selected.title && <h3>{selected.title}</h3>}
-              <p>{selected.typeLabel} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
+              <p>{selected.typeLabel}{selected.formatLabel ? ` · ${selected.formatLabel}` : ''} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
             </div>
             <span className="piece-version">نسخة {arabicDigits(selected.version)}</span>
           </div>
@@ -216,18 +224,29 @@ export function Library() {
 
 /** نموذج موحّد لإضافة محتوى من بره المنصة وتعديله: نفس حقول التقويم. */
 function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: {
-  initial?: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus }
+  initial?: { title: string; body: string; channels: string[]; typeId: string; marketId?: string; formatId?: string; designerBrief: string; status: PieceStatus }
   submitLabel: string
   /** «أضف محتوى من بره» بس: العميل عنده محتوى معتمد جاهز يرفعه. */
   allowApproved?: boolean
-  onSubmit: (value: { title: string; body: string; channels: string[]; typeId: string; designerBrief: string; status: PieceStatus; approved?: boolean }) => void
+  onSubmit: (value: { title: string; body: string; channels: string[]; typeId: string; marketId: string; formatId: string; designerBrief: string; status: PieceStatus; approved?: boolean }) => void
   onCancel: () => void
 }) {
+  const store = useBrandData()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [body, setBody] = useState(initial?.body ?? '')
   const [channels, setChannels] = useState<string[]>(initial?.channels.length ? initial.channels : ['instagram'])
   const [typeId, setTypeId] = useState(initial?.typeId ?? 'social')
+  // السوق بيفتح على سوق المساحة، والشكل على أشكال النوع المختار — نفس مصدر
+  // الاستوديو بالحرف، فالمستورد ما بياخدش سوقًا ولا شكلًا من دماغه.
+  const [marketId, setMarketId] = useState(initial?.marketId ?? store.workspaceMarketId ?? store.markets.find(m => m.id === 'eg')?.id ?? store.markets[0]?.id ?? '')
+  const [formatId, setFormatId] = useState(initial?.formatId ?? '')
   const [brief, setBrief] = useState(initial?.designerBrief ?? '')
+  const type = CONTENT_TYPES.find(t => t.id === typeId)
+  const formats = type?.formats ?? []
+  const chosenFormat = formats.length === 1 ? formats[0] : formats.find(f => f.id === formatId)
+  // في الإضافة الجديدة الشكل مطلوب لما النوع له أكتر من شكل. في التعديل بنسيب
+  // القطعة القديمة تتعدّل من غير ما نوقفها على شكل ما اختارتهوش.
+  const formatMissing = !!allowApproved && formats.length > 1 && !chosenFormat
   const [status, setStatus] = useState<PieceStatus | 'approved'>(initial?.status ?? 'draft')
   const toggle = (id: string) => setChannels(current => current.includes(id)
     ? (current.length > 1 ? current.filter(x => x !== id) : current)
@@ -247,8 +266,23 @@ function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: 
         </div>
       </div>
       <label className="field"><span>نوع المحتوى</span>
-        <select value={typeId} onChange={e => setTypeId(e.target.value)}>
+        <select value={typeId} onChange={e => {
+          const next = CONTENT_TYPES.find(t => t.id === e.target.value)
+          setTypeId(e.target.value)
+          setFormatId(next && next.formats.length === 1 ? next.formats[0].id : '')
+        }}>
           {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </label>
+      {formats.length > 0 && <label className="field"><span>الشكل {allowApproved && formats.length > 1 ? <i className="req">*</i> : null}</span>
+        <select value={chosenFormat?.id ?? ''} onChange={e => setFormatId(e.target.value)}>
+          {formats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
+          {formats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+      </label>}
+      <label className="field"><span>السوق</span>
+        <select value={marketId} onChange={e => setMarketId(e.target.value)}>
+          {store.markets.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>
       <label className="field"><span>الحالة</span>
@@ -262,11 +296,12 @@ function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: 
       </label>
     </div>
     <div className="form-actions">
-      <button className="button button-primary" disabled={!title.trim()} onClick={() => onSubmit({
-        title: title.trim(), body, channels, typeId, designerBrief: brief,
+      <button className="button button-primary" disabled={!title.trim() || formatMissing} onClick={() => onSubmit({
+        title: title.trim(), body, channels, typeId, marketId, formatId: chosenFormat?.id ?? '', designerBrief: brief,
         status: status === 'approved' ? 'published' : status,
         approved: status === 'approved',
       })}>{submitLabel}</button>
+      {formatMissing && <span className="muted-note">اختار الشكل الأول — ريل وكاروسيل ومنشور صورة مش مخرَج واحد.</span>}
       {status === 'approved' && <span className="muted-note">هيتحفظ «منشور» بتاريخ اعتماد، وبيدخل أمثلة الأسلوب في التوليد.</span>}
       <button className="button button-outline" onClick={onCancel}>إلغاء</button>
     </div>

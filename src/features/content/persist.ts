@@ -186,6 +186,8 @@ export const deriveMarketId = (data: Partial<StoredShape>): string => {
 
 function withDefaults(data: Partial<StoredShape>): StoredShape {
   const fields = byId(seedFields, data.fields)
+  const marketId = typeof data.marketId === 'string' ? data.marketId : deriveMarketId(data)
+  const storedMarkets = byId(seedMarkets, data.markets)
   const baseline = data.baseline && typeof data.baseline === 'object'
     ? { ...valuesOf(seedFields), ...data.baseline }
     : valuesOf(fields)
@@ -195,7 +197,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     profile: data.profile && typeof data.profile === 'object'
       ? { ...(data.profile as BrandProfile), links: (data.profile as BrandProfile).links ?? {} }
       : { ...EMPTY_PROFILE, links: {} },
-    marketId: typeof data.marketId === 'string' ? data.marketId : deriveMarketId(data),
+    marketId,
     fields,
     baseline,
     versions: byId(seedVersions, data.versions),
@@ -203,16 +205,27 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     // الأنماط مش زي بيانات العرض: لو المستخدم حذف نمط، مينفعش يرجع لوحده عند
     // إعادة التحميل. المخزَّن هو الحقيقة، حتى لو فاضي.
     profiles: (Array.isArray(data.profiles) ? (data.profiles as WritingProfile[]) : seedProfiles).map(normaliseProfile),
-    markets: byId(seedMarkets, data.markets),
+    markets: storedMarkets,
     questions: byId(seedQuestions, data.questions),
     docs: byId(seedDocs, data.docs),
     extracts: byId(seedExtracts, data.extracts),
     // «معتمد» اتقسم لـ«قيد التنفيذ» و«منشور»: أي قطعة محفوظة بالحالة القديمة
     // بتتقرأ كـ«قيد التنفيذ»، فالبيانات القديمة ماتضيعش ومفيش قاموسين.
     pieces: Array.isArray(data.pieces)
-      ? (data.pieces as ContentPiece[]).map(piece => (piece && (piece as { status?: string }).status === 'approved'
-        ? { ...piece, status: 'in_progress' as const }
-        : piece))
+      ? (data.pieces as ContentPiece[]).map(piece => {
+          if (!piece) return piece
+          const next = (piece as { status?: string }).status === 'approved'
+            ? { ...piece, status: 'in_progress' as const }
+            : piece
+          // المحتوى المستورد كان بياخد أول سوق في القايمة من غير ما حد يختاره
+          // (الفورم ما كانش فيه حقل سوق). اللي اتسجّل كده — من غير علامة اختيار
+          // — بيتصحّح لسوق المساحة عند التحميل. اللي اتاختار بنفسه ما بيتلمسش.
+          if (next.origin === 'manual' && !next.marketPicked && marketId && next.marketId !== marketId) {
+            const market = storedMarkets.find(m => m.id === marketId)
+            if (market) return { ...next, marketId: market.id, marketName: market.name }
+          }
+          return next
+        })
       : [],
   }
 }

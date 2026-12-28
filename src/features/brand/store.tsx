@@ -82,6 +82,10 @@ const marketStatus = (coverage: number): Market['status'] =>
 /** محتوى اتعمل بره المنصة: الحقول اللي شاشة المكتبة بتسألها. */
 export interface ManualPieceInput {
   title: string
+  /** سوق القطعة. فاضي = سوق المساحة (مش أول سوق في القايمة). */
+  marketId?: string
+  /** شكل النص: ريل، كاروسيل… فاضي = النوع مالوش شكل متعدد. */
+  formatId?: string
   body?: string
   channels: string[]
   typeId: string
@@ -193,6 +197,7 @@ interface BrandStore {
   schedulePiece: (id: string, day: string | null) => void
   editRow: (id: string, patch: {
     title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
+    marketId?: string; marketName?: string; formatId?: string; formatLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
     scheduledTime?: string | null
   }) => void
@@ -504,6 +509,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const updateMarket = (id: string, patch: Partial<Market>) =>
     setMarkets(current => current.map(m => (m.id === id ? { ...m, ...patch } : m)))
+
+  // نمط الكتابة اللي بيكتب لسوق: المربوط بالسوق الأول، وبعده اللي لهجته لهجته.
+  const styleForMarket = (market?: Market) => {
+    if (!market) return profiles[0]
+    const dialect = marketDialectCode(market)
+    return profiles.find(profile => profile.marketId === market.id)
+      ?? (dialect ? profiles.find(profile => speechOf(profile).dialect === dialect) : undefined)
+      ?? profiles[0]
+  }
 
   // اختيار سوق المساحة: ده اللي الاستوديو بيفتح عليه، ونمط الكتابة الافتراضي
   // بيتبع لهجته. بيتحفظ مع مساحة العمل، فما بيرجعش لمصر بعد إعادة التحميل.
@@ -960,14 +974,23 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const type = CONTENT_TYPES.find(t => t.id === input.typeId) ?? CONTENT_TYPES[0]
     const channels = input.channels.length ? input.channels : ['instagram']
     const channel = CHANNELS.find(c => c.id === channels[0])
-    const profile = profiles[0]
-    const market = markets[0]
+    // السوق الافتراضي هو سوق المساحة، مش أول سوق في القايمة: كان بيحط «مصر» على
+    // كل محتوى مستورد في مساحة سعودية.
+    const market = markets.find(m => m.id === input.marketId)
+      ?? markets.find(m => m.id === workspaceMarketId)
+      ?? markets.find(m => m.id === 'eg')
+      ?? markets[0]
+    const profile = styleForMarket(market)
+    // الشكل لازم يبقى من أشكال النوع ده، والقطعة بتشيل اسمه معاها.
+    const format = type.formats.find(f => f.id === input.formatId)
+      ?? (type.formats.length === 1 ? type.formats[0] : undefined)
     const piece: ContentPiece = {
       id: `m-${Date.now()}`,
       brandId: brand.id,
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       typeId: type.id,
       typeLabel: type.label,
+      ...(format ? { formatId: format.id, formatLabel: format.label } : {}),
       objectiveId: 'auto',
       objectiveLabel: 'عام',
       channelId: channels[0],
@@ -976,6 +999,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       profileName: profile ? profileTitle(speechOf(profile)) : '—',
       marketId: market?.id ?? '—',
       marketName: market?.name ?? '—',
+      // الفورم بيعرض السوق ويبدأ على سوق المساحة، فاللي بيتحفظ اختيار ظاهر.
+      marketPicked: true,
       audienceId: '',
       audienceName: '',
       dnaVersionId: activeVersion?.id ?? '—',
@@ -1126,6 +1151,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // زرار الاعتماد، عشان السجل مايبقاش فيه نسختين من نفس الحكاية.
   const editRow = (id: string, patch: {
     title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
+    marketId?: string; marketName?: string; formatId?: string; formatLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
     scheduledTime?: string | null
   }) => {
@@ -1145,6 +1171,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (patch.designerBrief !== undefined) next.designerBrief = patch.designerBrief
       if (patch.typeId !== undefined) next.typeId = patch.typeId
       if (patch.typeLabel !== undefined) next.typeLabel = patch.typeLabel
+      if (patch.marketId !== undefined) { next.marketId = patch.marketId; next.marketPicked = true }
+      if (patch.marketName !== undefined) next.marketName = patch.marketName
+      if (patch.formatId !== undefined) next.formatId = patch.formatId
+      if (patch.formatLabel !== undefined) next.formatLabel = patch.formatLabel
       if (patch.scheduledAt !== undefined) next.scheduledAt = clean
       if (patch.scheduledTime !== undefined) next.scheduledTime = cleanTime
       if (patch.status !== undefined && patch.status !== p.status) {
