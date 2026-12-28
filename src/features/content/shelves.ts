@@ -23,7 +23,7 @@ import { CTA_WORDS, reviewText } from './review'
 // فالطلب يفضل مطابق بالبايت للي قبله.
 export const EXAMPLES_MAX = 5
 export const EXAMPLES_CHARS = 2000
-const EXAMPLES_MIN = 2
+export const EXAMPLES_MIN = 2
 
 // الترتيب على مرحلتين: الأول أمثلة نفس السوق واللهجة (مثال بلهجة تانية
 // بيعلم المحرك لهجة غلط، فمش بيتقدّم على مثال بنفس اللهجة مهما كانت كلماته
@@ -101,12 +101,21 @@ export interface ExamplePick {
   score: number
   reasons: string[]
   selected: boolean
+  /** لهجة القطعة نفسها كما هي مختومة على النمط اللي كتبها، ولون سوقها.
+   *  الاتنين بيظهروا في بلوك الأمثلة عشان اللي بيكتب يشوف اللي بيتبعت. */
+  voice?: string
+  market?: string
 }
 
+// لهجة القطعة = لهجة النمط اللي كتبها. سوقها مش لهجة: تصحيح السوق وقت التحميل
+// (مستورد قديم من غير سوق مختار) بيكتب «السعودية» على قطعة نصها مصري، فالسوق
+// لوحده ما ينفعش يبقى دليل على اللهجة. السوق بيبقى احتياطي بس لما النمط مش
+// موجود في المساحة خالص.
 const pieceDialect = (piece: ExamplePiece, context: ExampleContext): string => {
   const profile = context.profiles?.find(item => item.id === piece.profileId)
   if (profile?.dialect && ENGINE_DIALECTS.includes(profile.dialect)) return profile.dialect
-  return piece.marketId && ENGINE_DIALECTS.includes(piece.marketId) ? piece.marketId : ''
+  if (!piece.profileId && piece.marketId && ENGINE_DIALECTS.includes(piece.marketId)) return piece.marketId
+  return ''
 }
 
 const pieceTime = (piece: ExamplePiece): number => {
@@ -130,9 +139,15 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
   const ranked = approved.map(piece => {
     let score = 0
     const reasons: string[] = []
-    const sameMarket = !!context.marketId && piece.marketId === context.marketId
-    const sameVoice = sameMarket || (!!requestDialect && pieceDialect(piece, context) === requestDialect)
+    const stampedDialect = pieceDialect(piece, context)
+    const marketMatches = !!context.marketId && piece.marketId === context.marketId
+    // السوق نفسه ما بيكفيش: قطعة سوقها اتكتب «السعودية» ونمطها مصري نصها مصري،
+    // فبتتعامل كسوق تاني — وإلا المحرك بياخد مثال مصري على طلب سعودي ويقلده.
+    const dialectAgrees = !stampedDialect || !requestDialect || stampedDialect === requestDialect
+    const sameMarket = marketMatches && dialectAgrees
+    const sameVoice = sameMarket || (!!requestDialect && stampedDialect === requestDialect)
     if (sameVoice) reasons.push(sameMarket ? 'السوق نفسه' : 'اللهجة نفسها')
+    else if (marketMatches) reasons.push('سوقه مسجّل نفسه، بس لهجته مختلفة: احتياطي')
     else reasons.push('سوق تاني: احتياطي')
     if (context.typeId && piece.typeId === context.typeId) {
       score += W_TYPE
@@ -160,7 +175,19 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
       reasons.push(`كلمات مشتركة: ${hits.slice(0, 4).join('، ')}`)
     }
     const text = [piece.title, piece.body].filter(Boolean).join('\n').trim()
-    return { id: piece.id, title: String(piece.title ?? '').trim(), text, chars: text.length, score, reasons, selected: false, piece, sameVoice }
+    return {
+      id: piece.id,
+      title: String(piece.title ?? '').trim(),
+      text,
+      chars: text.length,
+      score,
+      reasons,
+      selected: false,
+      piece,
+      sameVoice,
+      voice: stampedDialect,
+      market: piece.marketId ?? '',
+    }
   })
 
   // الترتيب: نفس اللهجة الأول، وبعدها الدرجة، وبعدها الأحدث، وبعدها المعرّف —
@@ -176,6 +203,13 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
   let count = 0
   for (const pick of ranked) {
     if (!pick.text) continue
+    // مثال بلهجة تانية ما بيتحطش في الطلب التلقائي حتى لو فيه مكان فاضي: المحرك
+    // بيقلد أسلوبه، فمثال مصري على طلب سعودي بيطلع نص مصري — وده اللي حصل.
+    // اختياره هو (اليدوي) ما بيتفلترش: هو اللي اختار.
+    if (requestDialect && pick.voice && pick.voice !== requestDialect) {
+      pick.selected = false
+      continue
+    }
     if (count >= EXAMPLES_MAX) break
     if (chars + pick.chars > EXAMPLES_CHARS) {
       if (count >= EXAMPLES_MIN) break
@@ -192,6 +226,51 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
 /** الأمثلة اللي بتتبعت للمحرك: الأقرب للطلب، بنفس الترتيب. */
 export const approvedExamples = (pieces: ExamplePiece[], context: ExampleContext): string[] =>
   explainApprovedExamples(pieces, context).filter(pick => pick.selected).map(pick => pick.text)
+
+/** نص المثال زي ما بيتبعت: العنوان وبعده النص، بلا سطر فاضي. */
+export const exampleText = (piece: { title?: string; body?: string }): string =>
+  [piece.title, piece.body].filter(Boolean).join('\n').trim()
+
+/**
+ * اختياره هو. بيمشي بترتيبه، ومن المعتمد بس، وبنفس السقف: خمسة أمثلة و٢٠٠٠
+ * حرف مع بعض. المنشور اللي اتحذف أو رجع مسودة بيتشال من غير ما يوقف الباقي؛
+ * مثال مش داخل السقف بيوقف الاختيار عنده لأن الترتيب ترتيبه هو.
+ */
+export const manualExamples = (pieces: ExamplePiece[], ids: string[], profiles?: { id: string; dialect?: string }[]): ExamplePick[] => {
+  const profileList = profiles ?? []
+  const byId = new Map(pieces.map(piece => [String(piece.id ?? ''), piece]))
+  const picks: ExamplePick[] = []
+  let chars = 0
+  for (const id of ids) {
+    if (picks.length >= EXAMPLES_MAX) break
+    const piece = byId.get(String(id))
+    if (!piece || !isApproved(piece.status)) continue
+    const text = exampleText(piece)
+    if (!text) continue
+    if (chars + text.length > EXAMPLES_CHARS) break
+    chars += text.length
+    picks.push({
+      id: piece.id,
+      title: String(piece.title ?? '').trim(),
+      text,
+      chars: text.length,
+      score: 0,
+      reasons: ['اختيارك'],
+      selected: true,
+      voice: pieceDialect(piece, { profiles: profileList }),
+      market: piece.marketId ?? '',
+    })
+  }
+  return picks
+}
+
+/** أقل من مثالين مش أمثلة: نفس قاعدة التلقائي بالحرف، عشان شكل الطلب يفضل واحد. */
+export const examplesFromPicks = (picks: ExamplePick[]): string[] =>
+  picks.length >= EXAMPLES_MIN ? picks.filter(pick => pick.selected).map(pick => pick.text) : []
+
+/** الأمثلة اللي بتتبعت: اختياره لو اختار، والأقرب للطلب لو ما اختارش. */
+export const examplesForRequest = (pieces: ExamplePiece[], context: ExampleContext, ids?: string[] | null): string[] =>
+  ids ? examplesFromPicks(manualExamples(pieces, ids, context.profiles)) : approvedExamples(pieces, context)
 
 export interface JourneyInput extends AssembleInput {
   type: ContentType
@@ -366,7 +445,7 @@ export const modelSupportsMarket = (marketId: string) => MODEL_MARKETS.includes(
 
 // لهجات المحرك: الأربعة اللي ليهم بنك وتعليمات في الـworker.
 // لهجات المحرك + «عامة» (فصحى مبسّطة بلا مفردات لهجة). «عامة» اختيار حقيقي، مش غياب اختيار.
-const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo', 'general']
+export const ENGINE_DIALECTS = ['sa', 'eg', 'ae', 'jo', 'general']
 export const profileDialect = (profile: WritingProfile): string | null => {
   // النمط المحفوظ قبل اللوائح بيشيل اللهجة باسمها («المصرية»)، والمقارنة لازم
   // تكون بالكود: من غير كده كل نمط قديم كان بيتقفل كأنه بلا لهجة.

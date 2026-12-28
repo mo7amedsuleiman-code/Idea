@@ -1,7 +1,7 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, PenLine, RefreshCw, Send, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, ListChecks, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -12,7 +12,7 @@ import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
-import { modelSupportsMarket, tooLongFields } from './shelves'
+import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleText, explainApprovedExamples, manualExamples, modelSupportsMarket, tooLongFields } from './shelves'
 import { quotaResetLabel } from './model'
 
 type Edit = { title: string; body: string; cta: string }
@@ -114,6 +114,11 @@ export function Studio() {
   // 'failed' means the list could not be read at all: the picker disappears and
   // nothing is said. 'ok' with an empty list means this goal has no frameworks.
   const [frameworksState, setFrameworksState] = useState<'idle' | 'ok' | 'failed'>('idle')
+  // الأمثلة المرجعية: اختياره بيخص الطلب ده وحده. مسودة مفتوحة = بيتحفظ معاها؛
+  // طلب لسه ما اتولّدش = في الشاشة بس لحد التوليد. null = تلقائي.
+  const [pendingExampleIds, setPendingExampleIds] = useState<string[] | null>(null)
+  const [examplePicker, setExamplePicker] = useState(false)
+  const [exampleQuery, setExampleQuery] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const piece = activeId ? store.pieceById(activeId) : undefined
@@ -144,6 +149,12 @@ export function Studio() {
   useEffect(() => {
     setActiveId(pieceId ?? null)
   }, [pieceId])
+
+  // مسودة مفتوحة: أمثلتها هي المحفوظة معاها. اختيار الطلب اللي لسه ما اتولّدش
+  // ما بينفعش يفضل معلّق، وإلا طلب جديد كان هياخد اختيار طلب قديم.
+  useEffect(() => {
+    if (activeId) setPendingExampleIds(null)
+  }, [activeId])
 
   useEffect(() => {
     if (!piece) { setEdit(null); return }
@@ -259,6 +270,71 @@ export function Studio() {
   const chosenChannel = CHANNELS.find(c => c.id === form.channelId)
   const chosenMarket = store.markets.find(m => m.id === form.marketId)
   const chosenProfile = store.profiles.find(p => p.id === form.profileId)
+
+  // —— الأمثلة المرجعية ——
+  // السياق من الطلب نفسه: مسودة مفتوحة بتقرا طلبها المحفوظ (نفس اللي إعادة
+  // التوليد بتبعته)، والشاشة من غير مسودة بتقرا الفورم.
+  const exampleContext = piece
+    ? {
+        typeId: piece.typeId,
+        formatId: piece.formatId,
+        marketId: piece.marketId,
+        profileId: piece.profileId,
+        profiles: store.profiles,
+        brief: piece.brief,
+        notes: piece.notes ?? '',
+      }
+    : {
+        typeId: type?.id,
+        formatId: chosenFormat?.id,
+        marketId: form.marketId,
+        profileId: form.profileId,
+        profiles: store.profiles,
+        brief: form.brief,
+        notes: form.notes,
+      }
+  const chosenExampleIds = piece ? (piece.exampleIds ?? null) : pendingExampleIds
+  const autoExamplePicks = explainApprovedExamples(store.pieces, exampleContext).filter(pick => pick.selected)
+  const manualExamplePicks = chosenExampleIds ? manualExamples(store.pieces, chosenExampleIds, store.profiles) : []
+  const shownExamples = chosenExampleIds ? manualExamplePicks : autoExamplePicks
+  // لهجة الطلب نفسه: لهجة النمط المختار. أمثلة بلهجة تانية بتظهر معلّمة، لأن
+  // المحرك بيقلّد أسلوبها — مثال مصري على طلب سعودي بيطلع نص مصري.
+  const requestVoice = (() => {
+    const profile = store.profiles.find(p => p.id === exampleContext.profileId)
+    const dialect = profile ? speechOf(profile).dialect : ''
+    return ENGINE_DIALECTS.includes(dialect) && dialect !== 'general' ? dialect : ''
+  })()
+  const voiceOf = (item: { profileId?: string }) => {
+    const profile = store.profiles.find(p => p.id === item.profileId)
+    const dialect = profile ? speechOf(profile).dialect : ''
+    return ENGINE_DIALECTS.includes(dialect) && dialect !== 'general' ? dialect : ''
+  }
+  const exampleChars = shownExamples.reduce((sum, pick) => sum + pick.chars, 0)
+  // منشور معتمد بس، والأحدث الأول في القايمة.
+  const approvedForExamples = store.pieces
+    .filter(item => isApproved(item.status) && exampleText(item))
+    .sort((a, b) => Date.parse(b.approvedAt ?? b.updatedAt) - Date.parse(a.approvedAt ?? a.updatedAt))
+  // الاختيار بيتقفل على منشور خلص (معتمد أو منشور): إعادة التوليد مش متاحة له أصلاً.
+  const examplesLocked = !!piece && !isEditable(piece.status)
+  const exampleDropped = chosenExampleIds ? chosenExampleIds.length - manualExamplePicks.length : 0
+  const setExamples = (ids: string[] | null) => {
+    if (piece) {
+      if (isEditable(piece.status)) store.setPieceExamples(piece.id, ids)
+      return
+    }
+    setPendingExampleIds(ids)
+  }
+  const removeExample = (id?: string) => {
+    const ids = shownExamples
+      .map(pick => pick.id)
+      .filter((value): value is string => !!value && value !== id)
+    setExamples(ids)
+  }
+  const addExample = (id: string) => {
+    if (shownExamples.some(pick => pick.id === id)) return
+    setExamples([...shownExamples.map(pick => pick.id).filter((value): value is string => !!value), id])
+  }
+
   const gapsNow = () => {
     const empty: Record<string, boolean> = {
       type: !type,
@@ -337,7 +413,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '' })
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -507,6 +583,67 @@ export function Studio() {
             <small className="field-note">بتتبعت كطلب منك، وفي حدود قواعد هويتك وقيودها. {arabicDigits(form.notes.trim().length)} من {arabicDigits(NOTES_MAX_CHARS)} حرفًا.</small>
           </label>
         </div>
+        {modelReady && <div className="examples-block">
+          <div className="examples-head">
+            <div>
+              <h3><ListChecks size={14} /> الأمثلة المرجعية</h3>
+              <p>منشورات معتمدة من علامتك تُرسَل إلى المحرك ليقلّد أسلوبها. ليست محتوى للنشر، ولا يُنشر نصها.</p>
+            </div>
+            {chosenExampleIds
+              ? <button type="button" className="link-button" onClick={() => setExamples(null)} disabled={examplesLocked}>رجوع للاختيار التلقائي</button>
+              : <span className="examples-mode">تلقائي</span>}
+          </div>
+
+          <p className="examples-mode-line">{chosenExampleIds
+            ? (piece
+                ? 'اختيارك محفوظ مع هذه المسودة، وهو ما يُرسَل عند إعادة التوليد.'
+                : 'اختيارك محفوظ مع هذا الطلب وحده. الطلب الجديد يبدأ من الاختيار التلقائي.')
+            : 'الأقرب إلى هذا الطلب: السوق واللهجة أولًا، ثم النوع والشكل وكلمات الطلب.'}</p>
+
+          {shownExamples.length === 0
+            ? <p className="examples-empty">{approvedForExamples.length === 0
+                ? 'لا توجد منشورات معتمدة بعد. الأمثلة تُؤخذ من المكتبة بعد الاعتماد، ويُرسَل الطلب بلا أمثلة حتى ذلك الحين.'
+                : approvedForExamples.length < EXAMPLES_MIN
+                  ? 'مثال واحد معتمد لا يكفي؛ يُرسَل الطلب بلا أمثلة حتى تعتمد مثالًا ثانيًا.'
+                  : chosenExampleIds
+                    ? 'لا يوجد مثال مختار الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'
+                    : 'لا يوجد مثال مطابق الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'}</p>
+            : <ul className="example-list">
+              {shownExamples.map((pick, index) => <li key={pick.id ?? `example-${index}`} className="example-card">
+                <div className="example-card-top">
+                  <span className="example-index">{arabicDigits(index + 1)}</span>
+                  <strong>{pick.title || 'من غير عنوان'}</strong>
+                  <span className="example-chars">{arabicDigits(pick.chars)} حرفًا</span>
+                  <button type="button" className="icon-button" aria-label={`إزالة المثال: ${pick.title || arabicDigits(index + 1)}`}
+                    title={examplesLocked ? 'منشور منتهٍ: أمثلته محفوظة معه' : 'إزالة من الأمثلة'}
+                    disabled={examplesLocked} onClick={() => removeExample(pick.id)}><X size={14} /></button>
+                </div>
+                <p className="example-card-body">{pick.text}</p>
+                <div className="example-card-foot">
+                  <span className="example-meta">{store.markets.find(m => m.id === pick.market)?.name ?? (pick.market || 'من غير سوق')}{pick.voice ? ` · ${dialectName(pick.voice)}` : ''}</span>
+                  {requestVoice && pick.voice && pick.voice !== requestVoice && <span className="example-flag">لهجة مختلفة عن الطلب</span>}
+                  {!chosenExampleIds && <span className="example-why">{pick.reasons.join(' · ')}</span>}
+                </div>
+              </li>)}
+            </ul>}
+
+          {exampleDropped > 0 && <p className="examples-warn">{arabicDigits(exampleDropped)} من اختيارك لم يعد معتمدًا، فخرج من الأمثلة.</p>}
+
+          <div className="examples-foot">
+            <span className="examples-count">
+              {arabicDigits(shownExamples.length)} من {arabicDigits(EXAMPLES_MAX)} أمثلة · {arabicDigits(exampleChars)} من {arabicDigits(EXAMPLES_CHARS)} حرفًا
+            </span>
+            <button type="button" className="button button-outline button-small"
+              disabled={examplesLocked || shownExamples.length >= EXAMPLES_MAX}
+              title={shownExamples.length >= EXAMPLES_MAX ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : undefined}
+              onClick={() => { setExampleQuery(''); setExamplePicker(true) }}>
+              <Plus size={14} /> أضف مثالًا
+            </button>
+          </div>
+          {shownExamples.length > 0 && shownExamples.length < EXAMPLES_MIN && <p className="examples-warn">أقل من مثالين: يُرسَل الطلب بلا أمثلة أسلوب.</p>}
+          {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
+        </div>}
+
         <p className="gen-disclosure">
           <Info size={13} />
           <span>يُرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، ويُحفظ الناتج في مسوداتك.</span>
@@ -768,6 +905,40 @@ export function Studio() {
       </>}
     >
       <p>هيتحذف «{piece.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({piece.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
+    </Modal>}
+    {examplePicker && <Modal title="أضف من منشوراتك المعتمدة" onClose={() => setExamplePicker(false)} footer={<>
+      <span className="muted-note">يُرسَل مع الطلب: {arabicDigits(shownExamples.length)} من {arabicDigits(EXAMPLES_MAX)} أمثلة · {arabicDigits(exampleChars)} من {arabicDigits(EXAMPLES_CHARS)} حرفًا</span>
+      <button className="button button-outline" onClick={() => setExamplePicker(false)}>تم</button>
+    </>}>
+      <p className="muted-note">المعتمد فقط يظهر هنا، والمسودات لا تُستخدم كأمثلة. الأمثلة تُرسَل ليقلّد المحرك أسلوبها، لا لتُنشر.</p>
+      <input className="example-search" type="text" value={exampleQuery} onChange={e => setExampleQuery(e.target.value)} placeholder="ابحث بالعنوان أو النص" />
+      <ul className="example-picker-list">
+        {approvedForExamples
+          .filter(item => { const query = exampleQuery.trim(); return !query || exampleText(item).includes(query) })
+          .map(item => {
+            const chars = exampleText(item).length
+            const added = shownExamples.some(pick => pick.id === item.id)
+            const atCount = shownExamples.length >= EXAMPLES_MAX
+            const overChars = !added && exampleChars + chars > EXAMPLES_CHARS
+            return <li key={item.id} className={`example-picker-row${added ? ' is-added' : ''}`}>
+              <div className="example-picker-main">
+                <strong>{item.title || 'من غير عنوان'}</strong>
+                <span className="example-picker-meta">{item.typeLabel}{item.formatLabel ? ` · ${item.formatLabel}` : ''} · {item.marketName}{voiceOf(item) ? ` · ${dialectName(voiceOf(item))}` : ''} · {formatWhen(item.approvedAt ?? item.updatedAt)}</span>
+                {requestVoice && voiceOf(item) && voiceOf(item) !== requestVoice && <span className="example-flag">لهجة مختلفة عن الطلب</span>}
+                <p className="example-picker-body">{exampleText(item)}</p>
+              </div>
+              <div className="example-picker-side">
+                <span className="example-chars">{arabicDigits(chars)} حرفًا</span>
+                {added
+                  ? <span className="example-picker-added">مضاف</span>
+                  : <button type="button" className="button button-outline button-small" disabled={atCount || overChars}
+                      title={atCount ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : overChars ? 'إضافته تتجاوز حد الحروف' : undefined}
+                      onClick={() => addExample(item.id)}><Plus size={13} /> أضف</button>}
+              </div>
+            </li>
+          })}
+      </ul>
+      {approvedForExamples.length === 0 && <p className="muted-note">لا توجد منشورات معتمدة بعد.</p>}
     </Modal>}
     {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>

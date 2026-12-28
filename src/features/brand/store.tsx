@@ -35,7 +35,7 @@ import {
   type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf, DEFAULT_FIELD_MAX,
   DEFAULT_STYLE, dialectName, marketDialectCode } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
-import { approvedExamples, runJourney } from '../content/shelves'
+import { examplesForRequest, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
 import { deriveMarketId, loadStore, saveStore, type StoredShape } from '../content/persist'
@@ -150,6 +150,9 @@ export interface NewPieceInput {
   notes?: string
   /** A framework the person picked by name, or null to let the code choose. */
   frameworkId?: string | null
+  /** الأمثلة المرجعية باختياره هو: معرّفات منشورات معتمدة بترتيبه. مش موجود =
+   *  الاختيار التلقائي (الأقرب للطلب). [] = طلب بلا أمثلة. */
+  exampleIds?: string[]
 }
 
 interface BrandStore {
@@ -234,6 +237,8 @@ interface BrandStore {
   notify: (message: string) => void
   saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
+  /** الأمثلة المرجعية لمسودة مفتوحة: بترتيبها، أو null للرجوع للتلقائي. */
+  setPieceExamples: (id: string, ids: string[] | null) => void
   addManualPiece: (input: ManualPieceInput) => ContentPiece
   deletePiece: (id: string) => void
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
@@ -999,9 +1004,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const result = await runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
       sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
-      // أمثلة الأسلوب: منشورات المساحة المعتمدة بس (قيد التنفيذ أو منشور)،
-      // والأقرب للطلب الأول: النوع والشكل والسوق واللهجة وكلام الشخص.
-      examples: approvedExamples(pieces, {
+      // أمثلة الأسلوب: منشورات المساحة المعتمدة بس (قيد التنفيذ أو منشور).
+      // اختياره اليدوي بيمشي بترتيبه هو؛ ولو ما اختارش، الأقرب للطلب الأول:
+      // النوع والشكل والسوق واللهجة وكلام الشخص. السقف واحد في الحالتين.
+      examples: examplesForRequest(pieces, {
         typeId: type.id,
         formatId: format?.id,
         marketId: market.id,
@@ -1009,7 +1015,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
         profiles,
         brief: input.brief,
         notes: input.notes ?? '',
-      }),
+      }, input.exampleIds),
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
@@ -1057,6 +1063,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       dnaVersionLabel: activeVersion?.label ?? '—',
       brief: input.brief,
       notes: (input.notes ?? '').trim() || undefined,
+      // الاختيار اليدوي بيتحفظ مع القطعة، فإعادة التوليد وفتح المسودة تاني
+      // بيمشوا على نفس الأمثلة. مش موجود = تلقائي، وده حال الطلب الجديد.
+      ...(input.exampleIds ? { exampleIds: input.exampleIds } : {}),
       title: result.title,
       body: result.body,
       cta: result.cta,
@@ -1222,11 +1231,25 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       brief: existing.brief,
       notes: existing.notes ?? '',
       frameworkId: frameworkId ?? null,
+      // الأمثلة المحفوظة مع المسودة هي اللي بتتبعت تاني، مش اختيار جديد.
+      exampleIds: existing.exampleIds,
     }, existing)
     if (!built.piece) return { piece: null, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
     setPieces(current => current.map(p => (p.id === id ? piece : p)))
     return { piece, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
+  }
+
+  // الأمثلة المرجعية بتخص الطلب ده: بتتحفظ مع المسودة، ومسودة تانية بتبدأ
+  // من التلقائي. مش تعديل على النص، فـ updatedAt ما بيتلمسش.
+  const setPieceExamples = (id: string, ids: string[] | null) => {
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      const next = { ...p }
+      if (ids) next.exampleIds = [...ids]
+      else delete next.exampleIds
+      return next
+    }))
   }
 
   const updatePiece = (id: string, patch: { title?: string; body?: string; cta?: string }) => {
@@ -1422,7 +1445,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    createPiece, setPieceExamples, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,

@@ -109,3 +109,45 @@
 /* «تعليمات أخرى»: حقل قصير تحت فكرة المحتوى، بحد أقصى واضح ومش خطوة جديدة. */
 .other-notes textarea{min-height:58px}
 .field-optional{font-size:10px;color:var(--muted);font-weight:400;margin-inline-start:6px}
+
+/* الأمثلة المرجعية: بلوك تحت الفورم بيوري المنشورات المعتمدة اللي المحرك
+   بيقلّد أسلوبها، وبيخلي الشخص يزيل ويضيف من المعتمد. مش محتوى للنشر،
+   والبلوك بيقول كده صريح. الاختيار بيتحفظ مع الطلب، مش مع المساحة. */
+.examples-block{margin:14px 0 0;padding:13px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2)}
+.examples-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.examples-head h3{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--text)}
+.examples-head p{margin:5px 0 0;font-size:10.5px;color:var(--muted);line-height:1.8;max-width:62ch}
+.examples-mode{flex:0 0 auto;font-size:10px;color:var(--primary);background:var(--accent-tint);border-radius:999px;padding:3px 9px}
+.examples-mode-line{margin:8px 0 0;font-size:10.5px;color:var(--muted);line-height:1.8}
+.example-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.example-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.example-card-top{display:flex;align-items:center;gap:8px}
+.example-index{flex:0 0 auto;width:18px;height:18px;border-radius:999px;background:var(--accent-tint);color:var(--primary);font-size:10px;display:flex;align-items:center;justify-content:center}
+.example-card-top strong{flex:1;min-width:0;font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.example-chars{flex:0 0 auto;font-size:9.5px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.example-card-body{margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.example-why{display:inline-block;margin-top:6px;font-size:9.5px;color:var(--subtle)}
+.examples-empty{margin:10px 0 0;font-size:10.5px;color:var(--muted);line-height:1.9}
+.examples-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.examples-count{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.examples-warn{margin:8px 0 0;font-size:10.5px;color:#8a3a20;line-height:1.8}
+.example-search{width:100%;margin:10px 0 0;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:12px;color:var(--text)}
+.example-picker-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.example-picker-row{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.example-picker-row.is-added{background:var(--accent-tint);border-color:var(--primary)}
+.example-picker-main{flex:1;min-width:0}
+.example-picker-main strong{display:block;font-size:12px;font-weight:600;color:var(--text)}
+.example-picker-meta{display:block;margin-top:2px;font-size:9.5px;color:var(--subtle)}
+.example-picker-body{margin:4px 0 0;font-size:10.5px;color:var(--muted);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.example-picker-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.example-picker-added{font-size:10px;color:var(--primary);font-weight:600}
+@media (max-width:640px){
+  .example-picker-row{flex-direction:column}
+  .example-picker-side{flex-direction:row;align-items:center;gap:8px}
+  .examples-foot .button{width:100%;justify-content:center}
+}
+.examples-hint{margin:8px 0 0;font-size:10px;color:var(--muted);line-height:1.8}
+.example-card-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.example-meta{font-size:9.5px;color:var(--subtle)}
+.example-flag{font-size:9px;color:#8a3a20;background:#fdf0e4;border:1px solid #f0d3b8;border-radius:999px;padding:2px 7px}
+.example-picker-main .example-flag{margin-top:5px;display:inline-block}
