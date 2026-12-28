@@ -33,6 +33,57 @@ const entryLines = (fields: DnaField[], prefix: string) =>
     .filter(field => field.id.startsWith(prefix) && field.value.trim())
     .map(field => `${field.label}: ${field.value.trim()}`)
 
+/** مفاتيح الطبقات اللي الاستوديو يقدر يقفلها. المقفول بيتشال من الطلب خالص. */
+export const OMIT_KEYS = ['examples', 'identity', 'tone', 'dialect', 'audience', 'restrictions', 'framework'] as const
+export type OmitKey = (typeof OMIT_KEYS)[number]
+
+/** تعديل قيمة طبقة للطلب ده وحده: مش بتتكتب على هوية العلامة. */
+export interface LayerOverrides {
+  identity?: string
+  tone?: string
+  audience?: string
+  restrictions?: string
+  facts?: string
+}
+
+const clean = (value?: string) => (typeof value === 'string' ? value.trim() : '')
+
+/** التعديلات بتتحط على الطبقات بعد ما تتبني، قبل ما تتبعت. */
+export const applyOverrides = (layers: BrandLayers, overrides?: LayerOverrides): BrandLayers => {
+  if (!overrides) return layers
+  const next: BrandLayers = {
+    core: { ...layers.core },
+    voice: { ...layers.voice },
+    audience: { ...layers.audience },
+    market: { ...layers.market },
+    channel: { ...layers.channel },
+    restrictions: { ...layers.restrictions },
+  }
+  if (overrides.identity !== undefined) next.core.about = clean(overrides.identity)
+  if (overrides.tone !== undefined) next.voice.tone = clean(overrides.tone)
+  if (overrides.audience !== undefined) next.audience.summary = clean(overrides.audience)
+  if (overrides.restrictions !== undefined) next.restrictions.banned = clean(overrides.restrictions)
+  if (overrides.facts !== undefined) next.restrictions.facts = clean(overrides.facts)
+  return next
+}
+
+// سطور النص المسطّح اللي بتروح مع الطبقة المقفولة بتتشال منه كمان، وإلا النص
+// المحفوظ يقول حاجة والمعاينة تقول حاجة تانية.
+const OMIT_LINE_PREFIXES: Record<string, string[]> = {
+  identity: ['العلامة:', 'القطاع:', 'عن العلامة:', 'الرؤية:', 'الرسالة:', 'التموضع:', 'الوعد:', 'ما يميّزها:'],
+  tone: ['النبرة:', 'رسائل أساسية:', 'كلمات مفضلة:'],
+  audience: ['الجمهور:', 'شرائح الجمهور:', 'يحتاج:', 'يعترض على:'],
+  restrictions: ['كلمات ممنوعة:', 'ممنوعة في نمط الكتابة:', 'حقائق عن العلامة:', 'حقائق وقيود مسجّلة:', 'حقائق موثّقة:'],
+  dialect: [],
+}
+
+export const stripOmittedLines = (text: string, omit?: string[]): string => {
+  if (!omit || !omit.length) return text
+  const prefixes = omit.flatMap(key => OMIT_LINE_PREFIXES[key] ?? [])
+  if (!prefixes.length) return text
+  return text.split('\n').filter(line => !prefixes.some(prefix => line.startsWith(prefix))).join('\n')
+}
+
 /** الطبقات الست اللي بيشتغل عليها المحرك. كل قيمة نص أو فاضي؛ الفاضي ما بيتبعتش. */
 export const buildLayers = (input: LayerInput): BrandLayers => {
   const { fields } = input

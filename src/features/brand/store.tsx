@@ -153,6 +153,10 @@ export interface NewPieceInput {
   /** الأمثلة المرجعية باختياره هو: معرّفات منشورات معتمدة بترتيبه. مش موجود =
    *  الاختيار التلقائي (الأقرب للطلب). [] = طلب بلا أمثلة. */
   exampleIds?: string[]
+  /** طبقات مقفولة بشرايط «ما يُرسل للمحرك». فاضية = كل حاجة شغالة. */
+  omit?: string[]
+  /** تعديلات على قيم الطبقات للطلب ده وحده. */
+  overrides?: { identity?: string; tone?: string; audience?: string; restrictions?: string; facts?: string }
 }
 
 interface BrandStore {
@@ -239,6 +243,12 @@ interface BrandStore {
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   /** الأمثلة المرجعية لمسودة مفتوحة: بترتيبها، أو null للرجوع للتلقائي. */
   setPieceExamples: (id: string, ids: string[] | null) => void
+  /** شرايط «ما يُرسل للمحرك» للطلب: بتتحفظ مع المسودة زي الأمثلة. */
+  setPieceOmit: (id: string, omit: string[]) => void
+  /** تعديل قيمة طبقة لهذا الطلب وحده (مش على الهوية). */
+  setPieceOverride: (id: string, key: string, value: string | null) => void
+  /** معاينة اللي هيتبعت للمحرك من غير مكالمة ولا كتابة. */
+  previewPrompt: (input: NewPieceInput) => Promise<{ preview?: import('../content/shelves').PromptPreview; warnings: string[] }>
   addManualPiece: (input: ManualPieceInput) => ContentPiece
   deletePiece: (id: string) => void
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
@@ -1016,6 +1026,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
         brief: input.brief,
         notes: input.notes ?? '',
       }, input.exampleIds),
+      omit: input.omit,
+      overrides: input.overrides,
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
@@ -1066,6 +1078,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       // الاختيار اليدوي بيتحفظ مع القطعة، فإعادة التوليد وفتح المسودة تاني
       // بيمشوا على نفس الأمثلة. مش موجود = تلقائي، وده حال الطلب الجديد.
       ...(input.exampleIds ? { exampleIds: input.exampleIds } : {}),
+      ...(input.omit && input.omit.length ? { omit: [...input.omit] } : {}),
+      ...(input.overrides ? { overrides: { ...input.overrides } } : {}),
       title: result.title,
       body: result.body,
       cta: result.cta,
@@ -1233,6 +1247,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       frameworkId: frameworkId ?? null,
       // الأمثلة المحفوظة مع المسودة هي اللي بتتبعت تاني، مش اختيار جديد.
       exampleIds: existing.exampleIds,
+      omit: existing.omit,
+      overrides: existing.overrides,
     }, existing)
     if (!built.piece) return { piece: null, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
     const piece = built.piece
@@ -1250,6 +1266,55 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       else delete next.exampleIds
       return next
     }))
+  }
+
+  const setPieceOmit = (id: string, omit: string[]) => {
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      const next = { ...p }
+      if (omit.length) next.omit = [...omit]
+      else delete next.omit
+      return next
+    }))
+  }
+
+  const setPieceOverride = (id: string, key: string, value: string | null) => {
+    setPieces(current => current.map(p => {
+      if (p.id !== id) return p
+      const overrides: Record<string, string> = { ...(p.overrides ?? {}) }
+      if (value === null || value === undefined) delete overrides[key]
+      else overrides[key] = value
+      const next: typeof p = { ...p }
+      if (Object.keys(overrides).length) next.overrides = overrides
+      else delete next.overrides
+      return next
+    }))
+  }
+
+  // معاينة: نفس مسار التوليد، بس بيتوقف عند بناء الطلب وبيسأل مسار المعاينة.
+  const previewPrompt = async (input: NewPieceInput) => {
+    const { type, objective, channel, profile, market, audience } = resolve(input)
+    if (!type || !objective || !channel || !profile || !market) {
+      return { warnings: ['اختر النوع والهدف والقناة والنمط والسوق الأول.'] }
+    }
+    const format = type.formats.find(f => f.id === input.formatId)
+      ?? (type.formats.length === 1 ? type.formats[0] : undefined)
+    const journey = await runJourney({
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
+      sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
+      examples: examplesForRequest(pieces, {
+        typeId: type.id, formatId: format?.id, marketId: market.id, profileId: profile.id,
+        profiles, brief: input.brief, notes: input.notes ?? '',
+      }, input.exampleIds),
+      tagline: brand.tagline,
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      fields, profile, market, audience,
+      type, objective, channelLabel: channel.label, objectiveLabel: objective.label,
+      brief: input.brief, notes: input.notes ?? '',
+      token: session.token, formatId: format?.id, frameworkId: input.frameworkId ?? null,
+      omit: input.omit, overrides: input.overrides, dryRun: true,
+    })
+    return { preview: journey.preview, warnings: journey.warnings }
   }
 
   const updatePiece = (id: string, patch: { title?: string; body?: string; cta?: string }) => {
@@ -1445,7 +1510,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, setPieceExamples, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     sync: sync.info,
     syncRetry: sync.retry,
     syncAcceptImport: sync.acceptImport,

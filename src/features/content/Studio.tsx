@@ -12,7 +12,9 @@ import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
-import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleText, explainApprovedExamples, manualExamples, modelSupportsMarket, tooLongFields } from './shelves'
+import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleText, explainApprovedExamples, manualExamples, modelSupportsMarket, tooLongFields, type LayerOverrides, type PromptPreview } from './shelves'
+import { applyOverrides, buildLayers, OMIT_KEYS } from './layers'
+import { RequestPanel } from './RequestPanel'
 import { quotaResetLabel } from './model'
 
 type Edit = { title: string; body: string; cta: string }
@@ -117,6 +119,12 @@ export function Studio() {
   // الأمثلة المرجعية: اختياره بيخص الطلب ده وحده. مسودة مفتوحة = بيتحفظ معاها؛
   // طلب لسه ما اتولّدش = في الشاشة بس لحد التوليد. null = تلقائي.
   const [pendingExampleIds, setPendingExampleIds] = useState<string[] | null>(null)
+  // شرايط «ما يُرسل للمحرك» وتعديلات القيم: بتخص الطلب ده، وببتتحفظ مع المسودة.
+  const [pendingOmit, setPendingOmit] = useState<string[]>([])
+  const [pendingOverrides, setPendingOverrides] = useState<LayerOverrides>({})
+  const [preview, setPreview] = useState<PromptPreview | null>(null)
+  const [previewBusy, setPreviewBusy] = useState(false)
+  const [previewError, setPreviewError] = useState('')
   const [examplePicker, setExamplePicker] = useState(false)
   const [exampleQuery, setExampleQuery] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -154,6 +162,8 @@ export function Studio() {
   // ما بينفعش يفضل معلّق، وإلا طلب جديد كان هياخد اختيار طلب قديم.
   useEffect(() => {
     if (activeId) setPendingExampleIds(null)
+    // طلب جديد بيبدأ من الافتراضي: كل الطبقات شغالة، ومفيش تعديلات.
+    if (activeId) { setPendingOmit([]); setPendingOverrides({}); setPreview(null); setPreviewError('') }
   }, [activeId])
 
   useEffect(() => {
@@ -335,6 +345,57 @@ export function Studio() {
     setExamples([...shownExamples.map(pick => pick.id).filter((value): value is string => !!value), id])
   }
 
+  const currentOmit = piece ? (piece.omit ?? []) : pendingOmit
+  const currentOverrides = piece ? (piece.overrides ?? {}) : pendingOverrides
+  const layerValues = (() => {
+    const built = applyOverrides(buildLayers({
+      fields: store.fields,
+      brandName: store.brandName,
+      market: chosenMarket,
+      profile: chosenProfile,
+      channelLabel: chosenChannel?.label,
+      shape: type?.shape,
+    }), currentOverrides)
+    return {
+      examples: (shownExamples || []).map(pick => pick.title).filter(Boolean).join(' · '),
+      identity: [built.core.name, built.core.sector, built.core.about].filter(Boolean).join(' · '),
+      tone: [built.voice.tone, built.voice.messages].filter(Boolean).join(' · '),
+      dialect: [built.market.marketName, built.market.dialect, built.market.formality].filter(Boolean).join(' · '),
+      audience: [built.audience.audienceName, built.audience.summary].filter(Boolean).join(' · '),
+      restrictions: [built.restrictions.banned, built.restrictions.avoid, built.restrictions.rules].filter(Boolean).join(' · '),
+      framework: form.frameworkId || '',
+    } as Record<string, string>
+  })()
+  const toggleOmit = (key: string, on: boolean) => {
+    const next = on ? currentOmit.filter(item => item !== key) : [...currentOmit.filter(item => item !== key), key]
+    if (piece) { if (isEditable(piece.status)) store.setPieceOmit(piece.id, next) } else setPendingOmit(next)
+    setPreview(null)
+  }
+  const setOverride = (key: string, value: string | null) => {
+    if (piece) { if (isEditable(piece.status)) store.setPieceOverride(piece.id, key, value) } else {
+      setPendingOverrides((current: LayerOverrides) => {
+        const next: LayerOverrides = { ...current }
+        const field = key as keyof LayerOverrides
+        if (value === null) delete next[field]
+        else next[field] = value
+        return next
+      })
+    }
+    setPreview(null)
+  }
+  const runPreview = async () => {
+    setPreviewBusy(true); setPreviewError('')
+    try {
+      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
+      if (result.preview) setPreview(result.preview)
+      else setPreviewError((result.warnings || []).join(' '))
+    } catch (err) {
+      setPreviewError((err as { message?: string }).message || 'تعذّر تجهيز المعاينة. جرّب تاني.')
+    } finally {
+      setPreviewBusy(false)
+    }
+  }
+
   const gapsNow = () => {
     const empty: Record<string, boolean> = {
       type: !type,
@@ -413,7 +474,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined })
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -643,6 +704,19 @@ export function Studio() {
           {shownExamples.length > 0 && shownExamples.length < EXAMPLES_MIN && <p className="examples-warn">أقل من مثالين: يُرسَل الطلب بلا أمثلة أسلوب.</p>}
           {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
         </div>}
+
+        {modelReady && <RequestPanel
+          values={layerValues}
+          omit={currentOmit}
+          onToggle={toggleOmit}
+          overrides={currentOverrides}
+          onOverride={setOverride}
+          onPreview={() => { void runPreview() }}
+          preview={preview}
+          busy={previewBusy}
+          error={previewError}
+          locked={examplesLocked}
+        />}
 
         <p className="gen-disclosure">
           <Info size={13} />

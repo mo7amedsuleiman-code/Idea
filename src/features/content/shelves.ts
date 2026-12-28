@@ -12,7 +12,10 @@ import { NOTES_MAX_CHARS, isApproved, workerGoalFor, type ContentType, type Mode
 import { assemble, type AssembleInput } from './assemble'
 import { hasInsideWord, replaceWholeWord } from './lexicon'
 import { UNNAMED_BRAND } from '../brand/profile'
-import { buildLayers } from './layers'
+import { applyOverrides, buildLayers, stripOmittedLines, OMIT_KEYS, type LayerOverrides } from './layers'
+export { OMIT_KEYS }
+export type { LayerOverrides }
+import { apiCall } from '../../lib/api'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
 
@@ -288,9 +291,40 @@ export interface JourneyInput extends AssembleInput {
   examples?: string[]
   /** شكل النص المختار (ريل، كاروسيل…). فاضي = مفيش حقل في الطلب خالص. */
   formatId?: string
+  /** طبقات مقفولة بشرايط الاستوديو: بتتشال من الطلب خالص. فاضية = كل حاجة شغالة. */
+  omit?: string[]
+  /** تعديلات على قيم الطبقات للطلب ده وحده، مش على هوية العلامة. */
+  overrides?: LayerOverrides
+  /** معاينة بس: نفس جسم الطلب بالحرف، وبيتبعت لمسار المعاينة بدل التوليد. */
+  dryRun?: boolean
+}
+
+/** شريحة واحدة في المعاينة، زي ما الوركر رجّعها. */
+export interface PromptPreviewSection {
+  id: string
+  label: string
+  message: 'system' | 'user'
+  excluded: boolean
+  text: string
+}
+
+export interface PromptPreview {
+  system: string
+  user: string
+  sections: PromptPreviewSection[]
+  meta: {
+    framework?: { id?: string | null; name?: string | null } | null
+    frameworkSource?: string | null
+    bankCount?: number
+    model?: string
+    promptChars?: number
+    omitted?: string[]
+  }
 }
 
 export interface Journey {
+  /** لما dryRun: الشرائح والرسالتين زي ما الوركر هيرجّعهم، من غير مكالمة. */
+  preview?: PromptPreview
   title: string
   body: string
   cta: string
@@ -310,7 +344,7 @@ export interface Journey {
    *  shows the engine's own words beside it. */
   failure?: string
   /** Generation stopped before the model: the brand has no dialect chosen. */
-  blocked?: 'dialect'
+  blocked?: 'dialect' | 'preview'
   engineNote: string
   shelves: ShelfResult[]
   warnings: string[]
@@ -685,7 +719,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   if (supports) {
     // نفس المادة اللي في requestText، بس مقسومة طبقات: الوركر بياخد منها
     // اللي محتاجه لنوع المحتوى والهدف، والنص الكامل بيفضل fallback لوركر قديم.
-    const layers = buildLayers({
+    const layers = applyOverrides(buildLayers({
       fields: input.fields,
       brandName: input.brandName,
       market,
@@ -693,12 +727,15 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       channelLabel: input.channelLabel,
       shape: type.shape,
       audience: input.audience,
-    })
+    }), input.overrides)
     // «تعليمات أخرى»: بتتحفظ في المتغير لوحدها، والمفتاح بيتضاف للجسم بس لما
     // يكون فيه نص — عشان الحقل الفاضي يخلّي الطلب مطابق بالبايت للي قبله.
     const otherNotes = (input.notes ?? '').trim().slice(0, NOTES_MAX_CHARS)
+    const omit = (input.omit ?? []).filter(key => typeof key === 'string' && key.trim()).map(key => key.trim())
     const request = {
-      text: requestText,
+      // النص المسطّح بيتشال منه سطور الطبقات المقفولة، وإلا المحفوظ يقول حاجة
+      // والمعاينة تقول حاجة تانية.
+      text: stripOmittedLines(requestText, omit),
       request: (input.brief ?? '').trim(),
       layers,
       tone: register,
@@ -733,12 +770,49 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     }
     // الأمثلة حقل لوحده، وبتتحط بس لما يكون فيه أمثلة: الطلب من غيرها
     // بيطلع بنفس الشكل القديم بالحرف.
-    const examples = (input.examples ?? []).map(x => String(x ?? '').trim()).filter(Boolean).slice(0, EXAMPLES_MAX)
-    const withExamples = examples.length ? { ...request, examples } : request
-    const payload = otherNotes ? { ...withExamples, notes: otherNotes } : withExamples
+    const examples = omit.includes('examples') ? [] : (input.examples ?? []).map(x => String(x ?? '').trim()).filter(Boolean).slice(0, EXAMPLES_MAX)
+    // المقفول بيتشال من الجسم نفسه: ما بيتبعتش فاضي، ما بيتبعتش خالص. الشغال
+    // كله = الجسم زي ما كان بالحرف، ومفيش أي مفتاح جديد.
+    const body: Record<string, unknown> = { ...request }
+    if (omit.includes('examples')) delete body.examples
+    if (omit.includes('identity')) { delete body.tenant; delete body.domain; if (body.layers) delete (body.layers as Record<string, unknown>).core }
+    if (omit.includes('tone')) { delete body.tone; delete body.toneLabel; if (body.layers) delete (body.layers as Record<string, unknown>).voice }
+    if (omit.includes('dialect')) {
+      delete body.dialect
+      delete body.formality
+      delete body.registerChoice
+      delete body.dialectOther
+      if (body.layers) delete (body.layers as Record<string, unknown>).market
+    }
+    if (omit.includes('audience')) { delete body.audience; if (body.layers) delete (body.layers as Record<string, unknown>).audience }
+    if (omit.includes('restrictions') && body.layers) delete (body.layers as Record<string, unknown>).restrictions
+    if (omit.includes('framework')) delete body.framework
+    const withExamples = (examples.length ? { ...body, examples } : body) as unknown as typeof request
+    const withNotes = otherNotes ? { ...withExamples, notes: otherNotes } : withExamples
+    // omit بيتضاف بس لما فيه حاجة مقفولة: كله شغال = الجسم زي ما كان بالحرف.
+    const payload = omit.length ? { ...withNotes, omit } : withNotes
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
     try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(payload)) } catch { /* private mode */ }
+    // المعاينة: نفس الجسم اللي كان هيتبعت بالحرف، على مسار بيرجّع الرسالتين
+    // من غير مكالمة للموديل. مفيش توليد ومفيش كتابة ومفيش حصة.
+    if (input.dryRun) {
+      try {
+        const preview = await apiCall<PromptPreview>('/api/prompt-preview', payload, { token: input.token, timeoutMs: 20000 })
+        return {
+          title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+          shelves: [], notes: [], warnings: [], trace: [], score: 0, ms: Date.now() - started,
+          requestText, preview,
+        }
+      } catch (err) {
+        const api = err as { message?: string }
+        return {
+          title: '', body: '', cta: '', engine: 'assembler', engineNote: '',
+          shelves: [], notes: [], warnings: [api && api.message ? api.message : 'تعذّر تجهيز المعاينة. جرّب تاني.'],
+          trace: [], score: 0, ms: Date.now() - started, requestText, blocked: 'preview',
+        }
+      }
+    }
     const call = await callModel(payload, { token: input.token })
     if (call.ok && call.reply) {
       text = call.reply.text
