@@ -157,8 +157,6 @@ export interface NewPieceInput {
   omit?: string[]
   /** تعديلات على قيم الطبقات للطلب ده وحده. */
   overrides?: { identity?: string; tone?: string; audience?: string; restrictions?: string; facts?: string }
-  /** تجربة مؤقتة: ترتيب أجزاء رسالة المستخدم. مش بتتحفظ مع القطعة. */
-  sectionOrder?: 'current' | 'proposed'
 }
 
 interface BrandStore {
@@ -1035,7 +1033,6 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       }, input.exampleIds),
       omit: input.omit,
       overrides: input.overrides,
-      sectionOrder: input.sectionOrder,
       tagline: brand.tagline,
       dnaVersionLabel: activeVersion?.label ?? '—',
       fields,
@@ -1320,7 +1317,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       type, objective, channelLabel: channel.label, objectiveLabel: objective.label,
       brief: input.brief, notes: input.notes ?? '',
       token: session.token, formatId: format?.id, frameworkId: input.frameworkId ?? null,
-      omit: input.omit, overrides: input.overrides, dryRun: true, sectionOrder: input.sectionOrder,
+      omit: input.omit, overrides: input.overrides, dryRun: true,
     })
     return { preview: journey.preview, warnings: journey.warnings }
   }

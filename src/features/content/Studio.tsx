@@ -128,7 +128,6 @@ export function Studio() {
   const [showRequestPanel, setShowRequestPanel] = useState(false)
   // تجربة مؤقتة (A/B) لترتيب أجزاء الرسالة. الافتراضي هو الترتيب الحالي،
   // ولو حد سابها زي ما هي الطلب بيطلع زي النهاردة بالحرف.
-  const [orderMode, setOrderMode] = useState<'current' | 'proposed'>('current')
   const [examplePicker, setExamplePicker] = useState(false)
   const [exampleQuery, setExampleQuery] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -390,7 +389,7 @@ export function Studio() {
   const runPreview = async () => {
     setPreviewBusy(true); setPreviewError('')
     try {
-      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, sectionOrder: orderMode })
+      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
       if (result.preview) setPreview(result.preview)
       else setPreviewError((result.warnings || []).join(' '))
     } catch (err) {
@@ -478,7 +477,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, sectionOrder: orderMode })
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -709,12 +708,6 @@ export function Studio() {
           {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
         </div>}
 
-        {modelReady && <div className="ab-switch">
-          <span className="ab-switch-label">تجربة · ترتيب الأجزاء</span>
-          <button type="button" className={`ab-option${orderMode === 'current' ? ' on' : ''}`} onClick={() => setOrderMode('current')}>الحالي</button>
-          <button type="button" className={`ab-option${orderMode === 'proposed' ? ' on' : ''}`} onClick={() => setOrderMode('proposed')}>المقترح</button>
-          <span className="ab-switch-note">تجربة مؤقتة: بتغيّر ترتيب أجزاء رسالة المستخدم بس. المحتوى نفسه ما بيتغيّرش.</span>
-        </div>}
         {modelReady && <div className="request-disclosure">
           <button type="button" className="request-disclosure-toggle" onClick={() => setShowRequestPanel(v => !v)}>
             <Eye size={14} /> شوف اللي هيتبعت للمحرك
