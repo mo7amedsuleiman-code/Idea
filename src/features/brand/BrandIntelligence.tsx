@@ -130,6 +130,7 @@ export function BrandIntelligence() {
         <div className="panel bi-tab-panel">
           <Tabs items={tabs.map(t => ({ ...t, badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
           <p className="bi-layer-note">{layerNotes[tab]} السوق في شاشة «الأسواق واللهجات»، والقناة بتتحدد في كل طلب.</p>
+          {store.extracts.filter(extract => !extract.accepted).length > 0 && <p className="bi-note">فيه {arabicDigits(store.extracts.filter(extract => !extract.accepted).length)} حقل مستخرج من مستنداتك لسه محتاج مراجعة قبل ما يدخل الهوية. <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
           <div className="bi-fields">
             {tabFields.map(field => <FieldBlock key={field.id} field={field} />)}
             {tabFields.length === 0 && <p className="muted-note">مفيش حقول في القسم ده لسه. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل ما تعتمدها: <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}

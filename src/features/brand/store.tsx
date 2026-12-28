@@ -637,6 +637,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (!rows.length) { fail('المحرك مرجّعش حقول من المستند ده. جرّب مستند فيه تفاصيل أكتر.'); return }
       // حقول المستند بتحلّ محل حقوله القديمة: الملف الواحد ليه قراءة واحدة،
       // واللي اتقرا قبل كده منه بقى نسخة قديمة من نفس المصدر.
+      // الحقل اللي ثقته ٧٥٪ أو أكتر بيتقبل تلقائيًا: المستند اللي بيقول حاجة
+      // صريحة ما ينفعش يفضل مقفول عند ١٪ لحد ما المستخدم يدوس «مقبول» على كل
+      // حقل. اللي ثقته أقل بيتساب للمراجعة.
+      const autoAccepted = rows.filter(row => row.confidence >= 75).length
       setExtracts(current => [
         ...rows.map((row, index) => ({
           id: `x-${Date.now()}-${index}`,
@@ -646,12 +650,14 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
           confidence: row.confidence,
           source: file.name,
           quote: row.quote,
-          accepted: false,
+          accepted: row.confidence >= 75,
         })),
         ...current.filter(field => field.source !== file.name),
       ])
       setDocs(current => current.map(doc => (doc.id === id ? { ...doc, status: 'extracted', fields: rows.length, note: undefined, examples: templateExamples } : doc)))
-      notify(`اتقرأ ${file.name}: ${rows.length} حقل مقترح. راجعه قبل الاعتماد.`)
+      notify(autoAccepted === rows.length
+        ? `اتقرأ ${file.name}: ${rows.length} حقل، وكلهم مقبولين — راجعهم واعتمدهم في الاستوديو.`
+        : `اتقرأ ${file.name}: ${rows.length} حقل، ${autoAccepted} مقبول تلقائيًا والباقي محتاج مراجعتك قبل الاعتماد.`)
     } catch (err) {
       const api = err as { message?: string; code?: string }
       // ٤٢٩ من المحرك مش بالضرورة معناها إن الحصة خلصت للنهار: ممكن تكون
@@ -757,22 +763,34 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     const sourceOf = (extract: ExtractedField) =>
       extract.source ? (extract.edited ? `${extract.source} · عدّلته بنفسك` : extract.source) : 'استوديو الاكتشاف'
     const merged = fields.map(field => ({ ...field }))
+    // المستند بيملا الفراغ بس: الحقل اللي فيه كلام المستخدم ما بيتكتبش عليه،
+    // فرفع المستند تاني بيكمّل الناقص وما بيمسحش اللي اتكتب بإيده.
+    let filled = 0
+    let kept = 0
     accepted.forEach(extract => {
       const home = homeOf(extract)
       const same = merged.find(field => (home ? field.id === home.id : field.label.trim() === extract.label.trim()))
       if (same) {
-        same.value = extract.value
-        same.status = 'approved'
-        same.source = sourceOf(extract)
+        if (!same.value.trim()) {
+          same.value = extract.value
+          same.status = 'approved'
+          same.source = sourceOf(extract)
+          filled += 1
+        } else if (same.value.trim() === extract.value.trim()) {
+          same.status = 'approved'
+        } else {
+          kept += 1
+        }
       } else {
         merged.push({
-          id: home?.id ?? `f-x-${extract.id}`,
+          id: home?.id ?? `f-${extract.id}`,
           tab: home?.tab ?? 'identity',
           label: home?.label ?? extract.label,
           value: extract.value,
           status: 'approved',
           source: sourceOf(extract),
         })
+        filled += 1
       }
     })
     const changed = merged.filter(field => field.value !== (baseline[field.id] ?? ''))
@@ -794,7 +812,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       ...current,
     ])
     setExtracts(current => current.map(extract => ({ ...extract, accepted: true })))
-    notify(`تم اعتماد ${version.label} ونشره، وفيه ${accepted.length} حقلًا من الاكتشاف.`)
+    notify(kept
+      ? `تم اعتماد ${version.label}: ${filled} حقلًا اتضاف من الاكتشاف، و${kept} حقل عندك اتساب زي ما هو.`
+      : `تم اعتماد ${version.label} ونشره، وفيه ${filled} حقلًا من الاكتشاف.`)
     return version
   }
 
