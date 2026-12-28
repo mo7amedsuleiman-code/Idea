@@ -1,12 +1,12 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
 import { resolveGoalFramework } from './frameworks'
-import { isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, NOTES_MAX_CHARS, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
+import { formatsOnChannel, isApproved, isEditable, CHANNELS, CONTENT_TYPES, EXECUTION_TYPES, NOTES_MAX_CHARS, OBJECTIVES, executionLabel, executionStateLabel, executionStateOf, executionStateText, formatWhen, frameworkTitle, statusLabel, statusTone, workerGoalFor, type ExecutionType, type PieceFramework, type ShelfResult } from '../../data/content'
 import { arabicDigits, dialectName, EGYPT_PROFILE_ID, marketDialectCode, profileTitle, speechOf } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { canApprove, canEditText, useCaps } from '../team/caps'
@@ -31,6 +31,11 @@ export function Studio() {
   const session = useSession()
   const navigate = useNavigate()
   const { pieceId } = useParams<{ pieceId: string }>()
+  // «ظبّط على البراند» من المكتبة: القطعة بتيجي في الاستعلام، والاستوديو يفتح
+  // على وضع التظبيط بنصها — قطعة جديدة، مش تعديل على الأصل.
+  const [searchParams] = useSearchParams()
+  const retouchId = searchParams.get('retouch')
+  const retouchApplied = useRef(false)
   // حذف المنشور من صفحته: خطوة تأكيد واحدة بتسمّي المنشور ونسخته.
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -65,7 +70,8 @@ export function Studio() {
     // الشكل قرار المستخدم، مش افتراض مننا. النوع اللي له شكل واحد بياخده على طول.
     formatId: CONTENT_TYPES[0].formats.length === 1 ? CONTENT_TYPES[0].formats[0].id : '',
     objectiveId: OBJECTIVES[0].id,
-    channelId: CHANNELS[0].id,
+    // مفيش منصة افتراضية: المنصة بتحدد الأشكال المتاحة، فاختيارها قرار المستخدم.
+    channelId: '',
     profileId: inheritedProfile?.id ?? '',
     // السوق الافتراضي مصر. لو النمط الافتراضي مربوط بسوق موجود، سوقه هو.
     marketId: (() => {
@@ -75,6 +81,10 @@ export function Studio() {
       return linked?.id ?? workspaceMarket?.id ?? ''
     })(),
     brief: '',
+    // وضع الطلب: «اكتب من بريف» أو «ظبّط نص جاهز». المسودة بتروح في حقلها،
+    // والطلب بيقول «ظبّط» بدل «اكتب».
+    mode: 'brief' as 'brief' | 'retouch',
+    draft: '',
     // «تعليمات أخرى»: اختياري، بيتحفظ مع القطعة، وبيتبعت كطلب جوه غلاف البيانات.
     notes: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
@@ -160,6 +170,34 @@ export function Studio() {
   useEffect(() => {
     setActiveId(pieceId ?? null)
   }, [pieceId])
+
+  // «ظبّط على البراند»: القطعة المضافة من المكتبة بتيجي في الاستعلام، والاستوديو
+  // يفتح على وضع التظبيط بنصها. مرة واحدة بس، عشان ما يمسحش تعديلات الشخص.
+  useEffect(() => {
+    if (!retouchId || retouchApplied.current) return
+    const piece = store.pieceById(retouchId)
+    if (!piece) return
+    retouchApplied.current = true
+    const draftText = (piece.body || piece.title || '').trim()
+    const pieceType = CONTENT_TYPES.find(t => t.id === piece.typeId) ?? CONTENT_TYPES[0]
+    const pieceChannel = CHANNELS.some(c => c.id === piece.channelId) ? piece.channelId : ''
+    // شكل القطعة بيتاخد بس لو موجود على منصتها، وإلا الأشكال المتاحة هي اللي تختار.
+    const pieceFormats = formatsOnChannel(pieceType, pieceChannel)
+    const pieceFormatId = pieceFormats.some(f => f.id === piece.formatId)
+      ? (piece.formatId as string)
+      : (pieceFormats.length === 1 ? pieceFormats[0].id : '')
+    setForm(current => ({
+      ...current,
+      mode: 'retouch' as const,
+      draft: draftText,
+      typeId: pieceType.id,
+      formatId: pieceFormatId,
+      objectiveId: OBJECTIVES.some(o => o.id === piece.objectiveId) ? piece.objectiveId : current.objectiveId,
+      channelId: pieceChannel,
+      marketId: store.markets.some(m => m.id === piece.marketId) ? piece.marketId : current.marketId,
+      profileId: store.profiles.some(pr => pr.id === piece.profileId) ? piece.profileId : current.profileId,
+    }))
+  }, [retouchId, store])
 
   // مسودة مفتوحة: أمثلتها هي المحفوظة معاها. اختيار الطلب اللي لسه ما اتولّدش
   // ما بينفعش يفضل معلّق، وإلا طلب جديد كان هياخد اختيار طلب قديم.
@@ -260,8 +298,8 @@ export function Studio() {
   // here so an empty field is pointed at, never a button that looks dead.
   const REQUIRED_FIELDS: { key: string; label: string }[] = [
     { key: 'type', label: 'نوع المحتوى' },
-    { key: 'objective', label: 'الهدف' },
     { key: 'channel', label: 'القناة' },
+    { key: 'objective', label: 'الهدف' },
     { key: 'market', label: 'السوق' },
     { key: 'profile', label: 'نمط الكتابة' },
     { key: 'brief', label: 'فكرة المحتوى أو الرسالة الأساسية' },
@@ -270,14 +308,16 @@ export function Studio() {
   // left over from a list that has since changed is not a choice: the select
   // shows «اختر…» for it, and this says it is empty — the screen and the check
   // can never disagree about whether a field is filled.
-  const typeFormats = type?.formats ?? []
+  // الأشكال اللي ليها معنى على المنصة المختارة. منصة بلا شكل لهذا النوع (أو مفيش
+  // منصة لسه) بترجع كل أشكال النوع — مفيش طريق مسدود.
+  const typeFormats = type ? formatsOnChannel(type, form.channelId) : []
   const chosenFormat = typeFormats.length === 1
     ? typeFormats[0]
     : typeFormats.find(f => f.id === form.formatId)
   // «الشكل» مطلوب بس لما النوع له أكتر من شكل. النوع اللي له شكل واحد مفيش
   // اختيار فيه أصلاً، فما بيتحسبش ناقص.
   const requiredFields: { key: string; label: string }[] = typeFormats.length > 1
-    ? [...REQUIRED_FIELDS.slice(0, 1), { key: 'format', label: 'الشكل' }, ...REQUIRED_FIELDS.slice(1)]
+    ? [...REQUIRED_FIELDS.slice(0, 2), { key: 'format', label: 'الشكل' }, ...REQUIRED_FIELDS.slice(2)]
     : REQUIRED_FIELDS
   const chosenObjective = goalsForType.find(o => o.id === form.objectiveId)
   const chosenChannel = CHANNELS.find(c => c.id === form.channelId)
@@ -389,7 +429,7 @@ export function Studio() {
   const runPreview = async () => {
     setPreviewBusy(true); setPreviewError('')
     try {
-      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
+      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, mode: form.mode, draft: form.draft })
       if (result.preview) setPreview(result.preview)
       else setPreviewError((result.warnings || []).join(' '))
     } catch (err) {
@@ -407,7 +447,7 @@ export function Studio() {
       channel: !chosenChannel,
       market: !chosenMarket,
       profile: !chosenProfile,
-      brief: !form.brief.trim(),
+      brief: form.mode === 'retouch' ? form.draft.trim().length < 20 : !form.brief.trim(),
     }
     return requiredFields.filter(field => empty[field.key]).map(field => field.key)
   }
@@ -477,7 +517,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, mode: form.mode, draft: form.draft })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -571,10 +611,24 @@ export function Studio() {
           <label className={fieldClass('type')} data-missing="type"><span>نوع المحتوى <i className="req">*</i></span>
             <select value={form.typeId} onChange={e => {
               const next = CONTENT_TYPES.find(t => t.id === e.target.value)
-              // الشكل بيتبع النوع: نوع واحد الشكل بياخد شكله، ونوع متعدد بيرجع فاضي.
-              set({ typeId: e.target.value, formatId: next && next.formats.length === 1 ? next.formats[0].id : '' })
+              // الشكل بيتبع النوع والمنصة: شكل واحد متاح بيتاخد، وأكتر من شكل بيرجع فاضي.
+              const nextFormats = next ? formatsOnChannel(next, form.channelId) : []
+              set({ typeId: e.target.value, formatId: nextFormats.length === 1 ? nextFormats[0].id : '' })
             }}>
               {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </label>
+          <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
+            <select value={form.channelId} onChange={e => {
+              // المنصة بتحدد الأشكال: شكل مش موجود عليها بيتشال، وشكل واحد متاح بيتاخد.
+              const nextFormats = type ? formatsOnChannel(type, e.target.value) : []
+              const keep = nextFormats.some(f => f.id === form.formatId)
+                ? form.formatId
+                : (nextFormats.length === 1 ? nextFormats[0].id : '')
+              set({ channelId: e.target.value, formatId: keep })
+            }}>
+              {!chosenChannel && <option value="">اختر…</option>}
+              {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
           {typeFormats.length > 0 && <label className={fieldClass('format')} data-missing="format"><span>الشكل {typeFormats.length > 1 && <i className="req">*</i>}</span>
@@ -582,7 +636,9 @@ export function Studio() {
               {typeFormats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
               {typeFormats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
-            {typeFormats.length > 1 && type?.formatHint && <small className="field-note">{type.formatHint}</small>}
+            {typeFormats.length > 1 && <small className="field-note">{typeFormats.length === (type?.formats.length ?? 0)
+              ? type?.formatHint
+              : typeFormats.map(f => `${f.label}: ${f.shape}`).join('، ')}</small>}
           </label>}
           <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
@@ -600,12 +656,6 @@ export function Studio() {
               ? 'هيتكتب بالإطار اللي اخترته.'
               : 'ده الإطار التسويقي اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
           </div>}
-          <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
-            <select value={form.channelId} onChange={e => set({ channelId: e.target.value })}>
-              {!chosenChannel && <option value="">اختر…</option>}
-              {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </label>
           <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
             <select value={form.marketId} onChange={e => { setMarketPicked(true); set({ marketId: e.target.value }) }}>
               {!chosenMarket && <option value="">اختر…</option>}
@@ -631,14 +681,32 @@ export function Studio() {
                   : 'ده نمط العلامة الافتراضي — غيّره من القائمة وقت ما تحتاج.'}</small>
               : <small className="field-note">دي كل أنماط العلامة، وكلها متاحة. <Link className="link-button" to="/writing-profiles">أضف نمطًا</Link> لو محتاج.</small>}
           </label>
-          <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
-            <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
-            <small className="field-note">
-              {modelReady
-                ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
-                : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
-            </small>
-          </label>
+          <div className="field full-field request-mode">
+            <span>إيه اللي عندك؟</span>
+            <div className="seg-pair" role="group" aria-label="وضع الطلب">
+              <button type="button" className={`seg-option${form.mode === 'brief' ? ' is-active' : ''}`} onClick={() => set({ mode: 'brief' })}>اكتب من بريف</button>
+              <button type="button" className={`seg-option${form.mode === 'retouch' ? ' is-active' : ''}`} onClick={() => set({ mode: 'retouch' })}>ظبّط نص جاهز</button>
+            </div>
+            <small className="field-note">{form.mode === 'retouch'
+              ? 'عندك نص مكتوب وجاهز؟ الصقه، والمحرك يعيد صياغته بصوت العلامة ولهجة سوقها وجمهورها — بنفس المعنى والأرقام والطول.'
+              : 'بتكتب من الأول: قول الفكرة، والمحرك يكتب النص كامل.'}</small>
+          </div>
+          {form.mode === 'retouch'
+            ? <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>النص الجاهز <i className="req">*</i></span>
+                <textarea rows={8} maxLength={6000} value={form.draft} onChange={e => set({ draft: e.target.value })} placeholder="الصق النص اللي عندك هنا — مقال، بوست، رسالة، أي حاجة." />
+                <small className="field-note">
+                  المعنى والحقائق والأرقام تفضل زي ما هي، والطول يفضل قريب من الأصل. {arabicDigits(form.draft.trim().length)} من ٦٠٠٠ حرفًا.
+                  {form.draft.trim().length > 0 && form.draft.trim().length < 20 ? ' النص قصير جدًا — محتاج ٢٠ حرفًا على الأقل.' : ''}
+                </small>
+              </label>
+            : <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
+                <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
+                <small className="field-note">
+                  {modelReady
+                    ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
+                    : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
+                </small>
+              </label>}
           <label className="field full-field other-notes">
             <span>تعليمات أخرى <small className="field-optional">اختياري</small></span>
             <textarea rows={2} maxLength={NOTES_MAX_CHARS} value={form.notes}

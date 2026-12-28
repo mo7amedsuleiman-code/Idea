@@ -188,6 +188,7 @@ export function Library() {
 
           <div className="piece-actions">
             {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> تعديل</button>}
+            {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}><Sparkles size={15} /> ظبّط على البراند</Link>}
             <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} /> حذف</button>
           </div>
 

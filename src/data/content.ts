@@ -45,6 +45,31 @@ export interface ContentType extends Choice {
   formatHint?: string
 }
 
+// أشكال كل نوع على كل منصة: ريل مش على واتساب، ومقال مش على إنستغرام.
+// الجدول ده بيفلتر اللي بيتعرض في «الشكل» — مش بيمنع حاجة: منصة مالهاش شكل
+// للنوع ده بترجع كل أشكال النوع زي الأول (formatsOnChannel تحت).
+export const FORMATS_BY_CHANNEL: Record<string, Partial<Record<string, string[]>>> = {
+  instagram: { social: ['post', 'carousel', 'reel', 'story'], ad: ['ad_image', 'ad_video'], reply: ['message_reply', 'canned_reply'] },
+  facebook: { social: ['post', 'carousel', 'reel', 'story'], ad: ['ad_image', 'ad_video'], reply: ['message_reply', 'canned_reply'] },
+  tiktok: { social: ['reel'], ad: ['ad_video'], reply: ['message_reply', 'canned_reply'] },
+  snapchat: { social: ['reel', 'story'], ad: ['ad_video', 'ad_image'], reply: ['message_reply', 'canned_reply'] },
+  youtube: { social: ['post', 'reel'], ad: ['ad_video'], reply: ['message_reply', 'canned_reply'], explain: ['explainer'] },
+  x: { social: ['post'], ad: ['ad_image', 'ad_video'], reply: ['message_reply', 'canned_reply'] },
+  linkedin: { social: ['post', 'carousel'], ad: ['ad_image', 'ad_video'], reply: ['message_reply', 'canned_reply'], corporate: ['article'], explain: ['explainer'] },
+  whatsapp: { social: ['post', 'story'], ad: ['ad_image'], reply: ['message_reply', 'canned_reply'] },
+  search: { ad: ['ad_image'] },
+  mail: { reply: ['message_reply', 'canned_reply'], corporate: ['article'] },
+  site: { reply: ['message_reply', 'canned_reply'], corporate: ['article'], explain: ['explainer', 'feature_doc', 'step_guide'], ui: ['ui_text', 'error_message'] },
+}
+
+/** أشكال النوع على منصة بعينها. منصة بلا شكل لهذا النوع، أو مفيش منصة مختارة
+ *  لسه، بترجع كل أشكال النوع — عشان ما يبقاش فيه طريق مسدود. */
+export function formatsOnChannel(type: ContentType, channelId: string): ContentFormat[] {
+  const allowed = FORMATS_BY_CHANNEL[channelId]?.[type.id]
+  const picked = allowed ? type.formats.filter(format => allowed.includes(format.id)) : []
+  return picked.length ? picked : type.formats
+}
+
 export const CONTENT_TYPES: ContentType[] = [
   { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true, formats: [
     { id: 'post', label: 'Image Post', shape: 'نص واحد متماسك — بدون شرائح' },

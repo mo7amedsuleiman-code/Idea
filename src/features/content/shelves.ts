@@ -297,6 +297,10 @@ export interface JourneyInput extends AssembleInput {
   overrides?: LayerOverrides
   /** معاينة بس: نفس جسم الطلب بالحرف، وبيتبعت لمسار المعاينة بدل التوليد. */
   dryRun?: boolean
+  /** وضع التظبيط: نص جاهز من العميل بيتعاد كتابته بصوت العلامة، مش تأليف. */
+  mode?: 'brief' | 'retouch'
+  /** النص الجاهز اللي بيتظبط (وضع التظبيط بس). */
+  draft?: string
 }
 
 /** شريحة واحدة في المعاينة، زي ما الوركر رجّعها. */
@@ -743,6 +747,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       .filter(field => field.id.startsWith('f-aud-seg-') && field.value.trim())
       .map(field => field.label.trim())
       .filter(Boolean)
+    const draftText = (input.draft ?? '').trim().slice(0, 6000)
     const request = {
       // النص المسطّح بيتشال منه سطور الطبقات المقفولة، وإلا المحفوظ يقول حاجة
       // والمعاينة تقول حاجة تانية.
@@ -750,6 +755,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       request: (input.brief ?? '').trim(),
       layers,
       tone: register,
+      // وضع التظبيط: المسودة بتروح في حقلها، والطلب نفسه بيقول «ظبّط» مش «اكتب».
+      // من غير مسودة ما بنبعتش الوضع خالص، فالطلب يفضل زي ما هو.
+      ...(draftText && input.mode === 'retouch' ? { mode: 'retouch', draft: draftText } : {}),
       // الشكل حقل لوحده، مش جوه البريف: الوركر بيدي كل شكل تعليمة تشكيل خاصة.
       ...(input.formatId ? { format: input.formatId } : {}),
       // The person's own goal, or nothing at all: «تلقائي» leaves the choice

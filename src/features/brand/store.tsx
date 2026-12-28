@@ -157,6 +157,9 @@ export interface NewPieceInput {
   omit?: string[]
   /** تعديلات على قيم الطبقات للطلب ده وحده. */
   overrides?: { identity?: string; tone?: string; audience?: string; restrictions?: string; facts?: string }
+  /** وضع التظبيط: نص جاهز بيتعاد كتابته بصوت العلامة بدل التأليف من بريف. */
+  mode?: 'brief' | 'retouch'
+  draft?: string
 }
 
 interface BrandStore {
@@ -1057,6 +1060,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       objective,
       brief: input.brief,
       notes: input.notes ?? '',
+      mode: input.mode,
+      draft: input.draft,
       channelLabel: channel.label,
       objectiveLabel: objective.label,
       token: session.token,
@@ -1331,6 +1336,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       fields, profile, market, audience,
       type, objective, channelLabel: channel.label, objectiveLabel: objective.label,
       brief: input.brief, notes: input.notes ?? '',
+      mode: input.mode, draft: input.draft,
       token: session.token, formatId: format?.id, frameworkId: input.frameworkId ?? null,
       omit: input.omit, overrides: input.overrides, dryRun: true,
     })
