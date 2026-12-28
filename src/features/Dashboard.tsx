@@ -51,9 +51,16 @@ export function Dashboard() {
       state: scheduled ? `${arabicDigits(scheduled)} مجدول` : published ? `${arabicDigits(published)} منشور` : 'مفيش مجدول' },
   ]
 
+  // الشرائح اللي الشخص بيكتبها بنفسه (أو يقبلها من الاقتراح) بتتخزن كأسطر في
+  // تاب الجمهور بمعرّف f-aud-seg-، مش في حقل «الجمهور المستهدف». البانر لازم
+  // يقرا الاتنين: شريحة موجودة في التاب ما ينفعش تطلع «—» بره.
+  const segmentNames = store.fields
+    .filter(field => field.id.startsWith('f-aud-seg-') && field.label.trim())
+    .map(field => field.label.trim())
+  const audienceSummary = fieldValue(store.fields, 'f-audience', 'audience', 'الجمهور') || segmentNames.join(' · ')
   const dnaRows = [
     { label: 'نبرة العلامة', value: fieldValue(store.fields, 'f-tone', 'voice', 'نبرة') },
-    { label: 'الجمهور المستهدف', value: fieldValue(store.fields, 'f-audience', 'audience', 'الجمهور') },
+    { label: 'الجمهور المستهدف', value: audienceSummary },
     { label: 'كلمات ممنوعة', value: fieldValue(store.fields, 'f-banned', 'voice', 'ممنوعة') },
   ]
 
