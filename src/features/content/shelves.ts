@@ -738,6 +738,11 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     // يكون فيه نص — عشان الحقل الفاضي يخلّي الطلب مطابق بالبايت للي قبله.
     const otherNotes = (input.notes ?? '').trim().slice(0, NOTES_MAX_CHARS)
     const omit = (input.omit ?? []).filter(key => typeof key === 'string' && key.trim()).map(key => key.trim())
+    // أسماء الشرائح اللي الشخص كتبها بنفسه: بتروح للطلب كجمهور.
+    const segmentNames = (input.fields ?? [])
+      .filter(field => field.id.startsWith('f-aud-seg-') && field.value.trim())
+      .map(field => field.label.trim())
+      .filter(Boolean)
     const request = {
       // النص المسطّح بيتشال منه سطور الطبقات المقفولة، وإلا المحفوظ يقول حاجة
       // والمعاينة تقول حاجة تانية.
@@ -771,7 +776,10 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       registerChoice: requestLanguage === 'en' ? (spoken.enRegister ?? 'semiformal') : null,
       formality: requestLanguage === 'en' ? null : spoken.formality,
       toneLabel: spoken.tone || null,
-      audience: segmentLabel(spoken.segment) || null,
+      // الشريحة اللي الشخص كتبها بنفسه (f-aud-seg-) هي الجمهور الحقيقي لما
+      // مفيش شريحة هيكلية مختارة؛ قبل كده كان الحقل بيتبعت null والوصف بس هو
+      // اللي بيوصل جوه الطبقات.
+      audience: segmentLabel(spoken.segment) || segmentNames.join(' · ') || null,
       dialectOther: requestLanguage === 'ar' && spoken.dialect === 'other' ? (spoken.dialectOther ?? '').trim() || null : null,
     }
     // الأمثلة حقل لوحده، وبتتحط بس لما يكون فيه أمثلة: الطلب من غيرها

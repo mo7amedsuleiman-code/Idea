@@ -84,6 +84,22 @@ export const stripOmittedLines = (text: string, omit?: string[]): string => {
   return text.split('\n').filter(line => !prefixes.some(prefix => line.startsWith(prefix))).join('\n')
 }
 
+// نمط الكتابة بالكلام: نفس العبارات اللي الكاتب المحلي بيكتب بيها، عشان
+// المحرك والشاشة يقولوا نفس الحكاية عن نفس النمط.
+const styleLine = (profile?: WritingProfile): string => {
+  const style = profile?.style
+  if (!profile || !style) return ''
+  const opener = style.opener === 'question' ? 'يفتح بسؤال' : style.opener === 'scene' ? 'يفتح بمشهد من حياة القارئ' : 'يفتح بالتموضع'
+  const length = style.sentence === 'short' ? 'فكرة واحدة لكل فقرة' : style.sentence === 'long' ? 'ثلاث جمل في الفقرة' : 'فكرتان في الفقرة'
+  const address = style.address === 'plural' ? 'يخاطب الجمع' : 'يخاطب المفرد'
+  const closer = style.closer === 'question' ? 'يختم بسؤال' : style.closer === 'invitation' ? 'يختم بدعوة' : 'يختم بعبارة تقريرية'
+  const order = style.order === 'proof-first' ? 'الدليل قبل الادعاء' : style.order === 'claim-first' ? 'الادعاء قبل الدليل' : 'الجمهور أولًا'
+  const depth = style.depth === 'full' ? 'دليلان' : 'دليل واحد'
+  const name = (profile.name ?? '').trim()
+  const axes = [opener, length, address, closer, order, depth].filter(Boolean).join(' · ')
+  return name ? `${name} — ${axes}` : axes
+}
+
 /** الطبقات الست اللي بيشتغل عليها المحرك. كل قيمة نص أو فاضي؛ الفاضي ما بيتبعتش. */
 export const buildLayers = (input: LayerInput): BrandLayers => {
   const { fields } = input
@@ -106,6 +122,11 @@ export const buildLayers = (input: LayerInput): BrandLayers => {
       tone: value(fields, 'f-tone'),
       messages: value(fields, 'f-messages'),
       preferred: value(fields, 'f-preferred'),
+      // نمط الكتابة نفسه (الافتتاحية، طول الجملة، المخاطبة، الخاتمة، الترتيب،
+      // عمق الدليل) كان بيحكم الكاتب المحلي بس، وما كانش بيوصل للمحرك. بقى
+      // سطر واحد بالكلام اللي الكاتب المحلي بيستخدمه، والوركر بيلابل عليه
+      // «نمط الكتابة».
+      style: styleLine(profile),
     },
     audience: {
       audienceName: input.audience?.name || value(fields, 'f-audience'),

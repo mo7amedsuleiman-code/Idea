@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { Badge } from '../components/ui/Badge'
 import { SectionTitle } from '../components/ui/SectionTitle'
-import { arabicDigits } from '../data/brand'
+import { arabicDigits, dialectLabel } from '../data/brand'
 import { formatWhen, executionLabel, executionStateText, isApproved } from '../data/content'
 import { useBrandData } from './brand/store'
 import { BrandProfileCard } from './brand/ProfileCard'
@@ -61,9 +61,21 @@ export function Dashboard() {
     .filter(field => field.id.startsWith('f-aud-seg-') && field.label.trim())
     .map(field => field.label.trim())
   const audienceSummary = fieldValue(store.fields, 'f-audience', 'audience', 'الجمهور') || segmentNames.join(' · ')
+  // نفس الحاجات اللي بتتبعت للمحرك في الطبقات بتظهر هنا كمان: القطاع ونمط
+  // الكتابة ولهجة السوق. الفاضي بيقول «—» بدل ما يخترع قيمة.
+  // نمط الكتابة الافتراضي: اللي بيطابق لهجة السوق، وإلا أول نمط معتمد — نفس
+  // اللي الاستوديو بيفتح عليه.
+  const marketCode = store.markets.find(market => market.id === store.workspaceMarketId)?.dialect ?? ''
+  const activeProfile = store.profiles.find(profile => profile.status === 'approved' && profile.dialect === marketCode)
+    ?? store.profiles.find(profile => profile.status === 'approved')
+    ?? null
+  const marketRow = store.markets.find(market => market.id === store.workspaceMarketId) ?? null
   const dnaRows = [
+    { label: 'القطاع', value: fieldValue(store.fields, 'f-sector', 'identity', 'القطاع') },
     { label: 'نبرة العلامة', value: fieldValue(store.fields, 'f-tone', 'voice', 'نبرة') },
     { label: 'الجمهور المستهدف', value: audienceSummary },
+    { label: 'نمط الكتابة', value: activeProfile?.name ?? '' },
+    { label: 'لهجة السوق', value: marketRow ? `${marketRow.name} · ${dialectLabel((marketRow.language as 'ar' | 'en') ?? 'ar', marketRow.dialect ?? '')}` : '' },
     { label: 'كلمات ممنوعة', value: fieldValue(store.fields, 'f-banned', 'voice', 'ممنوعة') },
   ]
 
