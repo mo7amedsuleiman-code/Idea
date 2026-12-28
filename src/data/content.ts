@@ -35,6 +35,8 @@ export interface ContentType extends Choice {
   maxChars: number
   ctaExpected: boolean
   formats: ContentFormat[]
+  /** سطر تحت «الشكل» بيقول كل شكل بيطلع إيه — للنوع اللي له أكتر من شكل. */
+  formatHint?: string
 }
 
 export const CONTENT_TYPES: ContentType[] = [
@@ -43,15 +45,15 @@ export const CONTENT_TYPES: ContentType[] = [
     { id: 'carousel', label: 'Carousel' },
     { id: 'reel', label: 'Reel' },
     { id: 'story', label: 'Story' },
-  ] },
+  ], formatHint: 'Reel بيبدأ بهوك ومشاهد مرقّمة، وCarousel بيتقسّم شرائح أولها الـHook، وStory سطر أو سطرين، وImage Post نص واحد متماسك.' },
   { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true, formats: [
     { id: 'ad_image', label: 'Image Ad' },
     { id: 'ad_video', label: 'Video Ad' },
-  ] },
+  ], formatHint: 'Image Ad نص ثابت، وVideo Ad نص يتحمّل يتقال في فيديو قصير — الاتنين بزاوية بيعية واحدة ودعوة واحدة.' },
   { id: 'reply', label: 'رد على عميل', hint: 'تقدير، حل، خطوة', workerType: 'support', shape: 'تقدير · حل · خطوة', maxChars: 420, ctaExpected: true, formats: [
     { id: 'message_reply', label: 'Support Reply' },
     { id: 'canned_reply', label: 'Canned Reply' },
-  ] },
+  ], formatHint: 'Support Reply رد مباشر قصير، وCanned Reply نص قابل لإعادة الاستخدام بعلامة مكان للمتغيرات.' },
   { id: 'corporate', label: 'مؤسسي', hint: 'خبر، سبب، أثر', workerType: 'institutional', shape: 'خبر · سبب · أثر', maxChars: 700, ctaExpected: false, formats: [
     { id: 'article', label: 'Article' },
   ] },
@@ -59,11 +61,11 @@ export const CONTENT_TYPES: ContentType[] = [
     { id: 'explainer', label: 'Explainer' },
     { id: 'feature_doc', label: 'Feature Docs' },
     { id: 'step_guide', label: 'How-to Guide' },
-  ] },
+  ], formatHint: 'Explainer فكرة واحدة بتشبيه بسيط من غير مصطلحات، وFeature Docs عنوان ووظيفة وشروط، وHow-to Guide خطوات مرقّمة كل واحدة فعل واحد.' },
   { id: 'ui', label: 'نص واجهة', hint: 'سطر واحد واضح', workerType: 'ux', shape: 'سطر واحد', maxChars: 90, ctaExpected: false, formats: [
     { id: 'ui_text', label: 'UI Text' },
     { id: 'error_message', label: 'Error Message' },
-  ] },
+  ], formatHint: 'UI Text النص كما يظهر للمستخدم، وError Message سبب المشكلة وخطوة واحدة للحل.' },
 ]
 
 export const OBJECTIVES: Choice[] = [
