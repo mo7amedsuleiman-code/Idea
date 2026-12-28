@@ -72,6 +72,9 @@ export function BrandIntelligence() {
   // أسطر الشرائح والحقائق ليها قسمها اللي بيعرضها بزرار إضافة وتعديل وحذف،
   // فما تتكررش في قايمة الحقول.
   const tabFields = store.fields.filter(f => f.tab === tab && !isEntryField(f.id))
+  // القسم بيفضل «فاضي» بس لو مفيش حقول ولا أسطر: تاب الجمهور اللي فيه شرائح
+  // مش فاضي، والسطر اللي بيقول ابدأ جلسة اكتشاف مكانه ما يظهرش فوقها.
+  const tabEmpty = tabFields.length === 0 && !store.fields.some(f => f.tab === tab && isEntryField(f.id))
   const pendingInTab = (id: DnaTabId) => store.fields.filter(f => f.tab === id && f.status !== 'approved').length
 
   const head = <ScreenHead
@@ -133,7 +136,7 @@ export function BrandIntelligence() {
           {store.extracts.filter(extract => !extract.accepted).length > 0 && <p className="bi-note">فيه {arabicDigits(store.extracts.filter(extract => !extract.accepted).length)} حقل مستخرج من مستنداتك لسه محتاج مراجعة قبل ما يدخل الهوية. <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
           <div className="bi-fields">
             {tabFields.map(field => <FieldBlock key={field.id} field={field} />)}
-            {tabFields.length === 0 && <p className="muted-note">مفيش حقول في القسم ده لسه. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل ما تعتمدها: <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
+            {tabEmpty && <p className="muted-note">مفيش حقول في القسم ده لسه. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل ما تعتمدها: <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
           </div>
 
           {tab === 'audience' && <EntrySection tab="audience" />}
