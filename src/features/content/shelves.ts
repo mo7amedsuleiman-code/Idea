@@ -297,6 +297,9 @@ export interface JourneyInput extends AssembleInput {
   overrides?: LayerOverrides
   /** معاينة بس: نفس جسم الطلب بالحرف، وبيتبعت لمسار المعاينة بدل التوليد. */
   dryRun?: boolean
+  /** تجربة مؤقتة: ترتيب أجزاء رسالة المستخدم. 'current' = زي اليوم،
+   *  'proposed' = المطلوب الأول والأمثلة قبل الشكل. الافتراضي الحالي. */
+  sectionOrder?: 'current' | 'proposed'
 }
 
 /** شريحة واحدة في المعاينة، زي ما الوركر رجّعها. */
@@ -667,6 +670,45 @@ const splitPost = (text: string) => {
 
 const missingFieldNotes = (warnings: string[]) => warnings.filter(w => /لا يوجد|فارغ/.test(w))
 
+/**
+ * إعادة ترتيب أجزاء رسالة المستخدم (تجربة مؤقتة). المحتوى نفسه بييجي من مسار
+ * المعاينة — يعني من نفس الدالة اللي بتجمّع البرومبت — فمفيش نسخة تانية من
+ * النصوص، والفرق الوحيد هو الترتيب. الجسم بيرجع من غير طبقات/أمثلة/شكل/
+ * تعليمات، والنص المرتّب بيسافر في text زي ما هو.
+ */
+const ORDER_GROUPS: { key: string; test: (label: string) => boolean }[] = [
+  { key: 'request', test: label => /^طلبك$/.test(label) },
+  { key: 'identity', test: label => /هوية العلامة|الطبقة الأساسية/.test(label) },
+  { key: 'tone', test: label => /النبرة/.test(label) },
+  { key: 'restrictions', test: label => /القيود/.test(label) },
+  { key: 'audience', test: label => /الجمهور/.test(label) },
+  { key: 'market', test: label => /السوق/.test(label) },
+  { key: 'channel', test: label => /القناة/.test(label) },
+  { key: 'examples', test: label => /أمثلة/.test(label) },
+  { key: 'format', test: label => /شكل النص/.test(label) },
+  { key: 'notes', test: label => /تعليمات/.test(label) },
+]
+
+const reorderPayload = async (payload: Record<string, unknown>, token?: string | null): Promise<Record<string, unknown> | null> => {
+  const preview = await apiCall<PromptPreview>('/api/prompt-preview', payload, { token, timeoutMs: 20000 })
+  const usable = (preview.sections || []).filter(section => !section.excluded && section.message === 'user')
+  const blocks: string[] = []
+  ORDER_GROUPS.forEach(group => {
+    usable.filter(section => group.test(section.label)).forEach(section => {
+      if (section.text && section.text.trim()) blocks.push(section.text.trim())
+    })
+  })
+  if (!blocks.length) return null
+  const body: Record<string, unknown> = { ...payload, text: blocks.join('\n\n') }
+  // الطبقات والأمثلة والشكل والتعليمات بقت جوه النص: ما تتبعتش تاني، وإلا
+  // المحرك يشوف الجزء مرتين.
+  delete body.layers
+  delete body.examples
+  delete body.format
+  delete body.notes
+  return body
+}
+
 export async function runJourney(input: JourneyInput): Promise<Journey> {
   const { market, profile, type } = input
   const started = Date.now()
@@ -790,7 +832,13 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     const withExamples = (examples.length ? { ...body, examples } : body) as unknown as typeof request
     const withNotes = otherNotes ? { ...withExamples, notes: otherNotes } : withExamples
     // omit بيتضاف بس لما فيه حاجة مقفولة: كله شغال = الجسم زي ما كان بالحرف.
-    const payload = omit.length ? { ...withNotes, omit } : withNotes
+    let payload = (omit.length ? { ...withNotes, omit } : withNotes) as Record<string, unknown>
+    // التجربة المؤقتة: نفس المحتوى بترتيب تاني، والجسم الناتج هو اللي بيتولد
+    // والمعاينة بتعرضه، فالاتنين بيقولوا نفس الحكاية.
+    if (input.sectionOrder === 'proposed') {
+      const reordered = await reorderPayload(payload, input.token)
+      if (reordered) payload = reordered
+    }
     // Kept locally so the exact body can be inspected or replayed while the
     // worker is being tested. It holds the brand's own material, nothing else.
     try { sessionStorage.setItem('siyaq.lastRequest', JSON.stringify(payload)) } catch { /* private mode */ }
@@ -813,7 +861,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
         }
       }
     }
-    const call = await callModel(payload, { token: input.token })
+    const call = await callModel(payload as unknown as Parameters<typeof callModel>[0], { token: input.token })
     if (call.ok && call.reply) {
       text = call.reply.text
       engine = 'model'

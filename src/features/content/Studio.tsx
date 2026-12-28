@@ -1,7 +1,7 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, FileText, Info, ListChecks, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -125,6 +125,10 @@ export function Studio() {
   const [preview, setPreview] = useState<PromptPreview | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
   const [previewError, setPreviewError] = useState('')
+  const [showRequestPanel, setShowRequestPanel] = useState(false)
+  // تجربة مؤقتة (A/B) لترتيب أجزاء الرسالة. الافتراضي هو الترتيب الحالي،
+  // ولو حد سابها زي ما هي الطلب بيطلع زي النهاردة بالحرف.
+  const [orderMode, setOrderMode] = useState<'current' | 'proposed'>('current')
   const [examplePicker, setExamplePicker] = useState(false)
   const [exampleQuery, setExampleQuery] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -386,7 +390,7 @@ export function Studio() {
   const runPreview = async () => {
     setPreviewBusy(true); setPreviewError('')
     try {
-      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
+      const result = await store.previewPrompt({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, sectionOrder: orderMode })
       if (result.preview) setPreview(result.preview)
       else setPreviewError((result.warnings || []).join(' '))
     } catch (err) {
@@ -474,7 +478,7 @@ export function Studio() {
     inFlight.current = true
     setBusy(true)
     try {
-      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides })
+      const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, sectionOrder: orderMode })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
       setQuotaHour(result.quota ? quotaResetLabel() : null)
@@ -705,7 +709,17 @@ export function Studio() {
           {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
         </div>}
 
-        {modelReady && <RequestPanel
+        {modelReady && <div className="ab-switch">
+          <span className="ab-switch-label">تجربة · ترتيب الأجزاء</span>
+          <button type="button" className={`ab-option${orderMode === 'current' ? ' on' : ''}`} onClick={() => setOrderMode('current')}>الحالي</button>
+          <button type="button" className={`ab-option${orderMode === 'proposed' ? ' on' : ''}`} onClick={() => setOrderMode('proposed')}>المقترح</button>
+          <span className="ab-switch-note">تجربة مؤقتة: بتغيّر ترتيب أجزاء رسالة المستخدم بس. المحتوى نفسه ما بيتغيّرش.</span>
+        </div>}
+        {modelReady && <div className="request-disclosure">
+          <button type="button" className="request-disclosure-toggle" onClick={() => setShowRequestPanel(v => !v)}>
+            <Eye size={14} /> شوف اللي هيتبعت للمحرك
+          </button>
+          {showRequestPanel && <RequestPanel
           values={layerValues}
           omit={currentOmit}
           onToggle={toggleOmit}
@@ -716,7 +730,8 @@ export function Studio() {
           busy={previewBusy}
           error={previewError}
           locked={examplesLocked}
-        />}
+          />}
+        </div>}
 
         <p className="gen-disclosure">
           <Info size={13} />
