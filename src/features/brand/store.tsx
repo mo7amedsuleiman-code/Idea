@@ -31,12 +31,13 @@ import {
   type ExtractedField,
   type GlossaryTerm,
   type Market,
-  type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf, DEFAULT_FIELD_MAX } from '../../data/brand'
+  type WritingProfile, arabicDigits, extractMax, fieldMax, profileTitle, speechOf, DEFAULT_FIELD_MAX,
+  DEFAULT_STYLE, dialectName, marketDialectCode } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { approvedExamples, runJourney } from '../content/shelves'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
-import { loadStore, saveStore, type StoredShape } from '../content/persist'
+import { deriveMarketId, loadStore, saveStore, type StoredShape } from '../content/persist'
 import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { ALL_PLANS, DEFAULT_PLAN_ID, executionLeft, planById, usageOf, type AppPlan, type ExecutionKind, type ExecutionLeft, type PlanUsage } from '../plan'
@@ -123,6 +124,9 @@ interface BrandStore {
   executionLeft: (kind: ExecutionKind) => ExecutionLeft
   /** The brand's logo and account links. */
   profile: BrandProfile
+  /** سوق المساحة: السوق اللي الاستوديو بيفتح عليه ونمط الكتابة الافتراضي بيتبعه. */
+  workspaceMarketId: string
+  setWorkspaceMarket: (id: string) => void
   setLogo: (logo: string | undefined) => void
   saveProfileDetails: (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[] }) => void
   setPlan: (id: string) => void
@@ -231,6 +235,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // أنماطها. لو عندها نمط مصري معتمد أصلاً، ما بنضيفش حاجة.
   const [profiles, setProfiles] = useState<WritingProfile[]>(() => {
     const base = persisted?.profiles ?? seedProfiles
+    // النمط المصري الافتراضي بيتضاف لمساحة جديدة أو لمساحة سوقها مصر. مساحة
+    // سوقها السعودية ما بتاخدش نمط مصري زيادة: الاستوديو كان بيلقطه ويهدي لهجة
+    // غلط من غير ما حد يطلب.
+    const marketId = persisted?.marketId ?? (persisted ? deriveMarketId(persisted) : '')
+    if (marketId && marketId !== 'eg') return base
     const hasEgypt = base.some(p => p.status === 'approved' && p.dialect === 'eg')
     return hasEgypt || base.some(p => p.id === EGYPT_PROFILE.id) ? base : [...base, EGYPT_PROFILE]
   })
@@ -244,6 +253,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // Named apart from the writing-profile locals below: `profile` inside build()
   // is a WritingProfile, and this is the brand's own face.
   const [brandProfile, setBrandProfile] = useState<BrandProfile>(persisted?.profile ?? EMPTY_PROFILE)
+  // سوق المساحة: بيبدأ من اللي متخزّن، ومساحة قديمة اتحدّد لها سوقها في التحميل
+  // (persist.deriveMarketId)، فمفيش مساحة بتفضل على مصر من غير ما تختار.
+  const [workspaceMarketId, setWorkspaceMarketId] = useState<string>(persisted?.marketId ?? '')
   const [notice, setNotice] = useState('')
 
   // الحقل بيتضاف بعد أول تحميل، ولو اتحذف بيرجع: الهوية من غيره ناقصة.
@@ -267,6 +279,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setPlanId(next.planId ?? DEFAULT_PLAN_ID)
     setMarketingExpert(next.marketingExpert === true)
     setBrandProfile(next.profile ?? EMPTY_PROFILE)
+    setWorkspaceMarketId(next.marketId ?? '')
     setFields(next.fields)
     setBaseline(next.baseline)
     setVersions(next.versions)
@@ -304,9 +317,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
-  }, [planId, marketingExpert, brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
+  }, [planId, marketingExpert, brandProfile, workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces])
 
   useEffect(() => { hydrating.current = false })
 
@@ -397,7 +410,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // The screens that say «حفظ» write the whole workspace right now and say
   // when, instead of only showing a toast over work that was already saved.
   const saveNow = (label?: string) => {
-    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, pieces })
     syncRef.current.markDirty(envelope)
     const at = new Intl.DateTimeFormat('ar-EG-u-nu-arab', { hour: 'numeric', minute: '2-digit' }).format(new Date())
     notify(label ? `اتحفظ ${label} في مساحة العمل · ${at}.` : `اتحفظت مساحة العمل · ${at}.`)
@@ -491,6 +504,50 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   const updateMarket = (id: string, patch: Partial<Market>) =>
     setMarkets(current => current.map(m => (m.id === id ? { ...m, ...patch } : m)))
+
+  // اختيار سوق المساحة: ده اللي الاستوديو بيفتح عليه، ونمط الكتابة الافتراضي
+  // بيتبع لهجته. بيتحفظ مع مساحة العمل، فما بيرجعش لمصر بعد إعادة التحميل.
+  // لو مفيش نمط بيتكلم لهجة السوق، بيتعمل نمط باللهجة دي — من غير كده الاستوديو
+  // كان بيفضل ماسك نمط مصري والنص يطلع مصري وسوقه سعودي.
+  const setWorkspaceMarket = (id: string) => {
+    const market = markets.find(m => m.id === id)
+    if (!market) return
+    const dialect = marketDialectCode(market)
+    setWorkspaceMarketId(id)
+    const hasDialect = profiles.some(profile => speechOf(profile).dialect === dialect)
+    let madeProfile = ''
+    if (dialect && !hasDialect) {
+      const label = dialectName(dialect)
+      const profile: WritingProfile = {
+        id: `p-${dialect}-${Date.now()}`,
+        name: `عربي / ${label}`,
+        marketId: id,
+        language: 'ar',
+        dialect,
+        dialectOther: '',
+        formality: 'medium',
+        tone: '',
+        audienceId: '',
+        status: 'approved',
+        updatedAt: nowStamp(),
+        owner: 'أنت',
+        examples: [],
+        rules: [],
+        banned: [],
+        style: DEFAULT_STYLE,
+      }
+      setProfiles(current => [...current, profile])
+      madeProfile = label
+    }
+    setAudit(current => [
+      { id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: 'اختار سوق المساحة', target: market.name },
+      ...(madeProfile ? [{ id: `a-${Date.now() + 1}`, at: nowStamp(), actor: 'أنت', action: 'أنشأ نمط كتابة بلهجة السوق', target: madeProfile }] : []),
+      ...current,
+    ])
+    notify(madeProfile
+      ? `سوق المساحة بقى «${market.name}»، واتعمل نمط كتابة بلهجة ${madeProfile} — الاستوديو بيفتح عليهم.`
+      : `سوق المساحة بقى «${market.name}» — الاستوديو بيفتح عليه، ونمط الكتابة الافتراضي بيتبع لهجته.`)
+  }
 
   const addTerm = (marketId: string, term: Omit<GlossaryTerm, 'id'>) => {
     setMarkets(current =>
@@ -1159,7 +1216,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
     marketingExpert, setMarketingExpert,
-    profile: brandProfile, setLogo, saveProfileDetails,
+    profile: brandProfile, workspaceMarketId, setWorkspaceMarket, setLogo, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, editField, addEntry, removeEntry, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,

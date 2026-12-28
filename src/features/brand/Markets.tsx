@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Download, Globe2, Languages, Plus, Save, Trash2, Upload } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, dialectName, marketWithDialect, PROFILE_DIALECTS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
+import { arabicDigits, dialectName, marketDialectCode, marketWithDialect, PROFILE_DIALECTS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
 import { glossaryTemplateCsv, readGlossaryFile, type GlossaryRow } from './glossary-import'
@@ -37,6 +37,7 @@ export function Markets() {
     subtitle="اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد."
     actions={<>
       <Badge tone="info">{arabicDigits(store.markets.length)} أسواق</Badge>
+      {store.workspaceMarketId && <Badge tone="success">سوق المساحة: {store.markets.find(m => m.id === store.workspaceMarketId)?.name ?? '—'}</Badge>}
       <Link className="button button-outline" to="/writing-profiles">أنماط الكتابة <ArrowDownLeft size={16} /></Link>
     </>}
   />
@@ -56,7 +57,9 @@ export function Markets() {
         <div className="bi-market-top">
           <span className="bi-market-flag"><Globe2 size={17} /></span>
           <div><strong>{m.name}</strong><small>{m.code} · {PROFILE_LANGUAGES.find(l => l.id === m.language)?.label}</small></div>
-          <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>
+          {m.id === store.workspaceMarketId
+            ? <Badge tone="success">سوق المساحة</Badge>
+            : <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>}
         </div>
         <div className="bi-market-meta"><Languages size={13} /> اللهجة: {dialectName(m.dialect)} · {arabicDigits(m.glossary.length)} مصطلحات{seedCount(m.glossary) ? ` (${arabicDigits(seedCount(m.glossary))} بذرة غير مراجعة)` : ''}</div>
         <Progress value={m.coverage} tone={m.status === 'complete' ? 'green' : m.status === 'partial' ? 'amber' : 'blue'} />
@@ -69,6 +72,12 @@ export function Markets() {
     {market && <div className="bi-layout bi-market-detail">
       <section className="panel bi-main">
         <div className="bi-subhead"><h3>إعداد سوق {market.name}</h3><Badge tone={statusTone[market.status]}>{statusLabel[market.status]}</Badge></div>
+        {store.workspaceMarketId === market.id
+          ? <p className="bi-note">ده سوق المساحة: استوديو المحتوى بيفتح على «{market.name}»، ونمط الكتابة الافتراضي بيتبع لهجته ({dialectName(marketDialectCode(market))}).</p>
+          : <div className="bi-market-choice">
+              <button className="button button-primary button-small" onClick={() => { store.setWorkspaceMarket(market.id); store.saveNow(`سوق المساحة ${market.name}`) }}>اجعل «{market.name}» سوق المساحة</button>
+              <span className="muted-note">الاستوديو هيفتح على السوق ده، ونمط الكتابة الافتراضي هيتبع لهجته ({dialectName(marketDialectCode(market))}) — من غير ما تختاره في كل توليد.</span>
+            </div>}
         <div className="form-grid">
           <label className="field"><span>اللغة</span>
             <select value={market.language} onChange={e => {

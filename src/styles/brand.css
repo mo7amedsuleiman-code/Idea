@@ -436,3 +436,8 @@
   .bi-entry-add{width:100%;justify-content:center}
   .bi-field-actions .button{flex:1}
 }
+
+/* اختيار سوق المساحة: زرار ظاهر + سطر بيقول إيه اللي بيتغير */
+.bi-market-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--surface-3);border-radius:9px;padding:10px 12px;margin-bottom:12px}
+.bi-market-choice .muted-note{flex:1;min-width:200px}
+@media (max-width:560px){.bi-market-choice .button{width:100%;justify-content:center}}

@@ -32,18 +32,29 @@ export function Studio() {
   // حذف المنشور من صفحته: خطوة تأكيد واحدة بتسمّي المنشور ونسخته.
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  // الافتراضي صريح مش ترتيب في مصفوفة: مصر هي السوق الافتراضي، والنمط المصري
-  // المعتمد هو النمط الافتراضي. لو المساحة مفيهاش مصر (أو مفيهاش نمط مصري)
-  // بنرجع للوراثة القديمة من الـDNA. الاختيار اليدوي في الجلسة بيكسب دايمًا.
-  const DEFAULT_MARKET_ID = 'eg'
-  const defaultMarket = store.markets.find(m => m.id === DEFAULT_MARKET_ID) ?? store.markets[0]
-  // كل أنماط العلامة متاحة للتوليد: مفيش حالة اعتماد.
+  // سوق المساحة هو الافتراضي: اللي اتختار في «الأسواق واللهجات». مساحة ما
+  // اختارتش سوقها بعد بتفتح على أول سوق زي الأول. الاختيار اليدوي في الجلسة
+  // بيكسب دايمًا، وما بيتبدلش تحت إيد المستخدم.
+  const workspaceMarket = store.markets.find(m => m.id === store.workspaceMarketId)
+    ?? store.markets.find(m => m.id === 'eg')
+    ?? store.markets[0]
+  const workspaceDialect = workspaceMarket ? marketDialectCode(workspaceMarket) : ''
+  // كل أنماط العلامة متاحة للتوليد: مفيش حالة اعتماد. النمط الافتراضي بيتبع
+  // سوق المساحة: المربوط بالسوق الأول، وبعده اللي لهجته لهجة السوق، وبعدها
+  // النمط المصري القديم كآخر حل.
   const inheritedProfile = (() => {
     const approved = store.profiles
-    const egypt = approved.find(p => p.id === EGYPT_PROFILE_ID)
-      ?? approved.find(p => speechOf(p).dialect === 'eg' && (!p.marketId || p.marketId === 'all' || p.marketId === DEFAULT_MARKET_ID))
-    if (egypt) return egypt
-    return approved.find(p => p.marketId && p.marketId !== 'all' && store.markets.some(m => m.id === p.marketId)) ?? approved[0]
+    const linkedToMarket = workspaceMarket
+      ? approved.find(p => p.marketId === workspaceMarket.id)
+      : undefined
+    if (linkedToMarket) return linkedToMarket
+    const sameDialect = workspaceDialect
+      ? approved.find(p => speechOf(p).dialect === workspaceDialect && (!p.marketId || p.marketId === 'all' || p.marketId === workspaceMarket?.id))
+      : undefined
+    if (sameDialect) return sameDialect
+    const linked = approved.find(p => p.marketId && p.marketId !== 'all' && store.markets.some(m => m.id === p.marketId))
+    if (linked) return linked
+    return approved.find(p => p.id === EGYPT_PROFILE_ID) ?? approved[0]
   })()
 
   const [form, setForm] = useState({
@@ -59,7 +70,7 @@ export function Studio() {
       const linked = inheritedProfile?.marketId && inheritedProfile.marketId !== 'all'
         ? store.markets.find(m => m.id === inheritedProfile.marketId)
         : undefined
-      return linked?.id ?? defaultMarket?.id ?? ''
+      return linked?.id ?? workspaceMarket?.id ?? ''
     })(),
     brief: '',
     // «تعليمات أخرى»: اختياري، بيتحفظ مع القطعة، وبيتبعت كطلب جوه غلاف البيانات.
@@ -280,6 +291,15 @@ export function Studio() {
     if (match && match.id !== form.profileId) setForm(current => ({ ...current, profileId: match.id }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.marketId])
+
+  // سوق المساحة اتغيّر وهو في الاستوديو (أو اتظبط من تاب تاني): الحقل بيتبعه
+  // طول ما المستخدم ما اختارش سوق بنفسه. الاختيار اليدوي بيقفل التتبّع ده.
+  useEffect(() => {
+    if (marketPicked || !store.workspaceMarketId) return
+    if (form.marketId === store.workspaceMarketId) return
+    setForm(current => ({ ...current, marketId: store.workspaceMarketId }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.workspaceMarketId])
 
   // مفيش لهجة مختارة = مفيش توليد. المحرك ما بيكتبش سعودي بالنيابة عن حد.
   const selectedProfile = store.profiles.find(p => p.id === form.profileId) ?? null

@@ -23,6 +23,7 @@ import {
   type ExtractedField,
   type Market,
   normaliseProfile,
+  dialectCodeOf,
   type WritingProfile,
 } from '../../data/brand'
 import type { ContentPiece } from '../../data/content'
@@ -30,7 +31,7 @@ import { DEFAULT_PLAN_ID } from '../plan'
 import { EMPTY_PROFILE, type BrandProfile } from '../brand/profile'
 
 export const STORE_KEY = 'siyaq.workspace'
-export const STORE_VERSION = 7
+export const STORE_VERSION = 8
 
 // A copy of whatever the browser held before it was moved into an account.
 // Written once, never read by the app, so a move can always be undone by hand.
@@ -67,6 +68,9 @@ export interface StoredShape {
   marketingExpert: boolean
   /** The brand's own logo and account links. */
   profile: BrandProfile
+  /** سوق المساحة: السوق اللي الاستوديو بيفتح عليه ونمط الكتابة بيتبع لهجته.
+   *  فاضي = المساحة ما اختارتش سوقها بعد، والاستوديو ياخد أول سوق زي الأول. */
+  marketId?: string
   fields: DnaField[]
   baseline: Record<string, string>
   versions: DnaVersion[]
@@ -86,6 +90,10 @@ export interface StoredShape {
 // `phrases` and `avoid`. Anything the user edited is kept; only the new fields
 // are filled, from the seed where it has them.
 const migrations: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {
+  // 7 -> 8: the workspace remembers its own market. مساحة قديمة بتاخد السوق من
+  // النمط اللي اتربط بسوق، وإلا من لهجة نمط من أنماطها؛ ولو مفيش، بتفضل فاضية
+  // والاستوديو ياخد أول سوق زي ما كان.
+  7: (data) => ({ ...data, marketId: deriveMarketId(data) }),
   // 6 -> 7: the workspace remembers whether its person is marketing-trained.
   // Anything stored before it existed is «غير متخصص», which shows no framework.
   6: (data) => ({ ...data, marketingExpert: data.marketingExpert === true }),
@@ -161,6 +169,21 @@ const byId = <T extends { id: string }>(seed: T[], stored: T[] | undefined): T[]
 const valuesOf = (fields: DnaField[]): Record<string, string> =>
   Object.fromEntries(fields.map(f => [f.id, f.value]))
 
+// سوق المساحة من اللي متخزّن: النمط المربوط بسوق الأول، وبعده لهجة أي نمط.
+// مش بنخترع سوق: اللي مالوش دليل بيفضل فاضي.
+export const deriveMarketId = (data: Partial<StoredShape>): string => {
+  const profiles = Array.isArray(data.profiles) ? (data.profiles as WritingProfile[]) : []
+  const markets = Array.isArray(data.markets) && data.markets.length ? (data.markets as Market[]) : seedMarkets
+  const linked = profiles.find(profile => profile.marketId && profile.marketId !== 'all'
+    && markets.some(market => market.id === profile.marketId))
+  if (linked?.marketId) return linked.marketId
+  for (const profile of profiles) {
+    const code = dialectCodeOf(profile.dialect)
+    if (code && markets.some(market => market.id === code)) return code
+  }
+  return ''
+}
+
 function withDefaults(data: Partial<StoredShape>): StoredShape {
   const fields = byId(seedFields, data.fields)
   const baseline = data.baseline && typeof data.baseline === 'object'
@@ -172,6 +195,7 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     profile: data.profile && typeof data.profile === 'object'
       ? { ...(data.profile as BrandProfile), links: (data.profile as BrandProfile).links ?? {} }
       : { ...EMPTY_PROFILE, links: {} },
+    marketId: typeof data.marketId === 'string' ? data.marketId : deriveMarketId(data),
     fields,
     baseline,
     versions: byId(seedVersions, data.versions),
