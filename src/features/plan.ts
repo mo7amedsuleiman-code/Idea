@@ -9,7 +9,7 @@
 import { formatMarketPrice, plansByTab, type Plan, type PlanTabId } from './pricing'
 import { PRODUCT } from '../data/product'
 
-export type ExecutionKind = 'design' | 'motion' | 'publish'
+export type ExecutionKind = 'design' | 'motion' | 'publish' | 'edit'
 
 /**
  * What a plan includes of each execution kind:
@@ -17,7 +17,7 @@ export type ExecutionKind = 'design' | 'motion' | 'publish'
  *  - 'open': included with no monthly cap,
  *  - null: not part of this plan, so the request is not offered at all.
  */
-export type ExecutionAllowance = { design: number | null; motion: number | null; publish: 'open' | null }
+export type ExecutionAllowance = { design: number | null; motion: number | null; publish: 'open' | null; edit: 'open' | null }
 
 export type AppPlan = {
   id: string
@@ -43,6 +43,9 @@ const executionOf = (plan: Plan, tab: PlanTabId): ExecutionAllowance => ({
   design: typeof plan.features.designs === 'number' ? plan.features.designs : null,
   motion: typeof plan.features.reels === 'number' ? plan.features.reels : null,
   publish: tab === 'managed' ? 'open' : null,
+  // طلب التعديل مفتوح لكل الباقات: هو الطريق اللي العميل بيقول منه «عايز حد
+  // يظبط لي ده»، وتقييده كان هيمنع الطلب نفسه.
+  edit: 'open',
 })
 
 const toAppPlan = (plan: Plan, tab: PlanTabId): AppPlan => {

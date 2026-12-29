@@ -667,10 +667,12 @@ export function Studio() {
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
   // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
   // طلبات التنفيذ: الباقة بتحدد المتاح، والحد بيتحسب من المنشورات نفسها.
-  const execAllowances = EXECUTION_TYPES.map(type => store.executionLeft(type.id))
+  // طلب التعديل مش جزء من طلبات التنفيذ اللي الباقة بتحدها: ليه زراره على القطعة.
+  const EXECUTION_OFFERED = EXECUTION_TYPES.filter(type => type.id !== 'edit')
+  const execAllowances = EXECUTION_OFFERED.map(type => store.executionLeft(type.id))
   const execIncluded = execAllowances.some(allowance => allowance.limit !== null)
   const execOpen = execAllowances.some(allowance => allowance.canRequest)
-  const firstOpenKind = (EXECUTION_TYPES.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
+  const firstOpenKind = (EXECUTION_OFFERED.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
   const execExhaustedNote = `خلص حد طلبات التنفيذ في باقتك (${store.plan.label}) هذا الشهر. بيتجدد مع الشهر الجديد، أو رقّي الباقة من «الاشتراك والاستهلاك».`
   const chosenLeft = store.executionLeft(execType)
   // حد الباقة: السبب بيتقال عند الزر نفسه، مش جوه نتيجة مش موجودة.
@@ -1226,7 +1228,7 @@ export function Studio() {
       <p className="muted-note">يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ». الباقة الحالية: {store.plan.label}.</p>
       <div className="field"><span>نوع التنفيذ</span>
         <div className="seg-control">
-          {EXECUTION_TYPES.map(t => {
+          {EXECUTION_OFFERED.map(t => {
             const left = store.executionLeft(t.id)
             return <button key={t.id} type="button" className={`seg-option ${execType === t.id ? 'is-active' : ''}`} disabled={!left.canRequest}
               onClick={() => setExecType(t.id)}>{t.label}</button>
@@ -1234,7 +1236,7 @@ export function Studio() {
         </div>
       </div>
       <ul className="exec-allowance">
-        {EXECUTION_TYPES.map(t => {
+        {EXECUTION_OFFERED.map(t => {
           const left = store.executionLeft(t.id)
           return <li key={t.id} className={left.canRequest ? '' : 'is-off'}>
             <span>{t.label}</span>

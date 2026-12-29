@@ -75,3 +75,6 @@
 .admin-kind-switch button.is-on{background:var(--primary,#9f1239);color:#fff;cursor:default}
 .admin-kind-switch button:disabled{opacity:.55;cursor:not-allowed}
 .admin-kind-switch button.is-on:disabled{opacity:1}
+
+/* ملاحظة العميل مع طلب التعديل: هي سبب الطلب، فبتتقري كاملة مش في سطر رمادي. */
+.queue-note{margin:10px 0;padding:9px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--text);line-height:1.7}

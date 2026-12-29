@@ -291,7 +291,7 @@ export interface ContentPiece {
   history: PieceHistory[]
 }
 
-export type ExecutionType = 'design' | 'motion' | 'publish'
+export type ExecutionType = 'design' | 'motion' | 'publish' | 'edit'
 
 export type ExecutionState = 'requested' | 'in_progress' | 'delivered'
 
@@ -300,6 +300,8 @@ export interface ExecutionRequest {
   at: string
   by: string
   state: ExecutionState
+  /** ملاحظة العميل مع طلب التعديل: إيه اللي عايز يتظبط. */
+  note?: string
   /** The delivered file, as a data URL the workspace carries with the piece. */
   deliverable?: { name: string; url: string; at: string }
 }
@@ -322,6 +324,9 @@ export const EXECUTION_TYPES: { id: ExecutionType; label: string }[] = [
   { id: 'design', label: 'تصميم' },
   { id: 'motion', label: 'تحريك' },
   { id: 'publish', label: 'نشر' },
+  // طلب التعديل على النص: بيتبعت من زرار على القطعة بملاحظة، ومش جزء من
+  // حدود الباقات — هو الباب اللي العميل بيطلب منه خدمة التنفيذ.
+  { id: 'edit', label: 'تعديل من الفريق' },
 ]
 
 export const executionLabel = (type: ExecutionType): string =>

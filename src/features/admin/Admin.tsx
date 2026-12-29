@@ -76,6 +76,8 @@ interface AdminExecutionRequest {
   state: 'requested' | 'in_progress' | 'delivered'
   requestedAt: string | null
   deliverableName: string | null
+  /** ملاحظة العميل مع طلب التعديل — هي سبب الطلب. */
+  note: string | null
   updatedAt: string | null
 }
 
@@ -109,7 +111,7 @@ const planRequestStateLabel: Record<AdminPlanRequest['state'], string> = {
 const planRequestTone = (state: AdminPlanRequest['state']) =>
   state === 'activated' ? 'success' : state === 'contacted' ? 'info' : 'warning'
 
-const executionKindLabel: Record<string, string> = { design: 'تصميم', motion: 'تحريك', publish: 'نشر' }
+const executionKindLabel: Record<string, string> = { design: 'تصميم', motion: 'تحريك', publish: 'نشر', edit: 'تعديل من الفريق' }
 const executionStateLabel: Record<AdminExecutionRequest['state'], string> = {
   requested: 'بانتظار البدء',
   in_progress: 'قيد التنفيذ',
@@ -888,7 +890,10 @@ export function Admin() {
                   <br /><small className="muted-note">{request.email || request.ownerName || '—'}</small>
                   <PhoneActions phone={request.phone} onCopied={copyPhone} />
                 </td>
-                <td>{request.title || 'بدون عنوان'}</td>
+                <td>
+                  {request.title || 'بدون عنوان'}
+                  {request.note && <><br /><small className="muted-note">«{request.note}»</small></>}
+                </td>
                 <td>{executionKindLabel[request.kind] || request.kind || '—'}</td>
                 <td>
                   <Badge tone={executionTone(request.state)}>{executionStateLabel[request.state] || request.state}</Badge>
@@ -934,6 +939,7 @@ export function Admin() {
             />
           </label>
         </div>
+        {opened.note && <p className="queue-note">ملاحظة العميل: «{opened.note}»</p>}
         {opened.deliverableName && <p className="muted-note">المخرج الحالي: {opened.deliverableName}</p>}
       </div>}
     </section>

@@ -264,7 +264,7 @@ interface BrandStore {
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
-  requestExecution: (id: string, type: import('../../data/content').ExecutionType) => void
+  requestExecution: (id: string, type: import('../../data/content').ExecutionType, note?: string) => void
   setExecutionState: (id: string, state: import('../../data/content').ExecutionState) => void
   attachDeliverable: (id: string, file: File) => Promise<void>
   approvePiece: (id: string) => void
@@ -1367,7 +1367,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
 
   // An execution request is recorded on the piece itself, so the admin's task
   // list shows it with the execution type and the approved text it names.
-  const requestExecution = (id: string, type: import('../../data/content').ExecutionType) => {
+  const requestExecution = (id: string, type: import('../../data/content').ExecutionType, note?: string) => {
     const now = new Date().toISOString()
     const label = executionLabel(type)
     // الباقة هي اللي بتحدد: طلب بره الباقة ما بيتسجلش، والرسالة بتقول السبب.
@@ -1383,8 +1383,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setPieces(current => current.map(p => {
       if (p.id !== id) return p
       const previous = p.execution?.deliverable
-      const entry = { at: now, action: `طلب تنفيذ: ${label}`, by: 'أنت', ...(previous ? { note: `المخرج السابق: ${previous.name}` } : {}) }
-      return { ...p, execution: { type, at: now, by: 'أنت', state: 'requested' as const }, updatedAt: now, history: [entry, ...p.history] }
+      const cleanNote = (note ?? '').trim().slice(0, 300)
+      const entry = {
+        at: now,
+        // «اطلب تعديل» حاجة و«تعديل» اللي بيعمله العميل بنفسه حاجة تانية: الاسم
+        // بيقول إن الطلب رايح للفريق، عشان ما يتلخبطش مع تعديله هو.
+        action: type === 'edit' ? 'طلب تعديل من الفريق' : `طلب تنفيذ: ${label}`,
+        by: 'أنت',
+        ...(cleanNote ? { note: `ملاحظتك: ${cleanNote}` } : {}),
+        ...(previous ? { note: [cleanNote ? `ملاحظتك: ${cleanNote}` : '', `المخرج السابق: ${previous.name}`].filter(Boolean).join(' · ') } : {}),
+      }
+      return { ...p, execution: { type, at: now, by: 'أنت', state: 'requested' as const, ...(cleanNote ? { note: cleanNote } : {}) }, updatedAt: now, history: [entry, ...p.history] }
     }))
     setAudit(current => [{ id: `a-${Date.now()}`, at: nowStamp(), actor: 'أنت', action: `طلب تنفيذ: ${label}`, target: pieces.find(p => p.id === id)?.title || id }, ...current])
     notify(`تم تسجيل طلب التنفيذ (${label}). ظاهر في «طلبات التنفيذ» عند الفريق.`)

@@ -2,7 +2,7 @@ import { DismissableDetails } from '../calendar/menus'
 import { useState } from 'react'
 import { Modal } from '../brand/parts'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, FileText, PencilLine, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
+import { CheckCircle2, FileText, PenLine, PencilLine, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CONTENT_TYPES, formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
@@ -27,6 +27,9 @@ export function Library() {
   const [note, setNote] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
+  // طلب تعديل على النص: بيتبعت للفريق بملاحظة العميل، وبيفتح في طابور الأدمن.
+  const [editRequest, setEditRequest] = useState<string | null>(null)
+  const [editNote, setEditNote] = useState('')
   // الحذف بيعدي على خطوة تأكيد واحدة بتسمّي المنشور ونسخته، من الصف ومن الكارت.
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
@@ -187,8 +190,9 @@ export function Library() {
           </div>}
 
           <div className="piece-actions">
-            {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> تعديل</button>}
+            {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> عدّل بنفسك</button>}
             {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}><Sparkles size={15} /> ظبّط على البراند</Link>}
+            <button className="button button-outline" onClick={() => { setEditNote(''); setEditRequest(selected.id) }}><PenLine size={15} /> اطلب تعديل من الفريق</button>
             <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} /> حذف</button>
           </div>
 
@@ -205,6 +209,21 @@ export function Library() {
       </section>
     </div>}
 
+    {editRequest && <Modal title="اطلب تعديل من الفريق" onClose={() => setEditRequest(null)} footer={<>
+      <button className="button button-outline" onClick={() => setEditRequest(null)}>إلغاء</button>
+      <button className="button button-primary" onClick={() => {
+        store.requestExecution(editRequest, 'edit', editNote)
+        setEditRequest(null)
+        setEditNote('')
+      }}>ابعت الطلب</button>
+    </>}>
+      <p className="muted-note">الطلب بيوصل للفريق في «طلبات التنفيذ» ومعاه اسم علامتك والقطعة والملاحظة اللي هتكتبها. المحتوى نفسه ما بيتبعتش لحد تاني.</p>
+      <label className="field full-field"><span>إيه اللي عايز يتظبط؟ <small className="field-optional">اختياري</small></span>
+        <textarea rows={3} maxLength={300} value={editNote} onChange={e => setEditNote(e.target.value)}
+          placeholder="مثال: النص طويل شوية، عايزه أقصر وأقرب للهجة السعودية." />
+        <small className="field-note">{arabicDigits(editNote.trim().length)} من ٣٠٠ حرفًا.</small>
+      </label>
+    </Modal>}
     {deleting && <Modal
       title="حذف منشور من المكتبة"
       onClose={() => setDeleteId(null)}
