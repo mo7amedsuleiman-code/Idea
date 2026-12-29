@@ -292,6 +292,7 @@ export function Studio() {
   const [agentText, setAgentText] = useState('')
   const [agentInterim, setAgentInterim] = useState('')
   const [listening, setListening] = useState(false)
+  const [agentRetrying, setAgentRetrying] = useState(false)
   const [agentBusy, setAgentBusy] = useState(false)
   const [agentNote, setAgentNote] = useState<{ filled: string[]; question: string } | null>(null)
   const [agentError, setAgentError] = useState('')
@@ -305,6 +306,7 @@ export function Studio() {
     micStop.current?.()
     micStop.current = null
     setListening(false)
+    setAgentRetrying(false)
     setAgentInterim('')
     setAgentStopped(true)
   }
@@ -320,8 +322,13 @@ export function Studio() {
         if (finalText) setAgentText(finalText)
         setAgentInterim(interimText)
       },
+      onStatus: status => {
+        setAgentRetrying(status === 'retrying')
+        if (status === 'listening') setListening(true)
+      },
       onEnd: reason => {
         setListening(false)
+        setAgentRetrying(false)
         setAgentInterim('')
         if (reason === 'user') setAgentStopped(true)
       },
@@ -340,17 +347,6 @@ export function Studio() {
 
   useEffect(() => () => { micStop.current?.() }, [])
 
-  // المايك ما يفضلش مفتوح على الفاضي: لو ٩٠ ثانية عدّت من غير كلام جديد،
-  // بنوقف لوحدنا ونقول للشخص إنه يقدر يكمل. (الصوت بيتحول عند جوجل، فسيبان
-  // المايك مفتوح من غير داعي مش صح.)
-  useEffect(() => {
-    if (!listening) return
-    const timer = window.setTimeout(() => {
-      stopMic()
-      setAgentError('وقفت لوحدها بعد ٩٠ ثانية من غير كلام. دوس المايك لما تحب تكمل.')
-    }, 90_000)
-    return () => window.clearTimeout(timer)
-  }, [listening, agentText, agentInterim])
 
   const spokenText = [agentText, agentInterim].filter(Boolean).join(' ').trim()
 
@@ -718,7 +714,8 @@ export function Studio() {
               {agentText.trim() || (agentInterim ? '' : (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.'))}
               {agentInterim && <span className="agent-interim">{agentInterim}</span>}
             </p>
-            {listening && <p className="agent-live">بيسمع… اتكلم عادي، والسكتة مش بتوقف التسجيل. دوس الزرار تاني لما تخلص.</p>}
+            {listening && !agentRetrying && <p className="agent-live">بيسمع… اتكلم عادي، والسكتة مش بتوقف التسجيل. دوس الزرار تاني لما تخلص.</p>}
+            {listening && agentRetrying && <p className="agent-live">بيحاول يكمل… استنى لحظة وكمّل كلامك.</p>}
             {!listening && agentStopped && <p className="agent-stopped">وقفت. اللي اتقال محفوظ زي ما هو، وتقدر تكمل بالمايك تاني.</p>}
           </div>
           <div className="agent-acts">

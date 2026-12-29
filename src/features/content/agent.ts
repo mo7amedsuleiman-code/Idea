@@ -67,15 +67,17 @@ export const speechSupported = (): boolean => !!recognitionCtor()
 
 /** يبدأ التسجيل ويرجّع دالة توقّف.
  *
- *  المتصفح بيقفل جلسة الاستماع لوحده بعد سكتة أو بعد مدة، وبيرمي no-speech.
- *  عشان كده التسجيل بيعيد فتح جلسة جديدة تلقائيًا لحد ما الشخص يدوس إيقاف،
- *  والنص بيتجمع عبر الجلسات: كل نتيجة نهائية بتتضاف على اللي قبلها.
+ *  علَم واحد `shouldListen` بيتحوّل false بس لما الشخص يدوس إيقاف. طول ما هو
+ *  true، أي `onend` (سكتة، مقاطعة، انقطاع شبكة، أو المتصفح قفل الجلسة لوحده)
+ *  بيرجع يفتح جلسة استماع جديدة فورًا — مش بعد تأخير، عشان ما يضيعش كلام في
+ *  النص. النص بيتجمع عبر الجلسات: كل نتيجة نهائية بتتضاف على اللي قبلها.
  *
- *  onText(finalText, interimText): finalText هو كل اللي اتقال من أول التسجيل
- *  (مش الجلسة الحالية بس)، وinterimText هو اللي لسه بيتقال. */
+ *  onText(finalText, interimText): finalText كل اللي اتقال من أول التسجيل.
+ *  onStatus('listening' | 'retrying'): الحالة اللي تتعرض للشخص. */
 export function startDictation(options: {
   initialText?: string
   onText: (finalText: string, interimText: string) => void
+  onStatus: (status: 'listening' | 'retrying') => void
   onEnd: (reason: 'user' | 'error') => void
   onError: (code: string) => void
 }): () => void {
@@ -90,29 +92,33 @@ export function startDictation(options: {
   let committed = String(options.initialText || '').trim()
   // الجلسة الحالية: نتائجها النهائية لوحدها.
   let sessionFinal = ''
-  let stopped = false
+  // العلَم الوحيد: بيتحوّل false بحاجة واحدة بس — ضغطة الشخص على إيقاف.
+  let shouldListen = true
   let current: RecognitionLike | null = null
   let timer: number | null = null
-  let failedStarts = 0
+  let attempt = 0
 
   const emit = (interim: string) => options.onText(join(committed, sessionFinal), interim)
 
-  const schedule = (delay: number) => {
+  // إعادة المحاولة من غير تأخير في الحالة العادية، وبتأخير قصير متزايد لو
+  // المتصفح رفض يبدأ أو الشبكة قطعت — عشان ما نلفّش في حلقة سريعة.
+  const retryDelay = () => (attempt <= 1 ? 0 : Math.min(2000, 300 * attempt))
+
+  const schedule = () => {
     if (timer !== null) window.clearTimeout(timer)
-    timer = window.setTimeout(() => { timer = null; open() }, delay)
+    timer = window.setTimeout(() => { timer = null; open() }, retryDelay())
   }
 
   function open(): void {
-    if (stopped) return
+    if (!shouldListen) return
     const recognition = new Ctor()
     current = recognition
     recognition.lang = 'ar-SA'
     recognition.continuous = true
     recognition.interimResults = true
-    // كل نتائج الجلسة بتتقري من الأول: النهائي بيتجمع، والمؤقت بيتعرض لوحده
-    // وما بيمسحش اللي قبله.
     recognition.onresult = event => {
-      failedStarts = 0
+      attempt = 0
+      options.onStatus('listening')
       let finalText = ''
       let interimText = ''
       for (let i = 0; i < event.results.length; i += 1) {
@@ -127,11 +133,17 @@ export function startDictation(options: {
     }
     recognition.onerror = event => {
       const code = String(event?.error || 'error')
-      // سكتة أو مقاطعة أو شبكة: مش خطأ للمستخدم — onend بيعيد التشغيل.
-      if (code === 'no-speech' || code === 'aborted' || code === 'network') return
-      stopped = true
-      options.onError(code)
-      options.onEnd('error')
+      // إذن المايك مرفوض: الحالة الوحيدة اللي بنوقف فيها غير ضغطة الشخص.
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        shouldListen = false
+        options.onError(code)
+        options.onEnd('error')
+        return
+      }
+      // الباقي كله (سكتة، مقاطعة، شبكة، مفيش مايك، خدمة مشغولة) مش نهاية:
+      // بنقول للشخص إننا بنحاول نكمل، وonend بيعيد التشغيل.
+      attempt += 1
+      options.onStatus('retrying')
     }
     recognition.onend = () => {
       // الجلسة قفلت: نتايجها النهائية بتتحول لـ«متكلم» عشان الجلسة الجاية
@@ -139,27 +151,24 @@ export function startDictation(options: {
       committed = join(committed, sessionFinal)
       sessionFinal = ''
       emit('')
-      if (stopped) { options.onEnd('user'); return }
-      schedule(250)
+      if (!shouldListen) { options.onEnd('user'); return }
+      schedule()
     }
     try {
       recognition.start()
+      attempt = 0
+      options.onStatus('listening')
     } catch {
-      failedStarts += 1
-      if (failedStarts >= 5) {
-        stopped = true
-        options.onError('start')
-        options.onEnd('error')
-        return
-      }
-      schedule(400)
+      attempt += 1
+      options.onStatus('retrying')
+      schedule()
     }
   }
 
   open()
 
   return () => {
-    stopped = true
+    shouldListen = false
     if (timer !== null) { window.clearTimeout(timer); timer = null }
     try { current?.stop() } catch { /* already stopped */ }
   }
