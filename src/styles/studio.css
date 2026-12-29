@@ -212,6 +212,7 @@
 .agent-label{font-size:11px;color:var(--muted);margin:0 0 2px}
 .agent-said{font-size:12.5px;color:var(--text);line-height:1.55;margin:0}
 .agent-said.is-empty{color:var(--subtle)}
+.agent-interim{color:var(--muted)}
 .agent-live{font-size:11px;color:var(--primary);margin:4px 0 0}
 .agent-acts{flex:0 0 auto;display:flex;align-items:center;gap:8px}
 .agent-filled{

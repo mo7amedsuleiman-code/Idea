@@ -65,9 +65,11 @@ const recognitionCtor = (): RecognitionCtor | null => {
 
 export const speechSupported = (): boolean => !!recognitionCtor()
 
-/** يبدأ التسجيل ويرجّع دالة توقّف. الكلام النهائي بيتبعت لـonText. */
+/** يبدأ التسجيل ويرجّع دالة توقّف.
+ *  onText(finalText, interimText): finalText هو كل النتائج النهائية في الجلسة دي
+ *  (مش آخر جملة بس)، وinterimText هو اللي لسه بيتقال. */
 export function startDictation(options: {
-  onText: (text: string, final: boolean) => void
+  onText: (finalText: string, interimText: string) => void
   onEnd: () => void
   onError: (code: string) => void
 }): () => void {
@@ -80,10 +82,20 @@ export function startDictation(options: {
   recognition.lang = 'ar-SA'
   recognition.continuous = true
   recognition.interimResults = true
+  // كل النتائج بتتقري من أول الجلسة مش من resultIndex: النتيجة النهائية بتتضاف
+  // على اللي قبلها، والنص المؤقت (اللي لسه بيتقال) بيتعرض لوحده. قبل كده كان
+  // بياخد آخر جزء بس ويستبدل بيه الشريط، فكل جملة جديدة كانت بتمسح اللي قبلها.
   recognition.onresult = event => {
-    let text = ''
-    for (let i = event.resultIndex; i < event.results.length; i += 1) text += event.results[i][0].transcript
-    options.onText(text.trim(), true)
+    let finalText = ''
+    let interimText = ''
+    for (let i = 0; i < event.results.length; i += 1) {
+      const result = event.results[i]
+      const transcript = String(result[0]?.transcript ?? '')
+      if (!transcript) continue
+      if (result.isFinal) finalText += transcript + ' '
+      else interimText += transcript + ' '
+    }
+    options.onText(finalText.trim(), interimText.trim())
   }
   recognition.onerror = event => options.onError(event?.error || 'error')
   recognition.onend = () => options.onEnd()

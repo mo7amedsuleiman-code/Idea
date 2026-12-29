@@ -290,26 +290,36 @@ export function Studio() {
   // التعبئة من جملة واحدة: الكلام بيتحوّل نص في المتصفح، ونداء واحد بيملا
   // أربع خانات. النص اللي اتقال بيفضل ظاهر في الشريط، وما بيمسحش أي حاجة كتبها.
   const [agentText, setAgentText] = useState('')
+  const [agentInterim, setAgentInterim] = useState('')
   const [listening, setListening] = useState(false)
   const [agentBusy, setAgentBusy] = useState(false)
   const [agentNote, setAgentNote] = useState<{ filled: string[]; question: string } | null>(null)
   const [agentError, setAgentError] = useState('')
   const micStop = useRef<null | (() => void)>(null)
+  // النص اللي كان موجود قبل ما الجلسة دي تبدأ: كل نتيجة نهائية جديدة بتتضاف
+  // عليه، فالكلام بيتراكم بين الجلسات كمان مش جوه الجلسة بس.
+  const agentBase = useRef('')
   const speechOk = speechSupported()
 
   const stopMic = () => {
     micStop.current?.()
     micStop.current = null
     setListening(false)
+    setAgentInterim('')
   }
 
   const toggleMic = () => {
     if (listening) { stopMic(); return }
     setAgentError('')
     setListening(true)
+    agentBase.current = agentText.trim()
     micStop.current = startDictation({
-      onText: text => { if (text) setAgentText(text) },
-      onEnd: () => setListening(false),
+      onText: (finalText, interimText) => {
+        const merged = [agentBase.current, finalText].filter(Boolean).join(' ').trim()
+        if (merged) setAgentText(merged)
+        setAgentInterim(interimText)
+      },
+      onEnd: () => { setListening(false); setAgentInterim('') },
       onError: code => {
         setListening(false)
         setAgentError(code === 'not-allowed' || code === 'service-not-allowed'
@@ -325,8 +335,10 @@ export function Studio() {
 
   useEffect(() => () => { micStop.current?.() }, [])
 
+  const spokenText = [agentText, agentInterim].filter(Boolean).join(' ').trim()
+
   const fillFromSentence = async () => {
-    const sentence = agentText.trim()
+    const sentence = spokenText
     if (!sentence || agentBusy) return
     setAgentBusy(true)
     setAgentError('')
@@ -684,14 +696,15 @@ export function Studio() {
             {listening ? <Square size={15} /> : <Mic size={17} />}
           </button>}
           <div className="agent-body">
-            <p className="agent-label">{agentText.trim() ? 'اللي اتقال' : 'احكي طلبك مرة واحدة'}</p>
-            <p className={`agent-said${agentText.trim() ? '' : ' is-empty'}`}>
-              {agentText.trim() || (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.')}
+            <p className="agent-label">{spokenText ? 'اللي اتقال' : 'احكي طلبك مرة واحدة'}</p>
+            <p className={`agent-said${spokenText ? '' : ' is-empty'}`}>
+              {agentText.trim() || (agentInterim ? '' : (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.'))}
+              {agentInterim && <span className="agent-interim">{agentInterim}</span>}
             </p>
             {listening && <p className="agent-live">بسمع… اتكلم عادي، وادوس الزرار تاني لما تخلص.</p>}
           </div>
           <div className="agent-acts">
-            <button type="button" className="button button-primary button-small" disabled={!agentText.trim() || agentBusy} onClick={() => { void fillFromSentence() }}>
+            <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}>
               <Sparkles size={14} /> {agentBusy ? 'بعبّي…' : 'املا الطلب'}
             </button>
           </div>
