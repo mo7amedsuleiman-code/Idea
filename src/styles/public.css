@@ -476,7 +476,7 @@ a.pub-price-cta{display:flex;align-items:center;justify-content:center;text-deco
 .pub-warn svg{flex-shrink:0;margin-top:3px}
 .pub-warn strong{display:block;font-size:12px;font-weight:700;margin-bottom:4px}
 .pub-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:0;list-style:none}
-.pub-codes li{font-family:'Inter',ui-monospace,SFMono-Regular,monospace;font-size:13px;font-weight:600;letter-spacing:.08em;direction:ltr;text-align:center;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 6px}
+.pub-codes li{font-family:'Cairo',ui-monospace,SFMono-Regular,monospace;font-size:13px;font-weight:600;letter-spacing:.08em;direction:ltr;text-align:center;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 6px}
 .pub-code-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .pub-code-actions .pub-btn{flex:1 1 140px}
 .pub-recovery .pub-sub{margin-bottom:0}

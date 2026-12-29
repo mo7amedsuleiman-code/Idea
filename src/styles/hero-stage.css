@@ -5,7 +5,7 @@
 .hsx{display:block;width:100%;max-width:560px;margin:0 auto;font-size:clamp(40px,10vw,60px);font-weight:900;line-height:1.3}
 /* خط ملف محمد نفسه: Cairo 900. بخط الموقع (IBM Plex 700) السطر التاني كان بيبان أصغر
    من الأول بنفس المقاس، لأن الحروف الضيقة بتفقد وزنها البصري. ده بيرجّع الخط لزي الملف. */
-.pub-home .pub-home-head.hsx{font-family:Cairo,'IBM Plex Sans Arabic',sans-serif;font-weight:900;
+.pub-home .pub-home-head.hsx{font-family:Cairo,system-ui,sans-serif;font-weight:900;
   font-size:clamp(40px,10vw,60px);line-height:1.3;letter-spacing:0}
 .hsx-line1{display:block;color:var(--text,#0F172A)}
 
@@ -37,9 +37,9 @@
 
 /* بلوك الخطوة الأخيرة: الشمال زي الملف (داكن)، واليمين «بانتظار موافقتك» + زرار اعتماد */
 .hsx-dash{margin-top:20px;border:1px solid var(--border,#E2E8F0);background:#F8FAFC;border-radius:18px;
-  padding:12px;display:grid;grid-template-columns:1fr 2fr;gap:8px;font-size:11px;max-width:520px;width:100%}
+  padding:12px;display:grid;grid-template-columns:1.35fr 2fr;gap:8px;font-size:11px;max-width:520px;width:100%}
 .hsx-dash>div{border-radius:12px;padding:10px;text-align:right}
-.hsx-wait{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hsx-wait{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap}
 .hsx-ready{background:#0F172A;color:#fff;font-weight:600}
 .hsx-ready b{display:block;font-size:20px;font-weight:800;line-height:1.1}
 .hsx-wait{background:#ECFDF5;color:#047857;font-weight:700}
