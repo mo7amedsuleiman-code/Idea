@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { HERO, SPLASH_BADGE } from './splash-copy'
+import { HeroStage, HeroStats } from './HeroStage'
 import { markets } from '../data/brand'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
@@ -63,17 +64,18 @@ export function Home() {
         <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
 
         <div className="pub-hero-copy">
-          <h1 className="pub-home-head">
-            <span className="pub-head-line">{HERO.line1}</span>
-            <span className="pub-head-line is-blue">{HERO.line2}</span>
-          </h1>
+          {/* العنوان نص حقيقي. السطر التاني هو المسرح: «أكبر» بيكبر، وخط النمو
+              طالع من ضربة الكاف، والشرائح والعملات بيظهروا في دورة واحدة بتستقر. */}
+          <HeroStage line1={HERO.line1} line2={HERO.line2} />
 
-          <p className="pub-home-def">{HERO.def}</p>
+          <p className="hsx-def">{HERO.def}</p>
 
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
             <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف يعمل</Link>
           </div>
+
+          <HeroStats />
 
           <p className="pub-hero-trust">منصة {PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
         </div>
