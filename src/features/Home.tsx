@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
 import { HERO, SPLASH_BADGE } from './splash-copy'
-import { HeroStage, HeroStats } from './HeroStage'
+import { HeroLive, HeroStage, HeroStatus } from './HeroStage'
 import { markets } from '../data/brand'
 import { MARKET_SAMPLES } from './market-samples'
 import { PublicFooter, PublicNav } from './public-chrome'
@@ -75,25 +75,30 @@ export function Home() {
             <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف يعمل</Link>
           </div>
 
-          <HeroStats />
+          <HeroStatus />
 
           <p className="pub-hero-trust">منصة {PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
         </div>
 
-        {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب */}
-        <div className="pub-shots" aria-label="من داخل المنصة">
-          <figure className="pub-shot is-back-top">
-            <figcaption>هوية العلامة</figcaption>
-            <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
-          </figure>
-          <figure className="pub-shot is-main">
-            <figcaption>الاستوديو</figcaption>
-            <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
-          </figure>
-          <figure className="pub-shot is-back-bottom">
-            <figcaption>المراجعة والاعتماد</figcaption>
-            <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
-          </figure>
+        {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب.
+            البانل اللي تحت (`HeroLive`) من ملف محمد: مبيعات من المحتوى فوق
+            السكرينات من تحت-شمال، وموبايل ينزل تحتهم. */}
+        <div className="hsx-side">
+          <div className="pub-shots" aria-label="من داخل المنصة">
+            <figure className="pub-shot is-back-top">
+              <figcaption>هوية العلامة</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
+            </figure>
+            <figure className="pub-shot is-main">
+              <figcaption>الاستوديو</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
+            </figure>
+            <figure className="pub-shot is-back-bottom">
+              <figcaption>المراجعة والاعتماد</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
+            </figure>
+          </div>
+          <HeroLive />
         </div>
       </section>
 

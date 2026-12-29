@@ -237,7 +237,7 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 
 /* الهيرو عمودين: الكلام يمين (العنوان من جزئين، الوصف، الزرارين، سطر الثقة)،
    وسكرينات المنتج شمال في كومة مايلة بلافتات. على الموبايل عمود واحد. */
-.pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"tag tag" "copy shots";column-gap:52px;row-gap:20px;align-items:start;text-align:right}
+.pub-home .pub-home-hero{min-height:0;padding:44px 20px 40px;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,0.88fr);grid-template-areas:"tag tag" "copy shots";column-gap:44px;row-gap:20px;align-items:start;text-align:right}
 .pub-home .pub-home-tag{grid-area:tag;justify-self:start;margin:0}
 .pub-hero-copy{grid-area:copy;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%}
 /* العمودين يقفلوا على نفس الخط: الكلام فوق مع أعلى السكرينات، وسطر الثقة
@@ -247,7 +247,7 @@ html:has(.app-root),html:has(.admin-shell){background:#F6F7F9}
 .pub-head-line{display:block}
 .pub-head-line.is-blue{color:var(--primary)}
 .pub-home .pub-home-def{font-size:15px;line-height:1.95;max-width:520px;margin:16px 0 0}
-.pub-home .pub-hero-actions{margin-top:24px;justify-content:flex-start}
+.pub-home .pub-hero-actions{margin-top:24px;justify-content:center;margin-inline:auto}
 .pub-hero-trust{margin:14px 0 0;font-size:11px;color:var(--subtle)}
 
 /* كومة السكرينات: واحدة قدّام، واتنين وراها مايلين، كل واحدة بلافتتها */
