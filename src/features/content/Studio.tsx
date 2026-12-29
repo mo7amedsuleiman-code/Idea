@@ -296,9 +296,9 @@ export function Studio() {
   const [agentNote, setAgentNote] = useState<{ filled: string[]; question: string } | null>(null)
   const [agentError, setAgentError] = useState('')
   const micStop = useRef<null | (() => void)>(null)
-  // النص اللي كان موجود قبل ما الجلسة دي تبدأ: كل نتيجة نهائية جديدة بتتضاف
-  // عليه، فالكلام بيتراكم بين الجلسات كمان مش جوه الجلسة بس.
-  const agentBase = useRef('')
+  // «وقفت» بتظهر بس لما الشخص يدوس إيقاف بنفسه — مش لما المتصفح يقفل جلسة
+  // بعد سكتة، لأن التسجيل بيعيد فتح جلسة جديدة لوحده.
+  const [agentStopped, setAgentStopped] = useState(false)
   const speechOk = speechSupported()
 
   const stopMic = () => {
@@ -306,20 +306,25 @@ export function Studio() {
     micStop.current = null
     setListening(false)
     setAgentInterim('')
+    setAgentStopped(true)
   }
 
   const toggleMic = () => {
     if (listening) { stopMic(); return }
     setAgentError('')
+    setAgentStopped(false)
     setListening(true)
-    agentBase.current = agentText.trim()
     micStop.current = startDictation({
+      initialText: agentText,
       onText: (finalText, interimText) => {
-        const merged = [agentBase.current, finalText].filter(Boolean).join(' ').trim()
-        if (merged) setAgentText(merged)
+        if (finalText) setAgentText(finalText)
         setAgentInterim(interimText)
       },
-      onEnd: () => { setListening(false); setAgentInterim('') },
+      onEnd: reason => {
+        setListening(false)
+        setAgentInterim('')
+        if (reason === 'user') setAgentStopped(true)
+      },
       onError: code => {
         setListening(false)
         setAgentError(code === 'not-allowed' || code === 'service-not-allowed'
@@ -334,6 +339,18 @@ export function Studio() {
   }
 
   useEffect(() => () => { micStop.current?.() }, [])
+
+  // المايك ما يفضلش مفتوح على الفاضي: لو ٩٠ ثانية عدّت من غير كلام جديد،
+  // بنوقف لوحدنا ونقول للشخص إنه يقدر يكمل. (الصوت بيتحول عند جوجل، فسيبان
+  // المايك مفتوح من غير داعي مش صح.)
+  useEffect(() => {
+    if (!listening) return
+    const timer = window.setTimeout(() => {
+      stopMic()
+      setAgentError('وقفت لوحدها بعد ٩٠ ثانية من غير كلام. دوس المايك لما تحب تكمل.')
+    }, 90_000)
+    return () => window.clearTimeout(timer)
+  }, [listening, agentText, agentInterim])
 
   const spokenText = [agentText, agentInterim].filter(Boolean).join(' ').trim()
 
@@ -701,7 +718,8 @@ export function Studio() {
               {agentText.trim() || (agentInterim ? '' : (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.'))}
               {agentInterim && <span className="agent-interim">{agentInterim}</span>}
             </p>
-            {listening && <p className="agent-live">بسمع… اتكلم عادي، وادوس الزرار تاني لما تخلص.</p>}
+            {listening && <p className="agent-live">بيسمع… اتكلم عادي، والسكتة مش بتوقف التسجيل. دوس الزرار تاني لما تخلص.</p>}
+            {!listening && agentStopped && <p className="agent-stopped">وقفت. اللي اتقال محفوظ زي ما هو، وتقدر تكمل بالمايك تاني.</p>}
           </div>
           <div className="agent-acts">
             <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}>

@@ -66,45 +66,101 @@ const recognitionCtor = (): RecognitionCtor | null => {
 export const speechSupported = (): boolean => !!recognitionCtor()
 
 /** يبدأ التسجيل ويرجّع دالة توقّف.
- *  onText(finalText, interimText): finalText هو كل النتائج النهائية في الجلسة دي
- *  (مش آخر جملة بس)، وinterimText هو اللي لسه بيتقال. */
+ *
+ *  المتصفح بيقفل جلسة الاستماع لوحده بعد سكتة أو بعد مدة، وبيرمي no-speech.
+ *  عشان كده التسجيل بيعيد فتح جلسة جديدة تلقائيًا لحد ما الشخص يدوس إيقاف،
+ *  والنص بيتجمع عبر الجلسات: كل نتيجة نهائية بتتضاف على اللي قبلها.
+ *
+ *  onText(finalText, interimText): finalText هو كل اللي اتقال من أول التسجيل
+ *  (مش الجلسة الحالية بس)، وinterimText هو اللي لسه بيتقال. */
 export function startDictation(options: {
+  initialText?: string
   onText: (finalText: string, interimText: string) => void
-  onEnd: () => void
+  onEnd: (reason: 'user' | 'error') => void
   onError: (code: string) => void
 }): () => void {
-  const Ctor = recognitionCtor()
-  if (!Ctor) {
+  const maybeCtor = recognitionCtor()
+  if (!maybeCtor) {
     options.onError('unsupported')
     return () => {}
   }
-  const recognition = new Ctor()
-  recognition.lang = 'ar-SA'
-  recognition.continuous = true
-  recognition.interimResults = true
-  // كل النتائج بتتقري من أول الجلسة مش من resultIndex: النتيجة النهائية بتتضاف
-  // على اللي قبلها، والنص المؤقت (اللي لسه بيتقال) بيتعرض لوحده. قبل كده كان
-  // بياخد آخر جزء بس ويستبدل بيه الشريط، فكل جملة جديدة كانت بتمسح اللي قبلها.
-  recognition.onresult = event => {
-    let finalText = ''
-    let interimText = ''
-    for (let i = 0; i < event.results.length; i += 1) {
-      const result = event.results[i]
-      const transcript = String(result[0]?.transcript ?? '')
-      if (!transcript) continue
-      if (result.isFinal) finalText += transcript + ' '
-      else interimText += transcript + ' '
+  const Ctor: RecognitionCtor = maybeCtor
+  const join = (first: string, second: string) => [first.trim(), second.trim()].filter(Boolean).join(' ').trim()
+  // المتكلم: كل اللي اتقال في الجلسات اللي قفلت.
+  let committed = String(options.initialText || '').trim()
+  // الجلسة الحالية: نتائجها النهائية لوحدها.
+  let sessionFinal = ''
+  let stopped = false
+  let current: RecognitionLike | null = null
+  let timer: number | null = null
+  let failedStarts = 0
+
+  const emit = (interim: string) => options.onText(join(committed, sessionFinal), interim)
+
+  const schedule = (delay: number) => {
+    if (timer !== null) window.clearTimeout(timer)
+    timer = window.setTimeout(() => { timer = null; open() }, delay)
+  }
+
+  function open(): void {
+    if (stopped) return
+    const recognition = new Ctor()
+    current = recognition
+    recognition.lang = 'ar-SA'
+    recognition.continuous = true
+    recognition.interimResults = true
+    // كل نتائج الجلسة بتتقري من الأول: النهائي بيتجمع، والمؤقت بيتعرض لوحده
+    // وما بيمسحش اللي قبله.
+    recognition.onresult = event => {
+      failedStarts = 0
+      let finalText = ''
+      let interimText = ''
+      for (let i = 0; i < event.results.length; i += 1) {
+        const result = event.results[i]
+        const transcript = String(result[0]?.transcript ?? '')
+        if (!transcript) continue
+        if (result.isFinal) finalText += transcript + ' '
+        else interimText += transcript + ' '
+      }
+      sessionFinal = finalText.trim()
+      emit(interimText.trim())
     }
-    options.onText(finalText.trim(), interimText.trim())
+    recognition.onerror = event => {
+      const code = String(event?.error || 'error')
+      // سكتة أو مقاطعة أو شبكة: مش خطأ للمستخدم — onend بيعيد التشغيل.
+      if (code === 'no-speech' || code === 'aborted' || code === 'network') return
+      stopped = true
+      options.onError(code)
+      options.onEnd('error')
+    }
+    recognition.onend = () => {
+      // الجلسة قفلت: نتايجها النهائية بتتحول لـ«متكلم» عشان الجلسة الجاية
+      // تبدأ من الصفر وتتضاف عليه.
+      committed = join(committed, sessionFinal)
+      sessionFinal = ''
+      emit('')
+      if (stopped) { options.onEnd('user'); return }
+      schedule(250)
+    }
+    try {
+      recognition.start()
+    } catch {
+      failedStarts += 1
+      if (failedStarts >= 5) {
+        stopped = true
+        options.onError('start')
+        options.onEnd('error')
+        return
+      }
+      schedule(400)
+    }
   }
-  recognition.onerror = event => options.onError(event?.error || 'error')
-  recognition.onend = () => options.onEnd()
-  try {
-    recognition.start()
-  } catch {
-    options.onError('start')
-  }
+
+  open()
+
   return () => {
-    try { recognition.stop() } catch { /* already stopped */ }
+    stopped = true
+    if (timer !== null) { window.clearTimeout(timer); timer = null }
+    try { current?.stop() } catch { /* already stopped */ }
   }
 }
