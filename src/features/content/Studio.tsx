@@ -13,6 +13,7 @@ import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
 import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleText, explainApprovedExamples, manualExamples, modelSupportsMarket, tooLongFields, type LayerOverrides, type PromptPreview } from './shelves'
+import { foreignLineSnippet, foreignProseLines } from './language'
 import { applyOverrides, buildLayers, OMIT_KEYS } from './layers'
 import { RequestPanel } from './RequestPanel'
 import { quotaResetLabel } from './model'
@@ -1093,6 +1094,17 @@ export function Studio() {
             </div>}
           </div>}
 
+          {(() => {
+            const foreign = foreignProseLines(piece.body)
+            if (!foreign.length) return null
+            return <div className="inline-warn lang-guard" role="alert">
+              <strong><TriangleAlert size={14} /> النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح</strong>
+              <ul className="lang-guard-lines">
+                {foreign.map(line => <li key={line.line}>سطر {arabicDigits(line.line)}: «{foreignLineSnippet(line.text)}»</li>)}
+              </ul>
+              <span>الطلب كان بلهجة عربية، والسطور دي مش عربية. اكتبها عربي أو شيلها، وبعدها «اعتماد» هيشتغل. لو ده اسم براند أو منتج في سطر لوحده، مش هيظهر هنا.</span>
+            </div>
+          })()}
           <div className="post-card">
             <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
             {piece.title && <p className="post-hook">{piece.title}</p>}

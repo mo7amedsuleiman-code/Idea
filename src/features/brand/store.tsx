@@ -36,6 +36,7 @@ import {
   DEFAULT_STYLE, dialectName, marketDialectCode } from '../../data/brand'
 import { CHANNELS, CONTENT_TYPES, OBJECTIVES, isApproved, isEditable, type ContentPiece, type ContentType, executionLabel } from '../../data/content'
 import { examplesForRequest, runJourney } from '../content/shelves'
+import { foreignLineSnippet, foreignProseLines } from '../content/language'
 import { readDocument } from './extract'
 import { extractFields } from '../../lib/api'
 import { deriveMarketId, loadStore, saveStore, setCacheOwner, writeActivePlan, type StoredShape } from '../content/persist'
@@ -1504,6 +1505,15 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   }
 
   const approvePiece = (id: string) => {
+    // حارس اللغة: نص عربي فيه فقرة مش عربية ما بيتعمدش. الحارس بيتحسب من النص
+    // نفسه، فالقطع القديمة كمان بتتحاكم، والرسالة بتسمّي السطر.
+    const target = pieces.find(p => p.id === id)
+    const foreign = target ? foreignProseLines(target.body) : []
+    if (foreign.length) {
+      const first = foreign[0]
+      notify(`النص فيه ${arabicDigits(foreign.length)} سطر مش عربي، وأولهم سطر ${arabicDigits(first.line)}: «${foreignLineSnippet(first.text)}». صلّحه أو اكتبه عربي الأول، وبعدها اعتمد.`)
+      return
+    }
     const now = new Date().toISOString()
     setPieces(current => current.map(p => (p.id === id
       ? {

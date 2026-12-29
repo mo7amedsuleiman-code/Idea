@@ -18,6 +18,7 @@ export type { LayerOverrides }
 import { apiCall } from '../../lib/api'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
+import { foreignLineSnippet, foreignProseLines } from './language'
 
 // أمثلة معتمدة من علامة العميل نفسه: بندي المحرك أسلوبها وطولها.
 // الاختيار بالأقرب للطلب، مش بأول المعتمد: النوع والشكل والسوق واللهجة
@@ -961,7 +962,16 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
   // phrase pairs, no proof rows) are not warnings about this text, so they stay
   // out of the list. Only gaps in the brand file itself survive, because those
   // are true whatever wrote the piece.
+  // حارس اللغة: السطور اللي شكلها فقرة مش عربية بتتقال فوق كل حاجة، لأنها
+  // بتوقف الاعتماد. الحارس على النص العربي بس، فمساحة إنجليزي ما بتتأثرش.
+  const foreign = foreignProseLines(text)
+  const foreignNote = foreign.length
+    ? `النص فيه ${foreign.length === 1 ? 'سطر' : `${foreign.length} سطور`} مش عربي — مش هيتعمد قبل ما يتصلّح: ` +
+      foreign.map(line => `سطر ${line.line}: «${foreignLineSnippet(line.text)}»`).join(' · ')
+    : ''
+
   const warnings = [
+    ...(foreignNote ? [foreignNote] : []),
     ...(engine === 'assembler' ? [engineNote] : []),
     ...(engine === 'assembler' ? draft.warnings : missingFieldNotes(draft.warnings)),
     ...modelWarnings,

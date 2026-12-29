@@ -9,6 +9,7 @@ import { CONTENT_TYPES, formatWhen, isApproved, statusLabel, statusTone, type Pi
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from '../brand/store'
 import { PLATFORM_MARKS } from '../calendar/platform-marks'
+import { foreignLineSnippet, foreignProseLines } from './language'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
   { id: 'all', label: 'الكل' },
@@ -169,6 +170,16 @@ export function Library() {
               : <span className="muted-note">لم يُرفع مخرج بعد.</span>}
           </div>}
 
+          {(() => {
+            const foreign = foreignProseLines(selected.body)
+            if (!foreign.length) return null
+            return <div className="inline-warn lang-guard" role="alert">
+              <strong>النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح</strong>
+              <ul className="lang-guard-lines">
+                {foreign.map(line => <li key={line.line}>سطر {arabicDigits(line.line)}: «{foreignLineSnippet(line.text)}»</li>)}
+              </ul>
+            </div>
+          })()}
           <div className="piece-read">{selected.body}</div>
           {selected.cta && <div className="piece-cta-line">{selected.cta}</div>}
 
