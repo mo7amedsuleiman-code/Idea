@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, Check, Globe2, Layers, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Globe2, Layers } from 'lucide-react'
 import { HERO, SPLASH_BADGE } from './splash-copy'
 import { HeroLive, HeroStage, HeroStatus } from './HeroStage'
 import { markets } from '../data/brand'
@@ -116,7 +116,7 @@ export function Home() {
             الـid فاضل زي ما هو عشان أي لينك قديم على #how يفضل شغال. */}
         <section className="pub-section pub-home-how" id="how">
           <div className="pub-section-head">
-            <span className="pub-eyebrow"><Sparkles size={13} /> كيف يعمل</span>
+            <span className="pub-eyebrow"> كيف يعمل</span>
             <h2>من هوية علامتك إلى نص معتمد</h2>
             <p>أربع خطوات، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل</p>
           </div>
@@ -228,7 +228,7 @@ export function Home() {
 
         <section className="pub-section pub-prov" id="provenance">
           <div className="pub-section-head">
-            <span className="pub-eyebrow"><Sparkles size={13} /> الأصل</span>
+            <span className="pub-eyebrow"> الأصل</span>
             <h2>قاعدة واحدة، ونصّ جديد</h2>
           </div>
           <div className="pub-prov-card">

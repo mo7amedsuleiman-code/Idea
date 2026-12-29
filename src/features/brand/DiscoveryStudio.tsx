@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, Sparkles, TriangleAlert, Upload, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, TriangleAlert, Upload, X } from 'lucide-react'
 import { DOC_TYPES } from './extract'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, extractMax } from '../../data/brand'
@@ -49,7 +49,7 @@ export function DiscoveryStudio() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="مفيش جلسة اكتشاف مفتوحة" text="ابدأ جلسة جديدة: المنصة تسأل أسئلة متفرعة، تقرأ مستنداتك، وتستخرج حقول الهوية وتوريك ثقة كل حقل قبل الاعتماد." action={<button className="button button-primary" onClick={retry}>ابدأ جلسة جديدة <Sparkles size={16} /></button>} icon={<MessageSquareText size={20} />} />
+    <EmptyState title="مفيش جلسة اكتشاف مفتوحة" text="ابدأ جلسة جديدة: المنصة تسأل أسئلة متفرعة، تقرأ مستنداتك، وتستخرج حقول الهوية وتوريك ثقة كل حقل قبل الاعتماد." action={<button className="button button-primary" onClick={retry}>ابدأ جلسة جديدة</button>} icon={<MessageSquareText size={20} />} />
   </div>
 
   return <div className="brand-page">

@@ -10,7 +10,7 @@ import { PRODUCT, productTitle } from '../../data/product'
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldAlert } from 'lucide-react'
 import { BrandMark } from '../../components/BrandMark'
 import { ApiError, apiCall, toApiError } from '../../lib/api'
 import { deriveSecret, hasWebCrypto, normalizeEmail } from '../../lib/secret'
@@ -366,8 +366,7 @@ export function AuthPage() {
       </div>
 
       <div className="pub-aside-foot">
-        <span className="pub-eyebrow" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--nav-text)' }}>
-          <Sparkles size={12} /> التسجيل بالدعوة حاليًا
+        <span className="pub-eyebrow" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--nav-text)' }}> التسجيل بالدعوة حاليًا
         </span>
       </div>
     </aside>

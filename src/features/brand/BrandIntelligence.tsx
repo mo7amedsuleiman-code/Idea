@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Sparkles, Trash2, Users } from 'lucide-react'
+import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, DEFAULT_FIELD_MAX, fieldMax, type DnaField, type DnaTabId } from '../../data/brand'
 import { useBrandData } from './store'
@@ -183,7 +183,7 @@ export function BrandIntelligence() {
           <h3>روابط سريعة</h3>
           <Link to="/writing-profiles"><Pen /> أنماط الكتابة<span>٣ أنماط</span></Link>
           <Link to="/markets"><Globe2 size={15} /> الأسواق واللهجات<span>٤ أسواق</span></Link>
-          <Link to="/discovery"><Sparkles size={15} /> استوديو الاكتشاف<span>٧ أسئلة</span></Link>
+          <Link to="/discovery"> استوديو الاكتشاف<span>٧ أسئلة</span></Link>
         </section>
 
         <section className="panel bi-side-card">
@@ -334,15 +334,14 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
       <span>{rows.length ? `${arabicDigits(rows.length)} ${copy.unit} في الملف` : copy.none}</span>
     </div>
     {tab === 'audience' && <div className="bi-suggest">
-      <button className="button button-outline" onClick={() => { void store.suggestSegments() }} disabled={store.suggesting}>
-        <Sparkles size={15} /> {store.suggesting ? 'بجيب اقتراحات…' : 'اقترح شرائح'}
+      <button className="button button-outline" onClick={() => { void store.suggestSegments() }} disabled={store.suggesting}> {store.suggesting ? 'بجيب اقتراحات…' : 'اقترح شرائح'}
       </button>
       {/* الحصة مشتركة والمكالمة الفاشلة بتتحسب: الشخص لازم يعرف إن الضغطة مكالمة. */}
       <small className="bi-suggest-note">ضغطة واحدة = مكالمة واحدة للمحرك، وما بتتكررش لوحدها. الاقتراحات بتوصلك للمراجعة هنا، وما بتتحطش في الهوية غير لما تقبلها.</small>
     </div>}
     {tab === 'audience' && store.segmentIdeas.length > 0 && <div className="bi-ideas">
       <div className="bi-subhead">
-        <h3><Sparkles size={14} /> اقتراحات من الهوية</h3>
+        <h3> اقتراحات من الهوية</h3>
         <span>{arabicDigits(store.segmentIdeas.length)} اقتراح — مش في الهوية لسه</span>
       </div>
       {store.segmentIdeas.map(idea => <div className="bi-entry bi-idea" key={idea.id}>

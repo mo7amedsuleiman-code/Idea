@@ -1,4 +1,4 @@
-import { ArrowDownLeft, Check, CheckCircle2, Clock3, FileText, Pencil, PenLine, Plus, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowDownLeft, Check, CheckCircle2, Clock3, FileText, Pencil, PenLine, Plus, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { Badge } from '../components/ui/Badge'
@@ -103,7 +103,7 @@ export function Dashboard() {
   return <div className="dashboard-page">
     <div className="home-head">
       <div>
-        <div className="eyebrow"><Sparkles size={14} /> مساحة عملك</div>
+        <div className="eyebrow"> مساحة عملك</div>
         <h1>{headline}</h1>
         <p>كل قطعة تُراجَع على هوية علامتك قبل أن تُعتمد.</p>
       </div>
@@ -117,7 +117,7 @@ export function Dashboard() {
         <span className="dna-state">{store.fields.length ? (store.completion === 100 ? 'جاهزة للتوليد' : 'ناقصة') : 'لسه مفيش حقول'}</span>
         <div className="dna-bar"><i style={{ width: `${store.completion}%` }} /></div>
         <div className="dna-actions">
-          <Link className="button dna-button dna-button-solid" to="/content-studio"><Sparkles size={15} /> ابدأ التوليد من الهوية</Link>
+          <Link className="button dna-button dna-button-solid" to="/content-studio"> ابدأ التوليد من الهوية</Link>
           <Link className="button dna-button dna-button-ghost" to="/brand-intelligence">تعديل الهوية</Link>
         </div>
       </div>

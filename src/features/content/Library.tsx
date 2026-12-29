@@ -2,7 +2,7 @@ import { DismissableDetails } from '../calendar/menus'
 import { useState } from 'react'
 import { Modal } from '../brand/parts'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, FileText, PenLine, PencilLine, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
+import { CheckCircle2, FileText, PenLine, PencilLine, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CONTENT_TYPES, formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
@@ -64,7 +64,7 @@ export function Library() {
       </div>
       <div className="welcome-actions">
         <button className="button button-outline" onClick={() => { setAdding(true); setEditing(false); setSelectedId(null) }}><Plus size={16} /> أضف محتوى من بره</button>
-        <Link className="button button-primary" to="/content-studio"><Sparkles size={16} /> إنشاء محتوى</Link>
+        <Link className="button button-primary" to="/content-studio"> إنشاء محتوى</Link>
       </div>
     </div>
 
@@ -204,7 +204,7 @@ export function Library() {
 
           <div className="piece-actions">
             {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> عدّل بنفسك</button>}
-            {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}><Sparkles size={15} /> ظبّط على البراند</Link>}
+            {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}> ظبّط على البراند</Link>}
             <button className="button button-outline" onClick={() => { setEditNote(''); setEditRequest(selected.id) }}><PenLine size={15} /> اطلب تعديل من الفريق</button>
             <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} /> حذف</button>
           </div>

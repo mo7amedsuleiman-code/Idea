@@ -1,7 +1,7 @@
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, Mic, PenLine, Plus, RefreshCw, Send, Sparkles, Square, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, Mic, PenLine, Plus, RefreshCw, Send, Square, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -693,7 +693,7 @@ export function Studio() {
   return <div className="content-page">
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><Sparkles size={14} /> إنشاء محتوى</div>
+        <div className="eyebrow"> إنشاء محتوى</div>
         <h1>إنشاء محتوى جديد</h1>
         <p>حدد الفكرة والقناة، وسيتولى «{PRODUCT.name}» صياغتها وفق هوية علامتك.</p>
       </div>
@@ -728,8 +728,7 @@ export function Studio() {
             {!listening && agentStopped && <p className="agent-stopped">وقفت. اللي اتقال محفوظ زي ما هو، وتقدر تكمل بالمايك تاني.</p>}
           </div>
           <div className="agent-acts">
-            <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}>
-              <Sparkles size={14} /> {agentBusy ? 'بعبّي…' : 'املا الطلب'}
+            <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}> {agentBusy ? 'بعبّي…' : 'املا الطلب'}
             </button>
           </div>
         </div>

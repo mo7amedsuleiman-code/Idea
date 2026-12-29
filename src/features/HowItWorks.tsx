@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Eye, ListChecks, Sparkles } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Eye, ListChecks } from 'lucide-react'
 import { SectionTitle } from '../components/ui/SectionTitle'
 import { PublicFooter, PublicNav } from './public-chrome'
 import { PRODUCT } from '../data/product'
@@ -53,7 +53,7 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
   return <>
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><Sparkles size={14} /> كيف يعمل</div>
+        <div className="eyebrow"> كيف يعمل</div>
         <h1>المحرك بيكتب من بياناتك، مش من معرفة عامة</h1>
         <p>المحرك ما يعرفش علامتك ولا سوقك ولا أسعارك. كل اللي بيعرفه عنك هو اللي التطبيق بيبعته له في الطلب — وده اللي بيخلي النص يشبه علامتك بدل ما يشبه أي حد.</p>
       </div>
@@ -126,12 +126,12 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
       <div className="how-actions">
         {publicView
           ? <>
-              <Link className="button button-primary" to="/auth?tab=signup"><Sparkles size={15} /> إنشاء حساب</Link>
+              <Link className="button button-primary" to="/auth?tab=signup"> إنشاء حساب</Link>
               <Link className="button button-outline" to="/auth?tab=signin"><Eye size={15} /> تسجيل الدخول</Link>
               <Link className="link-button" to="/"><CheckCircle2 size={13} /> الرئيسية <ArrowLeft size={13} /></Link>
             </>
           : <>
-              <Link className="button button-primary" to="/content-studio"><Sparkles size={15} /> ابدأ طلب من الاستوديو</Link>
+              <Link className="button button-primary" to="/content-studio"> ابدأ طلب من الاستوديو</Link>
               <Link className="button button-outline" to="/brand-intelligence"><Eye size={15} /> راجع هوية علامتك</Link>
               <Link className="link-button" to="/dashboard"><CheckCircle2 size={13} /> الرئيسية <ArrowLeft size={13} /></Link>
             </>}

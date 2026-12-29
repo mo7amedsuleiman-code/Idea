@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Loader2, Lock, Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Loader2, Lock, Plus, RefreshCw } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import type { Status } from '../../data/brand'
 
@@ -32,7 +32,7 @@ export function useScreenState(): { state: ScreenState; retry: () => void } {
 export function ScreenHead({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle: string; actions?: ReactNode }) {
   return <div className="bi-head">
     <div className="bi-head-copy">
-      <div className="eyebrow"><Sparkles size={14} /> {eyebrow}</div>
+      <div className="eyebrow"> {eyebrow}</div>
       <h1>{title}</h1>
       <p>{subtitle}</p>
     </div>
