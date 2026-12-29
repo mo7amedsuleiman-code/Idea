@@ -52,29 +52,46 @@ export function HeroStatus() {
 }
 
 // بانل «مبيعات من المحتوى» فوق صور المنتج — من ملف محمد hero-preview.html.
-// نفس الصفوف ونفس التوقيت: صف كل ١٫٤ ثانية، وعند آخر صف وقفة ٣ ثواني وبعدها
-// يبدأ من الأول تاني. الرقم بيكبر ١٫١٢ في ٠٫٤ ثانية مع كل صف (زي sum.animate في الملف).
+// نفس الصفوف ونفس التوقيت: صف كل ١٫٤ ثانية. الرقم بيكبر ١٫١٢ في ٠٫٤ ثانية مع كل صف
+// (زي sum.animate في الملف). من ٢٩ ديسمبر: اللوب مفتوح — العداد بيزيد على طول ومفيش
+// وقفة ومفيش رجوع لأول رقم، وآخر ٣ صفوف بتتزحلق لبرّه وصف جديد بيدخل فوق.
 // القايمة بترتيب الأحدث فوق وآخر ٣ صفوف بس ظاهرة، عشان كده مجموعها أقل من العداد.
-const LIVE_ORDERS: [string, number][] = [
-  ['طلب جديد', 450],
-  ['عميل جديد', 720],
-  ['أوردر جديد', 380],
-  ['عميل رجع تاني', 950],
-  ['طلب كبير', 1500],
-]
+const LIVE_LABELS = ['طلب جديد', 'عميل جديد', 'أوردر جديد', 'عميل رجع تاني', 'طلب كبير']
+const LIVE_AMOUNTS = [450, 720, 380, 950, 1500]
+// الرقم اللي بيبدأ بيه البانل: ٣ صفوف كاملة من أول رسمة، عشان ارتفاع الكارت
+// ما يتغيّرش في أول ثانية (٣ صفوف × ٣٤ + فاصلين = ١١٠ جوّه ١١٢).
+const LIVE_START = 3
+
+// الطلب رقم i (يبدأ من ١). اللافتة والرقم بيلفّوا على نفس القايمة، وكل دورة
+// بتزود ٦٠ ج.م على الأساس فالأرقام مش بتتكرر بالحرف — لكنها محسوبة مش عشوائية،
+// عشان نفس اللحظة تطلع نفس الشكل كل مرة.
+const orderAt = (i: number) => {
+  const k = i - 1
+  const cycle = Math.floor(k / LIVE_LABELS.length) % 4
+  return { label: LIVE_LABELS[k % LIVE_LABELS.length], amount: LIVE_AMOUNTS[k % LIVE_AMOUNTS.length] + 60 * cycle }
+}
+const totalUpTo = (n: number) => {
+  let sum = 0
+  for (let i = 1; i <= n; i += 1) sum += orderAt(i).amount
+  return sum
+}
 
 // نفس تنسيق الأرقام بتاع الملف (toLocaleString('en-US') → 2,500)
 const money = (n: number) => n.toLocaleString('en-US')
 
 export function HeroLive() {
-  const [count, setCount] = useState(1)
+  const [live, setLive] = useState(() => ({ placed: LIVE_START, total: totalUpTo(LIVE_START) }))
   const sumRef = useRef<HTMLElement>(null)
-  const last = LIVE_ORDERS.length
 
   useEffect(() => {
-    const timer = setTimeout(() => setCount(c => (c === last ? 1 : c + 1)), count === last ? 3000 : 1400)
-    return () => clearTimeout(timer)
-  }, [count, last])
+    const timer = setInterval(() => {
+      setLive(prev => {
+        const placed = prev.placed + 1
+        return { placed, total: prev.total + orderAt(placed).amount }
+      })
+    }, 1400)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     // نفس تكبير الملف (١٫١٢) — بنسيبه لو المستخدم طالب تقليل الحركة
@@ -83,20 +100,22 @@ export function HeroLive() {
       [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
       { duration: 400 },
     )
-  }, [count])
+  }, [live.placed])
 
-  const shown = LIVE_ORDERS.slice(0, count)
-  const total = shown.reduce((acc, row) => acc + row[1], 0)
-  const rows = shown.slice(-3).reverse()
+  const total = live.total
+  const rows = [0, 1, 2].map(offset => {
+    const i = live.placed - offset
+    return { i, ...orderAt(i) }
+  })
 
   return <aside className="hsx-live" aria-label="محاكاة توضيحية لطلبات العملاء">
     <span>مبيعات من المحتوى</span>
     <b ref={sumRef}>{money(total)} ج.م</b>
     <div className="hsx-live-list">
       <ul>
-        {rows.map(([label, amount], index) => <li key={`${label}-${index}`}>
-          <span>{label}</span>
-          <span>+{money(amount)}</span>
+        {rows.map(row => <li key={row.i}>
+          <span>{row.label}</span>
+          <span>+{money(row.amount)}</span>
         </li>)}
       </ul>
       <small className="hsx-live-cap">آخر ٣ طلبات</small>

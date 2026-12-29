@@ -51,7 +51,7 @@
 }
 
 @media (prefers-reduced-motion:reduce){
-  .hsx .big,.hsx .line,.hsx .chip,.hsx .coin{animation:none!important}
+  .hsx .big,.hsx .line,.hsx .chip,.hsx .coin,.hsx-live li{animation:none!important}
   .hsx .coin{display:none}
 }
 
@@ -68,7 +68,7 @@
   border:1px solid #E2E8F0;border-radius:20px;padding:14px;text-align:center;font-size:13px;color:#0F172A;
   box-shadow:0 20px 40px -18px rgba(15,23,42,.28)}
 .hsx-live>span{display:block;font-size:11px;font-weight:600;color:#64748B}
-.hsx-live b{display:block;font-size:34px;line-height:1.35;font-weight:700;color:#047857;font-variant-numeric:tabular-nums}
+.hsx-live b{display:block;font-size:34px;line-height:1.35;font-weight:700;color:#047857;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* فاصل رفيع بين العداد والقايمة */
 .hsx-live-list{margin-top:8px;padding-top:10px;border-top:1px solid #E2E8F0}
@@ -76,6 +76,10 @@
 .hsx-live ul{list-style:none;margin:0;padding:0;height:112px;overflow:hidden;display:grid;gap:4px;align-content:start}
 .hsx-live li{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 14px;
   background:#F8FAFC;border:1px solid #E2E8F0;border-radius:20px;font-size:12px;font-weight:500;color:#0F172A}
+/* اللوب المفتوح: الصف الجديد بيدخل من فوق بهدوء. transform وopacity بس،
+   فمفيش أي إزاحة في ارتفاع الكارت ولا حركة في اللي تحته. */
+.hsx-live li{animation:hsx-row-in .34s ease-out both}
+@keyframes hsx-row-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
 .hsx-live li span:last-child{width:66px;flex-shrink:0;text-align:left;font-variant-numeric:tabular-nums;font-weight:700;color:#0F172A}
 .hsx-live-cap{display:block;margin-top:8px;font-size:10px;font-weight:600;color:#64748B}
 .hsx-live-note{display:block;margin-top:6px;font-size:10px;color:#94A3B8}
