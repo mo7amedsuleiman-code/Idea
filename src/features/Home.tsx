@@ -16,13 +16,6 @@ let brandIntroPlayed = false
 
 // Four steps, the last one being approval: it is the step that separates this
 // from a text generator, so it gets its own line instead of hiding in step three.
-const STEPS = [
-  { t: 'هوية العلامة', d: 'من أنت، ولمن تكتب، وما لا يُقال باسمك' },
-  { t: 'المعجم والنبرة', d: 'مفردات سوقك المعتمدة، وما يُمنع فيها' },
-  { t: 'الكتابة', d: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص' },
-  { t: 'المراجعة والاعتماد', d: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل' },
-]
-
 // One market in depth, read from the app's own data. The rest of the markets
 // are named in one muted line: no dialect grid, no breadth we do not have.
 // The marketing page carries its own example copy: it never reads the
@@ -79,7 +72,7 @@ export function Home() {
 
           <div className="pub-hero-actions">
             <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
-            <a className="pub-btn pub-btn-outline pub-btn-lg" href="#how">كيف يعمل</a>
+            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف يعمل</Link>
           </div>
 
           <p className="pub-hero-trust">منصة {PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
@@ -111,18 +104,18 @@ export function Home() {
       </div>
 
       <div className="pub-wrap">
+        {/* مدخل قصير لصفحة «كيف يعمل». الشرح نفسه مكانه واحد: /how — نفس
+            المتن اللي في المساحة، عشان ما يبقاش فيه نسختين بيتفرقوا مع الوقت.
+            الـid فاضل زي ما هو عشان أي لينك قديم على #how يفضل شغال. */}
         <section className="pub-section pub-home-how" id="how">
           <div className="pub-section-head">
             <span className="pub-eyebrow"><Sparkles size={13} /> كيف يعمل</span>
-            <h2>من الفكرة إلى النشر في أربع خطوات</h2>
-            <p>لا تبدأ من صندوق فارغ: كل نص يخرج من هوية علامتك ومعجم سوقك</p>
+            <h2>من هوية علامتك إلى نص معتمد</h2>
+            <p>أربع خطوات، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل</p>
           </div>
-          <ol className="pub-how-steps">
-            {STEPS.map((s, i) => <li key={s.t}>
-              <b>{['١', '٢', '٣', '٤'][i]}</b>
-              <div><strong>{s.t}</strong><span>{s.d}</span></div>
-            </li>)}
-          </ol>
+          <div className="pub-how-entry">
+            <Link className="pub-btn pub-btn-outline" to="/how">كيف يعمل بالتفصيل</Link>
+          </div>
         </section>
 
         <div className="pub-pair">

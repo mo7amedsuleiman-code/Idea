@@ -24,7 +24,7 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
       </Link>
       <nav className="pub-nav-links">
-        <a href={at('how')}>كيف يعمل</a>
+        <Link to="/how">كيف يعمل</Link>
         <a href={at('markets')}>الأسواق</a>
         <Link to="/vision">رؤيتنا</Link>
         <Link to="/our-team">فريق العمل</Link>
@@ -39,7 +39,7 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         </button>
       </div>
       {menu && <div className="pub-nav-sheet">
-        <a href={at('how')} onClick={closeMenu}>كيف يعمل</a>
+        <Link to="/how" onClick={closeMenu}>كيف يعمل</Link>
         <a href={at('markets')} onClick={closeMenu}>الأسواق</a>
         <Link to="/vision" onClick={closeMenu}>رؤيتنا</Link>
         <Link to="/our-team" onClick={closeMenu}>فريق العمل</Link>

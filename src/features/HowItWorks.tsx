@@ -1,10 +1,22 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Eye, ListChecks, Sparkles } from 'lucide-react'
 import { SectionTitle } from '../components/ui/SectionTitle'
+import { PublicFooter, PublicNav } from './public-chrome'
+import { PRODUCT } from '../data/product'
 
 // صفحة «كيف يعمل»: شرح المنتج بلغته — المحرك مش بيعرف حاجة عن السوق من دماغه،
 // وكل اللي بيعرفه عن العلامة هو اللي التطبيق بيبعته له. مفيش هنا أي وعد خصوصية:
 // إحنا بنشرح اللي بيتبعت واللي بيتفحص، وسايبين الوعود لمكانها.
+
+// الخطوات الأربع اللي كانت في اللاندنج. بقت هنا، عشان الصفحة دي هي المصدر
+// الوحيد لشرح «كيف يعمل»، واللاندنج بقى مدخل قصير بيوّدي عليها.
+const STEPS: { title: string; body: string }[] = [
+  { title: 'هوية العلامة', body: 'من أنت، ولمن تكتب، وما لا يُقال باسمك.' },
+  { title: 'المعجم والنبرة', body: 'مفردات سوقك المعتمدة، وما يُمنع فيها.' },
+  { title: 'الكتابة', body: 'نوع المحتوى أولًا، ثم نمط الكتابة، ثم النص.' },
+  { title: 'المراجعة والاعتماد', body: 'لا يُنشر نص قبل اعتمادك، ويُحفظ مصدر كل تعديل.' },
+]
 
 const SENT: { title: string; body: string }[] = [
   { title: 'هوية العلامة', body: 'الاسم، القطاع، النبرة، القيود والكلمات الممنوعة.' },
@@ -32,8 +44,13 @@ export const PAID_TIER_PRIVACY_LINE = {
   text: 'بنستخدم الطبقة المدفوعة اللي ما بتستخدمش مدخلاتك للتدريب.',
 }
 
-export function HowItWorks() {
-  return <div className="content-page">
+/**
+ * متن الصفحة. مصدر واحد بيتلبس في قوقعتين: قوقعة المساحة (/how-it-works)،
+ * وقوقعة الموقع العام (/how) — عشان ما يبقاش فيه نسختين من نفس الشرح.
+ * publicView بيغيّر أزرار آخر قسم بس: الزائر مالوش استوديو ولا هوية.
+ */
+export function HowItWorksBody({ publicView = false }: { publicView?: boolean }) {
+  return <>
     <div className="welcome-row">
       <div>
         <div className="eyebrow"><Sparkles size={14} /> كيف يعمل</div>
@@ -43,6 +60,16 @@ export function HowItWorks() {
     </div>
 
     <div className="how-sections">
+    <section className="panel">
+      <SectionTitle title="من الفكرة إلى النشر في أربع خطوات" subtitle="لا تبدأ من صندوق فارغ: كل نص يخرج من هوية علامتك ومعجم سوقك." />
+      <ol className="how-steps">
+        {STEPS.map((step, index) => <li key={step.title}>
+          <b>{['١', '٢', '٣', '٤'][index]}</b>
+          <div><strong>{step.title}</strong><span>{step.body}</span></div>
+        </li>)}
+      </ol>
+    </section>
+
     <section className="panel">
       <SectionTitle title="إيه اللي بيتبعت للمحرك في كل طلب" subtitle="دي كل المادة اللي بيتكتب منها النص. مفيش حاجة تانية." />
       <ul className="how-list">
@@ -97,11 +124,41 @@ export function HowItWorks() {
         {PAID_TIER_PRIVACY_LINE.enabled && <li>{PAID_TIER_PRIVACY_LINE.text}</li>}
       </ul>
       <div className="how-actions">
-        <Link className="button button-primary" to="/content-studio"><Sparkles size={15} /> ابدأ طلب من الاستوديو</Link>
-        <Link className="button button-outline" to="/brand-intelligence"><Eye size={15} /> راجع هوية علامتك</Link>
-        <Link className="link-button" to="/dashboard"><CheckCircle2 size={13} /> الرئيسية <ArrowLeft size={13} /></Link>
+        {publicView
+          ? <>
+              <Link className="button button-primary" to="/auth?tab=signup"><Sparkles size={15} /> إنشاء حساب</Link>
+              <Link className="button button-outline" to="/auth?tab=signin"><Eye size={15} /> تسجيل الدخول</Link>
+              <Link className="link-button" to="/"><CheckCircle2 size={13} /> الرئيسية <ArrowLeft size={13} /></Link>
+            </>
+          : <>
+              <Link className="button button-primary" to="/content-studio"><Sparkles size={15} /> ابدأ طلب من الاستوديو</Link>
+              <Link className="button button-outline" to="/brand-intelligence"><Eye size={15} /> راجع هوية علامتك</Link>
+              <Link className="link-button" to="/dashboard"><CheckCircle2 size={13} /> الرئيسية <ArrowLeft size={13} /></Link>
+            </>}
       </div>
     </section>
     </div>
+  </>
+}
+
+/** في المساحة: نفس المتن جوه قوقعة التطبيق. */
+export function HowItWorks() {
+  return <div className="content-page"><HowItWorksBody /></div>
+}
+
+/** على الموقع العام: نفس المتن جوه قوقعة اللاندنج، وبيقرا من غير حساب. */
+export function PublicHowItWorks() {
+  useEffect(() => {
+    document.title = `${PRODUCT.name}: كيف يعمل`
+    return () => { document.title = PRODUCT.title }
+  }, [])
+  return <div className="pub-page pub-inner">
+    <PublicNav />
+    <main className="pub-inner-main">
+      <div className="pub-wrap pub-how">
+        <HowItWorksBody publicView />
+      </div>
+    </main>
+    <PublicFooter />
   </div>
 }

@@ -16,7 +16,7 @@ import { PROTOTYPE_BADGE } from '../data/product'
 import { PrototypeBadge } from '../components/PrototypeBadge'
 import { Dashboard } from '../features/Dashboard'
 import { GenericPage } from '../features/GenericPage'
-import { HowItWorks } from '../features/HowItWorks'
+import { HowItWorks, PublicHowItWorks } from '../features/HowItWorks'
 import { AuthPage } from '../features/auth/AuthPage'
 import { SyncBar } from '../components/SyncBar'
 import { RequireSession } from '../lib/session'
@@ -52,7 +52,8 @@ export default function App(){
   const title=titles[location.pathname]||'مساحة العمل'
   // المستندات القانونية صفحات عامة: بتتقري من غير حساب، وبتحمل noindex لحد النشر.
   const legalPath=legalDocuments.find(doc=>doc.path===location.pathname)?.path
-  const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/vision'||location.pathname==='/our-team'
+  // /how صفحة عامة: نفس شرح «كيف يعمل» اللي في المساحة، من غير حساب.
+  const isPublicRoute=location.pathname==='/'||location.pathname==='/welcome'||location.pathname==='/vision'||location.pathname==='/our-team'||location.pathname==='/how'
   // عنوان التاب بيتبني من نفس مصدر الاسم: الصفحات اللي بتكتب عنوانها بنفسها
   // (اللاندنج، الدخول، المستندات، رؤيتنا، الفريق) بتسيب هنا، والباقي بياخد
   // «اسم الصفحة · اسم المنتج».
@@ -64,7 +65,7 @@ export default function App(){
   // public, and it is where RequireSession sends anyone without a session.
   if(location.pathname==='/auth') return <>{PROTOTYPE_BADGE && <PrototypeBadge/>}<Routes><Route path="/auth" element={<AuthPage/>}/><Route path="*" element={<Navigate to="/auth" replace/>}/></Routes></>
   if(legalPath) return <Routes><Route path={legalPath} element={<LegalPage path={legalPath}/>}/><Route path="*" element={<Navigate to={legalPath} replace/>}/></Routes>
-  if(isPublicRoute) return <Routes><Route path="/" element={<Home/>}/><Route path="/vision" element={<Vision/>}/><Route path="/our-team" element={<TeamPage/>}/><Route path="/welcome" element={<Navigate to="/" replace/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
+  if(isPublicRoute) return <Routes><Route path="/" element={<Home/>}/><Route path="/how" element={<PublicHowItWorks/>}/><Route path="/vision" element={<Vision/>}/><Route path="/our-team" element={<TeamPage/>}/><Route path="/welcome" element={<Navigate to="/" replace/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
   // /admin is its own place: no workspace sidebar, no brand switcher, no header.
   // The page carries the platform's name and a way out, and nothing else.
   if(location.pathname==='/admin') return <RequireSession><Routes><Route path="/admin" element={<Admin/>}/><Route path="*" element={<Navigate to="/admin" replace/>}/></Routes></RequireSession>

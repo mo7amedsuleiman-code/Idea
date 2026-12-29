@@ -495,3 +495,9 @@ a.pub-price-cta{display:flex;align-items:center;justify-content:center;text-deco
   margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:11.5px;line-height:1.9;
   background:var(--warning-tint,#fff8ec);border:1px solid #f5c68a;color:#7a4e10
 }
+
+/* مدخل «كيف يعمل» في اللاندنج: سطر واحد وزرار واحد، والشرح في صفحته. */
+.pub-how-entry{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+/* صفحة /how العامة بتلبس نفس متن صفحة المساحة، فبنظبط عرضه ومسافاته هنا بس. */
+.pub-how{max-width:980px;padding-top:26px;padding-bottom:40px}
+.pub-how .welcome-row{margin-bottom:18px}
