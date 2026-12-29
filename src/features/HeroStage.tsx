@@ -17,25 +17,15 @@ const CHIPS = [
 ]
 
 export function HeroStage({ line1, line2 }: { line1: string; line2: string }) {
-  // الديسكتوب: سطر واحد «محتوى أفضل ← نتائج أكبر». تحت ١٠٢٤: نفس الترتيب ستاكد،
-  // عشان كده الـDOM واحد والـCSS بس اللي بيقلب الاتجاه.
   return <h1 className="pub-home-head hsx" aria-label={`${line1}، ${line2}`}>
+    <span className="hsx-line1">{line1}</span>
     <span className="stage">
-      <span className="hsx-row">
-        <span className="hsx-a">{line1}</span>
-        {/* السهم فاصل بين الكلمتين، مش خط ماشي تحتهم */}
-        <svg className="hsx-arrow" viewBox="0 0 56 32" fill="none" aria-hidden="true">
-          <path d="M50 16H8M19 6l-11 10 11 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span className="hsx-b">
-          <span>{line2.split(' ')[0]}</span>
-          <span className="big">{line2.split(' ').slice(1).join(' ')}</span>
-        </span>
+      <span className="words">
+        <span>{line2.split(' ')[0]}</span>
+        <span className="big">{line2.split(' ').slice(1).join(' ')}</span>
       </span>
-      {/* السهم الصاعد بتاع الملف الأصلي: متعرّج، بيطلع من اليمين لفوق-شمال.
-          بقى في الفلو تحت الكلمات (مش مطلق) عشان ما يعدّيش عليها. */}
-      <svg className="hsx-squiggle" viewBox="0 0 652 64" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M640 58 L500 30 L410 46 L250 16 L96 50 L36 8 M96 22 L36 8 L64 46" pathLength={100} />
+      <svg className="hsx-svg" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
+        <path className="line" pathLength={100} d="M395 70 L310 52 L245 62 L160 32 L105 42 L10 6 M36 4 L10 6 L22 27" />
       </svg>
       {CHIPS.map(c => <span key={c.cls} className={`chip ${c.cls}`} aria-hidden="true">{c.text}</span>)}
       <span className="coin" style={{ left: '6%' }} aria-hidden="true">$</span>
