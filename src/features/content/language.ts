@@ -76,6 +76,18 @@ export function foreignProseLines(body: string, options: { arabic?: boolean } = 
   return found
 }
 
+/**
+ * النص ده مش عربي (نص أجنبي)؟ بيستخدم لاستبعاد مثال معتمد نصه إنجليزي من
+ * برومبت عربي. مش زي foreignProseLines: ده بيسأل عن النص كله، مش عن سطر جوه نص.
+ */
+export function isForeignProse(value: string): boolean {
+  const text = String(value ?? '')
+  const arabic = countOf(text, ARABIC_LETTER)
+  const latin = countOf(text, LATIN_LETTER)
+  if (latin < 40) return false
+  return arabic / (arabic + latin) < 0.2
+}
+
 /** أول ٨٠ حرف من السطر، عشان الشاشة تسمّي السطر من غير ما تفرد فقرة كاملة. */
 export const foreignLineSnippet = (value: string): string => {
   const clean = value.replace(/\s+/g, ' ').trim()

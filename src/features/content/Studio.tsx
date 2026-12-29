@@ -13,7 +13,7 @@ import { canApprove, canEditText, useCaps } from '../team/caps'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
 import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleText, explainApprovedExamples, manualExamples, modelSupportsMarket, tooLongFields, type LayerOverrides, type PromptPreview } from './shelves'
-import { foreignLineSnippet, foreignProseLines } from './language'
+import { foreignLineSnippet, foreignProseLines, isForeignProse } from './language'
 import { applyOverrides, buildLayers, OMIT_KEYS } from './layers'
 import { RequestPanel } from './RequestPanel'
 import { quotaResetLabel } from './model'
@@ -463,6 +463,12 @@ export function Studio() {
     const dialect = profile ? speechOf(profile).dialect : ''
     return ENGINE_DIALECTS.includes(dialect) && dialect !== 'general' ? dialect : ''
   }
+  // لغة الطلب من نمط الكتابة: مساحة من غير نمط = عربي (الافتراضي في التطبيق).
+  // الأمثلة اللي نصها مش عربي بتتعلم وتتقفل لما الطلب عربي، لأن المحرك بيقلدها.
+  const requestIsArabic = (() => {
+    const profile = store.profiles.find(p => p.id === exampleContext.profileId)
+    return (profile ? speechOf(profile).language : 'ar') !== 'en'
+  })()
   const exampleChars = shownExamples.reduce((sum, pick) => sum + pick.chars, 0)
   // منشور معتمد بس، والأحدث الأول في القايمة.
   const approvedForExamples = store.pieces
@@ -1218,14 +1224,15 @@ export function Studio() {
                 <strong>{item.title || 'من غير عنوان'}</strong>
                 <span className="example-picker-meta">{item.typeLabel}{item.formatLabel ? ` · ${item.formatLabel}` : ''} · {item.marketName}{voiceOf(item) ? ` · ${dialectName(voiceOf(item))}` : ''} · {formatWhen(item.approvedAt ?? item.updatedAt)}</span>
                 {requestVoice && voiceOf(item) && voiceOf(item) !== requestVoice && <span className="example-flag">لهجة مختلفة عن الطلب</span>}
+                {requestIsArabic && isForeignProse(exampleText(item)) && <span className="example-flag">مستبعد: نصه مش عربي والطلب عربي</span>}
                 <p className="example-picker-body">{exampleText(item)}</p>
               </div>
               <div className="example-picker-side">
                 <span className="example-chars">{arabicDigits(chars)} حرفًا</span>
                 {added
                   ? <span className="example-picker-added">مضاف</span>
-                  : <button type="button" className="button button-outline button-small" disabled={atCount || overChars}
-                      title={atCount ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : overChars ? 'إضافته تتجاوز حد الحروف' : undefined}
+                  : <button type="button" className="button button-outline button-small" disabled={atCount || overChars || (requestIsArabic && isForeignProse(exampleText(item)))}
+                      title={requestIsArabic && isForeignProse(exampleText(item)) ? 'المثال ده نصه مش عربي، وبيتشال من أي طلب عربي' : atCount ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : overChars ? 'إضافته تتجاوز حد الحروف' : undefined}
                       onClick={() => addExample(item.id)}><Plus size={13} /> أضف</button>}
               </div>
             </li>

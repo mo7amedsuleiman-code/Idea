@@ -18,7 +18,7 @@ export type { LayerOverrides }
 import { apiCall } from '../../lib/api'
 import { callModel, type ModelEntry } from './model'
 import { CTA_WORDS, reviewText } from './review'
-import { foreignLineSnippet, foreignProseLines } from './language'
+import { foreignLineSnippet, foreignProseLines, isForeignProse } from './language'
 
 // أمثلة معتمدة من علامة العميل نفسه: بندي المحرك أسلوبها وطولها.
 // الاختيار بالأقرب للطلب، مش بأول المعتمد: النوع والشكل والسوق واللهجة
@@ -90,7 +90,7 @@ export interface ExampleContext {
   /** النمط اللي الطلب بيتكتب بيه: لهجته هي لهجة الطلب. */
   profileId?: string
   /** أنماط المساحة: القطعة بتاخد لهجتها من النمط اللي اتكتبت بيه. */
-  profiles?: { id: string; dialect?: string }[]
+  profiles?: { id: string; dialect?: string; language?: string }[]
   /** بريف الشخص وتعليماته: الكلمات بتتاخد من كلامه هو، مش من وصف عام. */
   brief?: string
   notes?: string
@@ -127,12 +127,23 @@ const pieceTime = (piece: ExamplePiece): number => {
   return Number.isFinite(time) ? time : 0
 }
 
+/**
+ * لغة الطلب من نمط الكتابة. مساحة من غير نمط = عربي، وده الافتراضي في التطبيق.
+ * الأمثلة الأجنبية بتتشال لما الطلب عربي بس: المساحة اللي بتكتب إنجليزي أمثلتها
+ * إنجليزي، وما ينفعش نمنعها.
+ */
+const requestLanguageOf = (context: ExampleContext): 'ar' | 'en' => {
+  const profile = context.profiles?.find(item => item.id === context.profileId)
+  return profile && profile.language === 'en' ? 'en' : 'ar'
+}
+
 /** كل المعتمد مرتّب بالأقرب للطلب، وكل واحد معاه سبب ترتيبه. */
 export const explainApprovedExamples = (pieces: ExamplePiece[], context: ExampleContext): ExamplePick[] => {
   const approved = pieces.filter(piece => isApproved(piece.status) && String(piece.body ?? '').trim())
   // نص معتمد واحد مش مثال: ممكن يبقى شاذ. أقل من اتنين = مفيش.
   if (approved.length < EXAMPLES_MIN) return []
 
+  const targetLanguage = requestLanguageOf(context)
   const requestWords = new Set(exampleWords([context.brief, context.notes].filter(Boolean).join(' ')))
   const requestDialect = (() => {
     const profile = context.profiles?.find(item => item.id === context.profileId)
@@ -179,6 +190,11 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
       reasons.push(`كلمات مشتركة: ${hits.slice(0, 4).join('، ')}`)
     }
     const text = [piece.title, piece.body].filter(Boolean).join('\n').trim()
+    // مثال نصه مش عربي على طلب عربي: بيتشال من الرسالة، والسبب بيظهر في الشاشة
+    // بدل ما يسقط في السر. المحرك بيقلد المثال بالحرف، وده أول مصدر لإنجليزي
+    // بيطلع في نص عربي.
+    const foreign = targetLanguage === 'ar' && isForeignProse(text)
+    if (foreign) reasons.unshift('مستبعد: نصه مش عربي والطلب عربي')
     return {
       id: piece.id,
       title: String(piece.title ?? '').trim(),
@@ -188,6 +204,7 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
       reasons,
       selected: false,
       piece,
+      foreign,
       sameVoice,
       voice: stampedDialect,
       market: piece.marketId ?? '',
@@ -214,6 +231,7 @@ export const explainApprovedExamples = (pieces: ExamplePiece[], context: Example
       pick.selected = false
       continue
     }
+    if (pick.foreign) continue
     if (count >= EXAMPLES_MAX) break
     if (chars + pick.chars > EXAMPLES_CHARS) {
       if (count >= EXAMPLES_MIN) break
@@ -240,7 +258,7 @@ export const exampleText = (piece: { title?: string; body?: string }): string =>
  * حرف مع بعض. المنشور اللي اتحذف أو رجع مسودة بيتشال من غير ما يوقف الباقي؛
  * مثال مش داخل السقف بيوقف الاختيار عنده لأن الترتيب ترتيبه هو.
  */
-export const manualExamples = (pieces: ExamplePiece[], ids: string[], profiles?: { id: string; dialect?: string }[]): ExamplePick[] => {
+export const manualExamples = (pieces: ExamplePiece[], ids: string[], profiles?: { id: string; dialect?: string; language?: string }[]): ExamplePick[] => {
   const profileList = profiles ?? []
   const byId = new Map(pieces.map(piece => [String(piece.id ?? ''), piece]))
   const picks: ExamplePick[] = []
@@ -251,6 +269,12 @@ export const manualExamples = (pieces: ExamplePiece[], ids: string[], profiles?:
     if (!piece || !isApproved(piece.status)) continue
     const text = exampleText(piece)
     if (!text) continue
+    // اختياره هو كمان ما بيتعدّاش: مثال إنجليزي على طلب عربي بيتشال، وبيظهر في
+    // القايمة مستبعد بسببه.
+    if (isForeignProse(text)) {
+      picks.push({ id: piece.id, title: String(piece.title ?? '').trim(), text, chars: text.length, score: 0, reasons: ['مستبعد: نصه مش عربي والطلب عربي'], selected: false, voice: pieceDialect(piece, { profiles: profileList }), market: piece.marketId ?? '' })
+      continue
+    }
     if (chars + text.length > EXAMPLES_CHARS) break
     chars += text.length
     picks.push({
