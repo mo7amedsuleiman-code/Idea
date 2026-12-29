@@ -46,6 +46,9 @@ export interface RemoteDoc {
   data: unknown
   /** الباقة المفعّلة على السيرفر: الأدمن بيفعّلها، والتطبيق بيعرضها وبيقيّد بيها. */
   plan?: string | null
+  /** حد المنشورات المخصص لمساحة (تعويض/ديمو)، ووقت تصفير الشهر. null = مفيش استثناء. */
+  postsLimit?: number | null
+  postsResetAt?: string | null
 }
 
 export interface SyncMeta {
@@ -189,6 +192,8 @@ export interface SyncOptions {
   applyShape(shape: StoredShape, savedAt: string | null): void
   /** الباقة اللي السيرفر بيقولها، عشان تفعيل الأدمن يوصل للتطبيق. */
   onPlan?(plan: string | null): void
+  /** استثناء حد الشهر اللي السيرفر بيقولها، بنفس فكرة الباقة. */
+  onLimits?(limit: number | null, resetAt: string | null): void
 }
 
 export interface SyncApi {
@@ -328,6 +333,12 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       if (cancelled) return
 
       if (remote && options.onPlan) options.onPlan(remote.plan ?? null)
+      if (remote && options.onLimits) {
+        options.onLimits(
+          typeof remote.postsLimit === 'number' ? remote.postsLimit : null,
+          remote.postsResetAt ?? null,
+        )
+      }
 
       if (!remote) {
         baseRev.current = meta?.rev ?? 1

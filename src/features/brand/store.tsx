@@ -259,7 +259,7 @@ interface BrandStore {
   setPieceOverride: (id: string, key: string, value: string | null) => void
   /** معاينة اللي هيتبعت للمحرك من غير مكالمة ولا كتابة. */
   previewPrompt: (input: NewPieceInput) => Promise<{ preview?: import('../content/shelves').PromptPreview; warnings: string[] }>
-  addManualPiece: (input: ManualPieceInput) => ContentPiece
+  addManualPiece: (input: ManualPieceInput) => ContentPiece | null
   deletePiece: (id: string) => void
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
@@ -337,6 +337,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // معرّف الباقة اللي السيرفر قالها، منفصل عن اللي في المستند: تحميل المستند
   // بيكتب planId، وما ينفعش يمسح تفعيل الأدمن.
   const [serverPlanId, setServerPlanId] = useState<string | null>(null)
+  // استثناء حد الشهر اللي الأدمن بيحطه لمساحة بعينها (تعويض، تمديد تجربة، ديمو).
+  // null = مفيش استثناء، والمساحة ماشية على حد باقتها.
+  const [postLimit, setPostLimit] = useState<number | null>(null)
+  const [postResetAt, setPostResetAt] = useState<string | null>(null)
   const [marketingExpert, setMarketingExpert] = useState<boolean>(persisted?.marketingExpert === true)
   // Named apart from the writing-profile locals below: `profile` inside build()
   // is a WritingProfile, and this is the brand's own face.
@@ -397,6 +401,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       // الهيدر بيقرا الباقة من هنا، عشان ما يعرضش باقة المستند كأنها مفعّلة.
       writeActivePlan(known && plan ? plan : null)
       window.dispatchEvent(new Event('siyaq:plan'))
+    },
+    onLimits: (limit: number | null, resetAt: string | null) => {
+      setPostLimit(typeof limit === 'number' ? limit : null)
+      setPostResetAt(resetAt || null)
     },
   })
   const syncRef = useRef(sync)
@@ -1139,7 +1147,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const plan = planById(planAssigned && serverPlanId ? serverPlanId : planId)
   // الحد الأعلى رقم بيخص باقة مفعّلة. حساب من غير باقة مفعّلة مفيش عليه حد،
   // فما ينفعش نطبّق عليه حد باقة البداية كأنه باقته.
-  const usage = usageOf(pieces, planAssigned ? plan : { ...plan, limit: null })
+  const usage = usageOf(pieces, planAssigned ? plan : { ...plan, limit: null }, { limit: postLimit, resetAt: postResetAt })
 
   // The logo and the links are workspace state like anything else: they save
   // with the document and sync to the server. The header lives outside this
@@ -1188,6 +1196,12 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // محتوى قديم أو اتعمل بره المنصة: بيتسجّل قطعة عادية في المكتبة، ومكتوب
   // عليها إنها مضافة بالإيد، فبتظهر في التقويم وتُعامل زي أي قطعة.
   const addManualPiece = (input: ManualPieceInput) => {
+    // القطعة المضافة بالإيد بتتحسب في الشهر زي المولّدة، فالحد بيقف قصادها كمان:
+    // قبل كده كان باب خلفي يعدّي من غير ما يتحاكم.
+    if (usage.reached) {
+      notify(`وصلت إلى حد ${plan.label}: ${arabicDigits(usage.used ?? 0)} من ${arabicDigits(usage.limit ?? 0)} منشور هذا الشهر. الإضافة من برّه بتتحسب في نفس الحد.`)
+      return null
+    }
     const now = new Date().toISOString()
     const type = CONTENT_TYPES.find(t => t.id === input.typeId) ?? CONTENT_TYPES[0]
     const channels = input.channels.length ? input.channels : ['instagram']

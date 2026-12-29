@@ -72,6 +72,8 @@ export function Library() {
       allowApproved
       onSubmit={value => {
         const piece = store.addManualPiece({ title: value.title, body: value.body, channels: value.channels, typeId: value.typeId, marketId: value.marketId, formatId: value.formatId, designerBrief: value.designerBrief, status: value.status, approved: value.approved })
+        // null = الحد الشهري وقف الإضافة، والرسالة وصلت للمستخدم من الستور.
+        if (!piece) return
         setAdding(false)
         setSelectedId(piece.id)
       }}

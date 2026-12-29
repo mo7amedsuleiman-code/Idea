@@ -1,5 +1,5 @@
 import { PRODUCT } from '../../data/product'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, MessageCircle, Plus, RefreshCw, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
@@ -35,6 +35,12 @@ interface AdminAccount {
   userCreatedAt: string | null
   /** عدد القطع من مستند المساحة. null = لسه مفيش مستند. */
   pieces?: number | null
+  /** حد المنشورات المخصص لهذه المساحة. null = ماشية على حد الباقة. */
+  postsLimit?: number | null
+  /** وقت آخر تصفير لعدّ الشهر. null = ما اتصفّرش. */
+  postsResetAt?: string | null
+  /** قطع الشهر الحالي من مستند المساحة (بعرض القاهرة). null = مفيش مستند. */
+  postsThisMonth?: number | null
   versions?: number | null
   savedAt?: string | null
   savedBy?: string | null
@@ -164,6 +170,10 @@ export function Admin() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState('')
+  // مسودة الحد المخصص لكل مساحة: الخانة بتتكتب فيها القيمة قبل الحفظ.
+  const [limitDrafts, setLimitDrafts] = useState<Record<string, string>>({})
+  // صف تعديل الحد المفتوح: مساحة واحدة في المرة، والصف بيتفتح تحت حسابها.
+  const [limitOpen, setLimitOpen] = useState<string | null>(null)
   // Invite codes: the other half of the invite-gated signup. The worker makes
   // them; this screen is the only place that asks it to.
   const [invites, setInvites] = useState<AdminInvite[]>([])
@@ -491,6 +501,68 @@ export function Admin() {
     }
   }
 
+  // حد المنشورات المخصص: تعويض أو تمديد تجربة أو حساب ديمو. الباقة نفسها ما
+  // بتتغيّرش؛ اللي بيتغيّر استثناء على المساحة، والتطبيق بياخده في أول مزامنة.
+  const saveLimit = async (account: AdminAccount, value: string) => {
+    if (!token) return
+    const raw = value.trim()
+    let limit: number | null = null
+    if (raw !== '') {
+      const n = Number(raw)
+      if (!Number.isFinite(n) || n < 0 || n > 100000 || !Number.isInteger(n)) {
+        setNotice('')
+        setError('الحد لازم يكون رقم صحيح من ٠ لـ ١٠٠٠٠٠، أو سيب الخانة فاضية عشان ترجع لحد الباقة.')
+        return
+      }
+      limit = n
+    }
+    setBusyId(account.workspaceId)
+    setError('')
+    setNotice('')
+    try {
+      const res = await apiCall<{ postsLimit?: number | null; postsResetAt?: string | null }>(
+        '/api/admin/limits',
+        { workspaceId: account.workspaceId, limit },
+        { token },
+      )
+      setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId
+        ? { ...a, postsLimit: typeof res.postsLimit === 'number' ? res.postsLimit : null, postsResetAt: res.postsResetAt ?? null }
+        : a)))
+      setLimitDrafts(current => ({ ...current, [account.workspaceId]: '' }))
+      setNotice(limit === null
+        ? `«${account.workspaceName}» رجعت لحد باقتها في المنشورات الشهري.`
+        : `حد «${account.workspaceName}» بقى ${arabicDigits(limit)} منشور في الشهر.`)
+    } catch (err) {
+      const api = asApiError(err)
+      setError(api ? api.message : messageFor('unknown'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const resetMonth = async (account: AdminAccount) => {
+    if (!token) return
+    setBusyId(account.workspaceId)
+    setError('')
+    setNotice('')
+    try {
+      const res = await apiCall<{ postsLimit?: number | null; postsResetAt?: string | null }>(
+        '/api/admin/limits',
+        { workspaceId: account.workspaceId, reset: true },
+        { token },
+      )
+      setAccounts(current => current.map(a => (a.workspaceId === account.workspaceId
+        ? { ...a, postsLimit: typeof res.postsLimit === 'number' ? res.postsLimit : null, postsResetAt: res.postsResetAt ?? null, postsThisMonth: 0 }
+        : a)))
+      setNotice(`عدّاد شهر «${account.workspaceName}» اتصفّر: القطع القديمة ما بتتحسبش، والجديد بيبدأ يعدّ من دلوقتي.`)
+    } catch (err) {
+      const api = asApiError(err)
+      setError(api ? api.message : messageFor('unknown'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
   const toggleStatus = async (account: AdminAccount) => {
     if (!token || !account.userId) return
     const disabled = !account.disabled
@@ -569,14 +641,18 @@ export function Admin() {
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>القطع</th><th>آخر حفظ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
+              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>القطع</th><th>منشورات الشهر</th><th>آخر حفظ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
             </thead>
             <tbody>
               {accounts.map(account => {
                 const knownLabel = planName(account.plan)
                 const managedAccount = isManagedPlan(account.plan) || account.accountKind === 'managed'
                 const busy = busyId === account.workspaceId
-                return <tr key={account.workspaceId}>
+                // حد الباقة نفسه (مش الاستثناء): بيتقال في الخانة عشان الأدمن
+                // يعرف «مخصص» يعني إيه، ومن غير ما يفتح الكتالوج.
+                const planLimit = planName(account.plan) ? planById(account.plan).limit : null
+                const effectiveLimit = account.postsLimit ?? planLimit
+                return <Fragment key={account.workspaceId}><tr>
                   <td>
                     <div className="table-name">
                       <span className="table-file-icon"><Users size={16} /></span>
@@ -617,6 +693,19 @@ export function Admin() {
                     : account.pieces === null
                       ? <span className="muted-note">لسه مفيش</span>
                       : <span className="muted-note">{UNKNOWN}</span>}</td>
+                  <td>
+                    <div className="admin-limit-usage">
+                      {typeof account.postsThisMonth === 'number'
+                        ? <span>
+                            <strong>{arabicDigits(account.postsThisMonth)}</strong>
+                            {' / '}
+                            {effectiveLimit === null ? 'بلا حد' : arabicDigits(effectiveLimit)}
+                          </span>
+                        : <span className="muted-note">{UNKNOWN}</span>}
+                      {account.postsLimit != null && <span className="managed-badge">مخصص</span>}
+                    </div>
+                    {account.postsResetAt && <small className="muted-note">مصفّر {formatWhen(account.postsResetAt)}</small>}
+                  </td>
                   <td>{account.savedAt
                     ? formatWhen(account.savedAt)
                     : account.savedAt === null
@@ -632,8 +721,73 @@ export function Admin() {
                     >
                       {account.disabled ? 'تفعيل' : 'إيقاف'}
                     </button>
+                    <button
+                      className="button button-outline button-small"
+                      disabled={busy}
+                      aria-expanded={limitOpen === account.workspaceId}
+                      onClick={() => setLimitOpen(current => (current === account.workspaceId ? null : account.workspaceId))}
+                    >
+                      حد الشهر
+                    </button>
                   </td>
                 </tr>
+                {limitOpen === account.workspaceId && <tr className="admin-limit-row">
+                  <td colSpan={10}>
+                    <div className="admin-limit-editor">
+                      <div className="admin-limit-editor-head">
+                        <strong>حد المنشورات الشهري لـ «{account.workspaceName}»</strong>
+                        <span className="muted-note">
+                          {effectiveLimit === null
+                            ? 'الباقة بلا حد، ومساحة من غير استثناء.'
+                            : `الباقة نفسها ${planLimit === null ? 'بلا حد' : `${arabicDigits(planLimit)} منشور`}${account.postsLimit != null ? `، والمخصص ${arabicDigits(account.postsLimit)}` : ''}.`}
+                        </span>
+                      </div>
+                      <div className="admin-limit-controls">
+                        <label className="admin-limit-field">
+                          <span>الحد المخصص</span>
+                          <input
+                            className="admin-limit-input"
+                            type="number"
+                            min={0}
+                            max={100000}
+                            step={1}
+                            inputMode="numeric"
+                            disabled={busy}
+                            placeholder={planLimit === null ? 'بلا حد' : `${planLimit}`}
+                            aria-label={`حد المنشورات الشهري لـ ${account.workspaceName}`}
+                            value={limitDrafts[account.workspaceId] ?? (account.postsLimit != null ? String(account.postsLimit) : '')}
+                            onChange={e => setLimitDrafts(current => ({ ...current, [account.workspaceId]: e.target.value }))}
+                          />
+                        </label>
+                        <button
+                          className="button button-primary button-small"
+                          disabled={busy}
+                          onClick={() => void saveLimit(account, limitDrafts[account.workspaceId] ?? (account.postsLimit != null ? String(account.postsLimit) : ''))}
+                        >
+                          حفظ الحد
+                        </button>
+                        <button
+                          className="button button-outline button-small"
+                          disabled={busy}
+                          onClick={() => void resetMonth(account)}
+                        >
+                          صفّر عدّاد الشهر
+                        </button>
+                        <button
+                          className="button button-outline button-small"
+                          disabled={busy}
+                          onClick={() => setLimitOpen(null)}
+                        >
+                          إغلاق
+                        </button>
+                      </div>
+                      <p className="muted-note">
+                        الحد المخصص بيغلب رقم الباقة في شاشة العميل. التصفير بيخلّي قطع الشهر اللي قبله ما تتعدّش، والجديد يعدّ من دلوقتي — من غير ما يتمسح أي محتوى. سيب الخانة فاضية واضغط «حفظ الحد» عشان ترجع لحد الباقة.
+                      </p>
+                    </div>
+                  </td>
+                </tr>}
+                </Fragment>
               })}
             </tbody>
           </table>

@@ -119,15 +119,30 @@ export function piecesThisMonth(pieces: { createdAt: string }[]): number {
   return pieces.filter(piece => monthOf(piece.createdAt) === now).length
 }
 
-export function usageOf(pieces: { createdAt: string }[], plan: AppPlan): PlanUsage {
-  const used = piecesThisMonth(pieces)
-  if (plan.limit === null) {
+/**
+ * استثناء الأدمن على حد الشهر: حد مخصص لمساحة بعينها، ووقت تصفير العدّ.
+ * الاتنين null = مفيش استثناء، والمساحة ماشية على حد باقتها.
+ * الحد المخصص بيكسب على رقم الباقة، والتصفير بيخلّي القطع اللي قبله ما تتعدّش.
+ */
+export type PostLimitOverride = { limit?: number | null; resetAt?: string | null }
+
+export function usageOf(pieces: { createdAt: string }[], plan: AppPlan, override?: PostLimitOverride): PlanUsage {
+  const resetMs = override?.resetAt ? Date.parse(override.resetAt) : NaN
+  const nowKey = monthOf(new Date().toISOString())
+  const used = pieces.filter(piece => {
+    if (monthOf(piece.createdAt) !== nowKey) return false
+    if (!Number.isFinite(resetMs)) return true
+    const at = Date.parse(piece.createdAt)
+    return Number.isFinite(at) ? at >= resetMs : true
+  }).length
+  const limit = typeof override?.limit === 'number' ? Math.max(0, Math.trunc(override.limit)) : plan.limit
+  if (limit === null) {
     return { used, limit: null, remaining: null, percentUsed: 0, percentAvailable: 100, reached: false }
   }
-  const limit = Math.max(0, plan.limit)
-  const remaining = Math.max(0, limit - used)
-  const percentUsed = limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100))
-  return { used, limit, remaining, percentUsed, percentAvailable: 100 - percentUsed, reached: remaining === 0 }
+  const capped = Math.max(0, limit)
+  const remaining = Math.max(0, capped - used)
+  const percentUsed = capped === 0 ? 100 : Math.min(100, Math.round((used / capped) * 100))
+  return { used, limit: capped, remaining, percentUsed, percentAvailable: 100 - percentUsed, reached: remaining === 0 }
 }
 
 /* ------------------------------ طلبات التنفيذ ------------------------------ */
