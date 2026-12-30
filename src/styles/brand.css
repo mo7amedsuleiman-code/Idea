@@ -454,3 +454,20 @@
 .bi-market-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--surface-3);border-radius:9px;padding:10px 12px;margin-bottom:12px}
 .bi-market-choice .muted-note{flex:1;min-width:200px}
 @media (max-width:560px){.bi-market-choice .button{width:100%;justify-content:center}}
+
+/* الميكروفون في الاستبيان: زرار واضح، وحالة مسموعة، والكلام بيظهر وهو بيتكتب. */
+.bi-talk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--border);border-radius:11px;background:var(--surface-2)}
+.bi-talk div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bi-talk strong{font-size:12.5px}
+.bi-talk small{font-size:11px;color:var(--muted);line-height:1.7}
+.bi-mic{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font-size:11.5px;font-family:inherit;cursor:pointer}
+.bi-mic:hover{border-color:var(--primary);color:var(--primary)}
+.bi-mic.is-live{background:var(--primary);border-color:var(--primary);color:#fff}
+.bi-mic.is-live::before{content:'';width:7px;height:7px;border-radius:50%;background:#fff;animation:bi-pulse 1s infinite}
+@keyframes bi-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.bi-answer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.bi-mic-lang{font-size:10.5px;color:var(--muted)}
+.bi-mic-state{margin:6px 0 0;font-size:11px;line-height:1.8;color:var(--muted)}
+.bi-mic-state.is-listening{color:var(--primary)}
+.bi-mic-state.is-error,.bi-mic-state.is-denied{color:#B4232B}
+.bi-mic-state em{font-style:normal;color:var(--text)}

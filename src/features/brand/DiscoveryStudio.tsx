@@ -6,6 +6,8 @@ import { Badge } from '../../components/ui/Badge'
 import { arabicDigits, extractMax } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, LoadingInline, Modal, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
+import { useSpeech, speechLangFor, SPEECH_LANG_LABEL } from './speech'
+import { Mic, Square } from 'lucide-react'
 
 // تمبلت مستند العلامة: ملف ثابت في أصول الموقع نفسه (public/)، فالنزول بيشتغل
 // من غير أي هوس خارجي. الرابط بيتبني من base الموقع عشان يشتغل تحت /Idea/.
@@ -25,6 +27,22 @@ export function DiscoveryStudio() {
   const { state, retry } = useScreenState()
   const [step, setStep] = useState(1)
   const [draft, setDraft] = useState<Record<string, string>>({})
+  // الميكروفون: لهجة العلامة بتحدد لغة التعرف، وكل سؤال بيكتب في مسوّدته.
+  const brandDialect = (store.profiles[0] as unknown as { dialect?: string })?.dialect ?? null
+  const speechLang = speechLangFor(brandDialect)
+  const [micFor, setMicFor] = useState<string | null>(null)
+  const micForRef = useRef<string | null>(null)
+  const questionSpeech = useSpeech(speechLang, text => {
+    const id = micForRef.current
+    if (!id) return
+    setDraft(current => ({ ...current, [id]: `${(current[id] || '').trim()} ${text}`.trim() }))
+  })
+  const talkSpeech = useSpeech(speechLang, text => {
+    // «اتكلم عن علامتك»: الكلام بيروح لمسوّدة أول سؤال لسه من غير إجابة.
+    const target = store.questions.find(question => question.state !== 'answered')
+    if (!target) return
+    setDraft(current => ({ ...current, [target.id]: `${(current[target.id] || '').trim()} ${text}`.trim() }))
+  })
   const [confirming, setConfirming] = useState(false)
   // الحقل اللي بيتعدّل دلوقتي، ومسوّدته. حقل واحد في المرة عشان الشاشة تفضل هادية.
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -73,6 +91,18 @@ export function DiscoveryStudio() {
       <div className="bi-main">
         {step === 1 && <section className="panel">
           <div className="bi-subhead"><h3>الاستبيان الذكي</h3><span>الأسئلة بتتفرّع حسب إجابتك · {arabicDigits(answered)}/{arabicDigits(store.questions.length)}</span></div>
+          <div className="bi-talk">
+            <div>
+              <strong>اتكلم عن علامتك</strong>
+              <small>الكلام بينزل في خانة أول سؤال لسه من غير إجابة، وتقدر تعدّله قبل الحفظ. اللغة: {SPEECH_LANG_LABEL[speechLang] || speechLang}.</small>
+            </div>
+            <button type="button" className={`bi-mic ${talkSpeech.state === 'listening' ? 'is-live' : ''}`}
+              onClick={() => { if (talkSpeech.state === 'listening') { talkSpeech.stop(); return } talkSpeech.reset(); talkSpeech.start() }}>
+              {talkSpeech.state === 'listening' ? <><Square size={13} /> وقّف</> : <><Mic size={13} /> اتكلم</>}
+            </button>
+            {talkSpeech.error && <p className="bi-mic-state is-error">{talkSpeech.error}</p>}
+            {talkSpeech.interim && <p className="bi-mic-state is-listening">«{talkSpeech.interim}»</p>}
+          </div>
           <Progress value={(answered / store.questions.length) * 100} />
           <div className="bi-questions">
             {store.questions.map((q, index) => <div className={`bi-question ${q.state}`} key={q.id}>
@@ -87,8 +117,25 @@ export function DiscoveryStudio() {
               </div>
               {q.state === 'answered' ? <p className="bi-answer">{q.answer}</p> : <div className="bi-q-answer">
                 {q.options && <div className="bi-options">{q.options.map(o => <button key={o} className="bi-option" onClick={() => store.answerQuestion(q.id, o)}>{o}</button>)}</div>}
-                <textarea rows={2} value={draft[q.id] ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: e.target.value }))} placeholder="اكتب الإجابة بكلماتك…" />
-                <button className="button button-primary button-small" disabled={!(draft[q.id] ?? '').trim()} onClick={() => { store.answerQuestion(q.id, draft[q.id]); setDraft(d => ({ ...d, [q.id]: '' })) }}>حفظ الإجابة</button>
+                <textarea rows={2} value={draft[q.id] ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: e.target.value }))} placeholder="اكتب الإجابة بكلماتك… أو اتكلم بالميكروفون" />
+                <div className="bi-answer-actions">
+                  <button type="button" className={`bi-mic ${micFor === q.id && questionSpeech.state === 'listening' ? 'is-live' : ''}`} aria-label={`إجابة صوتية للسؤال ${index + 1}`}
+                    onClick={() => {
+                      if (micFor === q.id && questionSpeech.state === 'listening') { questionSpeech.stop(); return }
+                      micForRef.current = q.id
+                      setMicFor(q.id)
+                      questionSpeech.reset()
+                      questionSpeech.start()
+                    }}>
+                    {micFor === q.id && questionSpeech.state === 'listening' ? <><Square size={13} /> وقّف</> : <><Mic size={13} /> اتكلم</>}
+                  </button>
+                  <span className="bi-mic-lang">التعرف: {SPEECH_LANG_LABEL[speechLang] || speechLang}</span>
+                  <button className="button button-primary button-small" disabled={!(draft[q.id] ?? '').trim()} onClick={() => { store.answerQuestion(q.id, draft[q.id]); setDraft(d => ({ ...d, [q.id]: '' })) }}>حفظ الإجابة</button>
+                </div>
+                {micFor === q.id && (questionSpeech.interim || questionSpeech.error || questionSpeech.state !== 'idle') && <p className={`bi-mic-state is-${questionSpeech.state}`}>
+                  {questionSpeech.error || (questionSpeech.state === 'listening' ? 'بيسمع… اتكلم عادي' : questionSpeech.state === 'stopped' ? 'وقف. اللي اتسمع اتحط في الخانة فوق' : '')}
+                  {questionSpeech.interim && <em> «{questionSpeech.interim}»</em>}
+                </p>}
               </div>}
             </div>)}
           </div>
