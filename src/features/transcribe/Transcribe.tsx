@@ -440,7 +440,7 @@ export function Transcribe() {
     setShapeError(current => ({ ...current, [shape]: '' }))
     setBusyShape(`${shape}:ideas`)
     try {
-      const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '')
+      const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '', token)
       if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
       setShapeError(current => ({ ...current, [shape]: '' }))
       setDerived(current => {

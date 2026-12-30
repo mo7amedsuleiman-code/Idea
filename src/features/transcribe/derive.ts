@@ -36,6 +36,7 @@ export function parseIdeas(text: string): Idea[] {
 // الشكل بيرجع فاضي، والشاشة بتقول السبب. مفيش تأليف من عندنا.
 
 import type { Journey } from '../content/shelves'
+import { apiCall } from '../../lib/api'
 
 export type ShapeId = 'carousel' | 'posts' | 'article'
 
@@ -253,24 +254,32 @@ export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
 ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
 }
 
-export async function generateIdeas(write: Writer, shape: ShapeSpec, transcript: string): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
-  const prompt = IDEA_PROMPTS[shape.id as 'carousel' | 'posts' | 'article']
+export async function generateIdeas(_write: Writer, shape: ShapeSpec, transcript: string, token?: string | null): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
-  const brief = `${prompt}\n\nالنص:\n${source}`
-  try {
-    let journey = await write({ typeId: 'social', formatId: 'post', brief })
-    // عطلة لحظية: محاولة تانية بعد ٤ ثواني قبل ما نقول للشخص إنها فشلت.
-    if ((!journey || journey.engine !== 'model' || !journey.body.trim()) && TRANSIENT.test(String(journey?.failure || ''))) {
-      await new Promise<void>(resolve => setTimeout(resolve, RETRY_WAIT_MS))
-      journey = await write({ typeId: 'social', formatId: 'post', brief })
+  if (!source) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
+  // قايمة الأفكار بتيجي من مسار بيرجّع JSON (زي أفكار الريلز بالظبط)، مش من مسار
+  // الكتابة: مسار الكتابة بيصيغ الرد كقطعة واحدة، فالطلب بتاع «قايمة» بيتحوّل فقرة.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await apiCall<{ ideas?: { title?: string; angle?: string }[] }>(
+        '/api/transcribe',
+        { text: source, ideas: shape.id },
+        { token: token ?? undefined, timeoutMs: 150000 },
+      )
+      const ideas = (Array.isArray(res.ideas) ? res.ideas : [])
+        .map(item => ({ title: String(item?.title || '').trim(), angle: String(item?.angle || '').trim() }))
+        .filter(item => item.title)
+        .slice(0, 8)
+      if (ideas.length) return { ok: true, ideas }
+      return { ok: false, error: 'المحرك رجّع قايمة فاضية. جرّب تاني.' }
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : ''
+      if (attempt === 0 && TRANSIENT.test(message)) {
+        await new Promise<void>(resolve => setTimeout(resolve, RETRY_WAIT_MS))
+        continue
+      }
+      return { ok: false, error: message || 'تعذّر الوصول للمحرك.' }
     }
-    if (!journey || journey.engine !== 'model' || !journey.body.trim()) {
-      return { ok: false, error: journey?.quota ? 'حصة المحرك خلصت لهذا اليوم.' : (journey?.failure || 'المحرك ما رجّعش أفكار. جرّب تاني.') }
-    }
-    // أول سطر بيروح عنوان في رد المحرك، فبنضمه للقايمة قبل القراءة.
-    const ideas = parseIdeas(`${journey.title || ''}\n${journey.body}`)
-    return ideas.length ? { ok: true, ideas } : { ok: false, error: 'المحرك رجّع نص من غير أفكار واضحة. جرّب تاني.' }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error && err.message ? err.message : 'تعذّر الوصول للمحرك.' }
   }
+  return { ok: false, error: 'تعذّر الوصول للمحرك.' }
 }
