@@ -249,6 +249,8 @@ export interface ContentPiece {
   exampleIds?: string[]
   /** صورة من مكتبة الصور مربوطة بالقطعة (D1). فاضي = مفيش صورة. */
   imageId?: string
+  /** كل صور القطعة (غلاف وشرائح) بمعرّفاتها في مكتبة الصور. */
+  imageIds?: string[]
   // the text
   title: string
   body: string

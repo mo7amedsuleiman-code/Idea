@@ -65,6 +65,7 @@ export function Library() {
   }
 
   useEffect(() => { if (tab === 'images' && imagesState === 'idle' && images.length === 0) void loadImages() }, [tab])
+
   const [filter, setFilter] = useState<'all' | PieceStatus>('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -110,6 +111,11 @@ export function Library() {
   }
 
   const selected = selectedId ? store.pieceById(selectedId) : undefined
+  // صور القطعة المفتوحة: ثامبنيلها بيتجاب عشان تظهر مع النص في نفس الإدخال.
+  const selectedPiece = selectedId ? store.pieceById(selectedId) : undefined
+  const selectedImageIds = (selectedPiece?.imageIds?.length ? selectedPiece.imageIds : (selectedPiece?.imageId ? [selectedPiece.imageId] : []))
+  useEffect(() => { for (const id of selectedImageIds) void loadThumb(id) }, [selectedImageIds.join(',')])
+
   const deleting = deleteId ? store.pieceById(deleteId) : undefined
   // المنشور المحسوب على باقة الشهر: حذفه بيرجّع مكانه في العداد.
   const inThisMonth = (iso: string) => {
@@ -297,6 +303,18 @@ export function Library() {
               <ul className="lang-guard-lines">
                 {foreign.map(line => <li key={line.line}>سطر {arabicDigits(line.line)}: «{foreignLineSnippet(line.text)}»</li>)}
               </ul>
+            </div>
+          })()}
+          {(() => {
+            const ids = selected.imageIds?.length ? selected.imageIds : (selected.imageId ? [selected.imageId] : [])
+            if (!ids.length) return null
+            return <div className="piece-images">
+              <span className="piece-images-head">صور القطعة ({arabicDigits(ids.length)})</span>
+              <div className="piece-images-grid">
+                {ids.map(id => <button type="button" key={id} className="piece-image" onClick={() => void openLibraryImage(id)} title="فتح الصورة">
+                  {thumbs[id] ? <img src={thumbs[id]} alt="صورة القطعة" /> : <span className="piece-image-ph"><ImageIcon size={16} /></span>}
+                </button>)}
+              </div>
             </div>
           })()}
           <div className="piece-read">{selected.body}</div>

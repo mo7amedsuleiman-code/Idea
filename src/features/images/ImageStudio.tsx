@@ -73,6 +73,8 @@ export function ImageStudio() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [savedNote, setSavedNote] = useState('')
+  // ربط الصورة بقطعة: الاعتماد بعد كده بياخد الصورة معاها في نفس الإدخال.
+  const [linkPieceId, setLinkPieceId] = useState('')
 
   const chosen = useMemo(() => pieces.find(piece => piece.id === pieceId) || null, [pieces, pieceId])
   const aspect = ASPECT_CHOICES.find(choice => choice.id === aspectId)?.aspect ?? ASPECTS.carousel
@@ -153,6 +155,11 @@ export function ImageStudio() {
         height: packed.height,
       })
       if (!res?.id) throw new Error('الصورة ما اتحفظتش. جرّب تاني.')
+      if (linkPieceId) {
+        const target = pieces.find(item => item.id === linkPieceId)
+        const ids = [...(target?.imageIds || []), res.id].filter((id, i, all) => all.indexOf(id) === i)
+        brand.editRow(linkPieceId, { imageId: ids[0], imageIds: ids })
+      }
       setSavedNote(`اتحفظت في المكتبة (${Math.round(packed.bytes / 1024)} ك.ب، ${packed.width}×${packed.height}). هتلاقيها في «مكتبة المحتوى» ← «الصور».`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'الصورة ما اتحفظتش.')
@@ -210,6 +217,15 @@ export function ImageStudio() {
         <span>ستايل الصور (اختياري)</span>
         <textarea rows={2} value={styleOverride} onChange={event => setStyleOverride(event.target.value)} placeholder={brand.profile?.imageStyle || 'ستايل العلامة الافتراضي'} aria-label="ستايل الصور" />
         <small className="field-note">فاضي = ستايل العلامة المحفوظ في البروفايل، ولو هو كمان فاضي بنستخدم الستايل الافتراضي.</small>
+      </label>
+
+      <label className="img-field">
+        <span>اربط الصورة بقطعة (اختياري)</span>
+        <select value={linkPieceId} onChange={event => setLinkPieceId(event.target.value)} aria-label="اربط بقطعة">
+          <option value="">بدون ربط</option>
+          {pieces.map(piece => <option key={piece.id} value={piece.id}>{`${piece.formatLabel || piece.typeLabel || 'محتوى'} — ${piece.title || 'بدون عنوان'}`}</option>)}
+        </select>
+        <small className="field-note">لو ربطتها، بتظهر مع نص القطعة في نفس إدخال المكتبة، وبتنزل معاها عند الاعتماد.</small>
       </label>
 
       <div className="img-actions">

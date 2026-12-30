@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Library, Plus, Send } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
@@ -58,6 +58,10 @@ export function Calendar() {
     } catch { /* القايمة النصية لسه شغالة حتى لو الصور ما جاتش */ }
   }
 
+  // كل صورة مربوطة بيوم في الشهر بنجيب ثامبنيلها عشان تبان في الخانة.
+  const linkedImageIds = Array.from(new Set(store.pieces.map(piece => piece.imageId).filter(Boolean) as string[]))
+  useEffect(() => { for (const id of linkedImageIds.slice(0, 60)) void loadThumb(id) }, [linkedImageIds.join(',')])
+
   const loadThumb = async (id: string) => {
     if (!token || !workspaceId || thumbs[id]) return
     try {
@@ -71,7 +75,7 @@ export function Calendar() {
     const piece = store.addManualPiece({ title: image.title || 'صورة من المكتبة', body: '', channels: ['instagram'], typeId: 'social', status: 'draft' })
     if (!piece) return
     store.schedulePiece(piece.id, day)
-    store.editRow(piece.id, { imageId: image.id })
+    store.editRow(piece.id, { imageId: image.id, imageIds: [image.id] })
     flash()
   }
 
@@ -235,6 +239,12 @@ export function Calendar() {
                       disabled={!canEdit}
                       onBlur={e => { const value = e.target.value.trim(); if (value !== (piece.title || piece.body.slice(0, 90))) save(piece.id, { title: value }) }}
                     />
+                    {piece.imageId && <span className="cal-cell-thumb" title="صورة مربوطة باليوم">
+                      {thumbs[piece.imageId]
+                        ? <img src={thumbs[piece.imageId]} alt="صورة اليوم" />
+                        : <span className="cal-cell-thumb-ph" />}
+                      {(piece.imageIds?.length || 1) > 1 && <em>{arabicDigits(piece.imageIds?.length || 1)}</em>}
+                    </span>}
                     <div className="cal-lib-row">
                       <PickerMenu label="من المكتبة" icon={<Library size={12} />} disabled={!canEdit}>
                         {close => <>
@@ -243,7 +253,7 @@ export function Calendar() {
                             <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
                           </button>)}
                           <p className="cal-lib-sep">أو اربط صورة من المكتبة بالقطعة دي</p>
-                          {imagesMenu(close, image => save(piece.id, { imageId: image.id }))}
+                          {imagesMenu(close, image => save(piece.id, { imageId: image.id, imageIds: [...(piece.imageIds || []), image.id].filter((id, i, all) => all.indexOf(id) === i) }))}
                         </>}
                       </PickerMenu>
                       <PickerMenu label="منشور آخر في نفس اليوم" icon={<Plus size={12} />} disabled={!canEdit}>

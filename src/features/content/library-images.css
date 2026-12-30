@@ -16,3 +16,16 @@
 .cal-lib-image{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);cursor:pointer;overflow:hidden;font-family:inherit}
 .cal-lib-image img,.cal-lib-image-ph{width:100%;height:64px;object-fit:cover;display:block;background:#0b0d12}
 .cal-lib-image span:last-child{font-size:10.5px;padding:0 6px 6px;color:var(--text);text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* صور القطعة جوه إدخال المكتبة: النص وصوره في مكان واحد. */
+.piece-images{margin:10px 0 4px;display:flex;flex-direction:column;gap:6px}
+.piece-images-head{font-size:11.5px;color:var(--muted)}
+.piece-images-grid{display:flex;gap:8px;flex-wrap:wrap}
+.piece-image{width:92px;height:112px;padding:0;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:#0b0d12;cursor:pointer}
+.piece-image img{width:100%;height:100%;object-fit:cover;display:block}
+.piece-image-ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--muted)}
+/* ثامبنيل الصورة في خانة اليوم بالتقويم */
+.cal-cell-thumb{position:relative;display:inline-block;width:44px;height:44px;border-radius:7px;overflow:hidden;background:#0b0d12;vertical-align:middle;margin-inline-end:6px}
+.cal-cell-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cal-cell-thumb-ph{display:block;width:100%;height:100%;background:var(--surface-3)}
+.cal-cell-thumb em{position:absolute;inset-block-end:0;inset-inline-end:0;background:rgba(0,0,0,.65);color:#fff;font-size:9px;padding:0 3px;border-start-start-radius:5px;font-style:normal}
