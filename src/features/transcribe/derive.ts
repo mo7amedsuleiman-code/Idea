@@ -250,6 +250,76 @@ export function parseArticle(output: DerivedOutput): { title: string; blocks: Ar
 
 export interface Idea { title: string; angle: string }
 
+// ---- تنظيف قايمة الأفكار قبل عرضها ----
+// المحرك بيرجع أحيانًا JSON ملفوف (fence، أو كلام قبله، أو {"ideas": [...]})،
+// وساعات بيرجع كل سطر لوحده — فالقراءة القديمة كانت بتحوّل الأقواس والمفاتيح
+// لصفوف أفكار. القاعدة: مفيش JSON خام على الشاشة أبدًا.
+
+/** سطر مش فكرة: قوس، فاصلة، أو مفتاح JSON. */
+const isJsonNoise = (value: string) =>
+  !value || /^[\s{}\[\],;:]+$/.test(value) || /^```/.test(value) || /"(title|angle|ideas|items|data|list)"\s*:/.test(value)
+
+/** كل عنوان/زاوية من نص فيه JSON، حتى لو متقطّع على سطور. */
+function pairsFromText(text: string): Idea[] {
+  const out: Idea[] = []
+  const pattern = /"title"\s*:\s*"([^"]{2,200})"[\s\S]{0,400}?"angle"\s*:\s*"([^"]{0,400})"/g
+  for (const match of text.matchAll(pattern)) {
+    const title = match[1].replace(/\\"/g, '"').trim()
+    const angle = match[2].replace(/\\"/g, '"').trim()
+    if (isJsonNoise(title)) continue
+    out.push({ title, angle })
+  }
+  return out
+}
+
+/** أعمق محاولة: نشيل اللفة، ناخد أول كائن/مصفوفة، ونقبل الشكلين. */
+function ideasFromJson(text: string): Idea[] {
+  const cleaned = text.replace(/```(?:json)?/gi, '').trim()
+  const candidates: string[] = [cleaned]
+  const firstBrace = cleaned.search(/[[{]/)
+  if (firstBrace > 0) candidates.push(cleaned.slice(firstBrace))
+  const lastClose = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'))
+  if (firstBrace >= 0 && lastClose > firstBrace) candidates.push(cleaned.slice(firstBrace, lastClose + 1))
+  for (const candidate of candidates) {
+    let parsed: unknown
+    try { parsed = JSON.parse(candidate) } catch { continue }
+    const list = Array.isArray(parsed)
+      ? parsed
+      : (parsed && typeof parsed === 'object'
+        ? ['ideas', 'items', 'data', 'list', 'results', 'output'].map(key => (parsed as Record<string, unknown>)[key]).find(Array.isArray) as unknown[] | undefined
+        : undefined)
+    if (!Array.isArray(list)) continue
+    const ideas = list.map(entry => {
+      if (typeof entry === 'string') return { title: entry.trim(), angle: '' }
+      const row = (entry || {}) as Record<string, unknown>
+      const title = String(row.title ?? row.idea ?? row.name ?? '').trim()
+      const angle = String(row.angle ?? row.description ?? row.why ?? row.body ?? '').trim()
+      return { title, angle }
+    }).filter(idea => idea.title && !isJsonNoise(idea.title))
+    if (ideas.length) return ideas
+  }
+  return []
+}
+
+/** رد اعتذار أو فشل من المحرك، مش قايمة أفكار. */
+const isRefusal = (value: string) => /^\s*(آسف|عذر|للأسف|مش قادر|مش قادر|لا أستطيع|مقدر|تعذّر|تعذر|لم أتمكن)/.test(value)
+
+/** قايمة أفكار من رد المحرك بأي شكل رجع. */
+export function cleanIdeas(items: { title?: string; angle?: string }[] | undefined, text?: string): Idea[] {
+  const rows = (items || []).map(item => ({ title: String(item?.title || '').trim(), angle: String(item?.angle || '').trim() }))
+  const solid = rows.filter(row => row.title && !isJsonNoise(row.title) && !isRefusal(row.title))
+  if (solid.length >= 2) return solid.slice(0, 8)
+  const joined = [...rows.map(row => `{"title": "${row.title}", "angle": "${row.angle}"}`), String(text || '')].join('\n').trim()
+  if (!joined) return []
+  const fromJson = ideasFromJson(joined).filter(idea => !isRefusal(idea.title))
+  if (fromJson.length >= 2) return fromJson.slice(0, 8)
+  const fromPairs = pairsFromText(joined).filter(idea => !isRefusal(idea.title))
+  if (fromPairs.length >= 2) return fromPairs.slice(0, 8)
+  const fromText = parseIdeas(joined).filter(idea => !isJsonNoise(idea.title) && !isRefusal(idea.title))
+  // قايمة من فكرة واحدة مش قايمة: الرد غالبًا كلام مش أفكار، فبنقولها بصراحة.
+  return fromText.length >= 2 ? fromText.slice(0, 8) : []
+}
+
 export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
   carousel: `اقترح ٦ أفكار كاروسيل من النص ده.
 الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
@@ -269,17 +339,16 @@ export async function generateIdeas(_write: Writer, shape: ShapeSpec, transcript
   // الكتابة: مسار الكتابة بيصيغ الرد كقطعة واحدة، فالطلب بتاع «قايمة» بيتحوّل فقرة.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await apiCall<{ ideas?: { title?: string; angle?: string }[] }>(
+      const res = await apiCall<{ ideas?: { title?: string; angle?: string }[]; text?: string }>(
         '/api/transcribe',
         { text: source, ideas: shape.id },
         { token: token ?? undefined, timeoutMs: 150000 },
       )
-      const ideas = (Array.isArray(res.ideas) ? res.ideas : [])
-        .map(item => ({ title: String(item?.title || '').trim(), angle: String(item?.angle || '').trim() }))
-        .filter(item => item.title)
-        .slice(0, 8)
+      // الرد بيتنضّف قبل العرض: لو رجع JSON ملفوف أو متقطّع، القايمة بتتفكّ منه،
+      // ولو ما فيش فكرة مفهومة بنقولها بوضوح بدل ما نعرض نص المحرك.
+      const ideas = cleanIdeas(res.ideas, res.text)
       if (ideas.length) return { ok: true, ideas }
-      return { ok: false, error: 'المحرك رجّع قايمة فاضية. جرّب تاني.' }
+      return { ok: false, error: 'الرد رجع مش مفهوم كقايمة أفكار. جرّب تاني.' }
     } catch (err) {
       const message = err instanceof Error && err.message ? err.message : ''
       if (attempt === 0 && TRANSIENT.test(message)) {
