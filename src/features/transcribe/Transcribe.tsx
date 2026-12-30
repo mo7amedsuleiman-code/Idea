@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
 import { useSession } from '../../lib/session'
 import { apiCall } from '../../lib/api'
+import { Modal } from '../brand/parts'
+import {
+  deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, writePending,
+  type ReelIdea, type TranscriptSummary,
+} from '../../lib/transcripts'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -89,8 +95,18 @@ async function readDuration(videoId: string): Promise<number> {
   })
 }
 
+/** وقت التشغيل بعربي واضح: يوم وشهر وساعة. */
+const when = (iso: string) => {
+  const at = new Date(iso)
+  if (isNaN(at.getTime())) return ''
+  return at.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+}
+
+type SavePayload = { url: string; videoId: string; duration: number; transcript: string; summary: string; reels: ReelIdea[]; failedChunks: number }
+
 export function Transcribe() {
-  const { token } = useSession()
+  const { token, activeWorkspace } = useSession()
+  const workspaceId = activeWorkspace?.id ?? ''
   const [link, setLink] = useState('')
   const [phase, setPhase] = useState<'idle' | 'duration' | 'running' | 'summary' | 'done'>('idle')
   const [chunks, setChunks] = useState<ChunkState[]>([])
@@ -100,7 +116,98 @@ export function Transcribe() {
   const [result, setResult] = useState<Result | null>(null)
   const cancelled = useRef(false)
 
+  // التفريغات المحفوظة في المساحة: بتتقري من السيرفر أول ما الصفحة تفتح.
+  const [saved, setSaved] = useState<TranscriptSummary[]>([])
+  const [savedState, setSavedState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [openingId, setOpeningId] = useState<string | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  const [saveNote, setSaveNote] = useState('')
+  const lastPayload = useRef<SavePayload | null>(null)
+
   useEffect(() => () => { cancelled.current = true }, [])
+
+  const refresh = useCallback(async () => {
+    if (!token || !workspaceId) { setSaved([]); return }
+    setSavedState('loading')
+    try {
+      const res = await listTranscripts(token, workspaceId)
+      setSaved(Array.isArray(res.transcripts) ? res.transcripts : [])
+      setSavedState('idle')
+    } catch {
+      setSavedState('error')
+    }
+  }, [token, workspaceId])
+
+  useEffect(() => { void refresh() }, [refresh])
+
+  // الحفظ على السيرفر. لو فشل، النص بيفضل على الجهاز ومعاه «حفظ تاني» —
+  // الشغل ما يضيعش، واللي بيحصل على الشاشة بيقول الحقيقة.
+  const persist = useCallback(async (payload: SavePayload) => {
+    lastPayload.current = payload
+    writePending({ ...payload, at: Date.now() })
+    if (!token || !workspaceId) {
+      setSaveState('failed')
+      setSaveNote('مفيش جلسة أو مساحة شغالة، فالتفريغ محفوظ على الجهاز ده بس.')
+      return
+    }
+    setSaveState('saving')
+    setSaveNote('')
+    try {
+      const res = await saveTranscript(token, workspaceId, payload)
+      writePending(null)
+      setActiveId(typeof res.id === 'string' ? res.id : null)
+      setSaveState('saved')
+      void refresh()
+    } catch (err) {
+      setSaveState('failed')
+      const reason = err instanceof Error && err.message ? err.message : 'تعذّر الوصول للسيرفر.'
+      setSaveNote(`${reason} التفريغ محفوظ على الجهاز، و«حفظ تاني» بيبعته للسيرفر.`)
+    }
+  }, [token, workspaceId, refresh])
+
+  const openSaved = async (id: string) => {
+    if (!token || !workspaceId) return
+    setOpeningId(id)
+    setError('')
+    try {
+      const res = await getTranscript(token, workspaceId, id)
+      const doc = res.transcript
+      if (!doc) throw new Error('empty')
+      setResult({
+        transcript: doc.transcript,
+        summary: doc.summary,
+        reels: Array.isArray(doc.reelIdeas) ? doc.reelIdeas : [],
+        chunks: [],
+        duration: doc.duration,
+      })
+      setChunks([])
+      setDuration(doc.duration)
+      setLink(doc.url)
+      setActiveId(doc.id)
+      setSaveState('saved')
+      setSaveNote('')
+      setPhase('done')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch {
+      setError('معرفناش نفتح التفريغ ده من السيرفر. جرّب تاني.')
+    } finally {
+      setOpeningId(null)
+    }
+  }
+
+  const removeSaved = async (id: string) => {
+    setDeleteId(null)
+    if (!token || !workspaceId) return
+    try {
+      await deleteTranscript(token, workspaceId, id)
+      if (activeId === id) { setActiveId(null); setResult(null); setPhase('idle'); setLink('') }
+      void refresh()
+    } catch {
+      setError('التفريغ ما اتحذفش من السيرفر. جرّب تاني.')
+    }
+  }
 
   const chunkPlan = useMemo(() => {
     if (!duration) return []
@@ -142,6 +249,7 @@ export function Transcribe() {
     setPhase('running')
 
     const pieces: string[] = []
+    let failedTotal = 0
     for (let i = 0; i < plan.length; i++) {
       if (cancelled.current) return
       if (i > 0) {
@@ -161,7 +269,7 @@ export function Transcribe() {
         }
       }
       if (text) { patchChunk(i, { state: 'ok', chars: text.length, error: undefined }); pieces.push(shift(text, plan[i].start)) }
-      else patchChunk(i, { state: 'failed', chars: 0, error: failed || 'مفيش نص في المقطع ده' })
+      else { failedTotal += 1; patchChunk(i, { state: 'failed', chars: 0, error: failed || 'مفيش نص في المقطع ده' }) }
     }
     const transcript = pieces.filter(Boolean).join('\n')
     if (!transcript) { setPhase('idle'); setError('مفيش نص اتفرّغ. جرّب فيديو تاني.'); return }
@@ -180,6 +288,7 @@ export function Transcribe() {
     }
     setResult({ transcript, summary, reels, chunks, duration: total })
     setPhase('done')
+    void persist({ url: `https://www.youtube.com/watch?v=${videoId}`, videoId, duration: total, transcript, summary, reels, failedChunks: failedTotal })
   }
 
   const sendToStudio = (reel: Reel) => {
@@ -189,6 +298,8 @@ export function Transcribe() {
   }
 
   const busy = phase === 'duration' || phase === 'running' || phase === 'summary'
+  const pending = readPending()
+  const deleting = deleteId ? saved.find(item => item.id === deleteId) : undefined
   const done = phase === 'done' && result
   const failedCount = (result?.chunks || chunks).filter(c => c.state === 'failed').length
 
@@ -209,6 +320,40 @@ export function Transcribe() {
       {error && <p className="tx-error">{error}</p>}
     </section>
 
+    {(saved.length > 0 || savedState === 'error' || pending) && <section className="tx-card tx-saved">
+      <div className="tx-card-head">
+        <h2>تفريغاتك المحفوظة</h2>
+        <span>{saved.length ? `${saved.length.toLocaleString('en-US')} تفريغ` : ''}</span>
+      </div>
+      {pending && <div className="tx-pending">
+        <span>فيه تفريغ من مرة سابقة محفوظ على الجهاز ده ولسه ما اتحفظش على السيرفر.</span>
+        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void persist(pending)}>حفظ تاني</button>
+      </div>}
+      {savedState === 'error' && <p className="tx-empty">معرفناش نجيب التفريغات من السيرفر دلوقتي. حدّث الصفحة وجرّب تاني.</p>}
+      {savedState !== 'error' && saved.length === 0 && <p className="tx-empty">لسه مفيش تفريغ محفوظ في المساحة دي. أول تفريغ بيتحفظ لوحده.</p>}
+      <ul className="tx-saved-list">
+        {saved.map(item => <li key={item.id} className={`tx-saved-row ${activeId === item.id ? 'is-active' : ''}`}>
+          <div className="tx-saved-main">
+            <a className="tx-saved-link" href={item.url} target="_blank" rel="noreferrer" dir="ltr">{item.url}</a>
+            <span className="tx-saved-meta">
+              {when(item.createdAt)}
+              {item.duration ? ` · ${clock(item.duration)}` : ''}
+              {` · ${item.chars.toLocaleString('en-US')} حرف`}
+              {item.reels ? ` · ${item.reels.toLocaleString('en-US')} فكرة` : ''}
+            </span>
+          </div>
+          <div className="tx-saved-actions">
+            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
+              {openingId === item.id ? 'بيفتح…' : 'افتح'}
+            </button>
+            <button type="button" className="tx-btn tx-btn-quiet" aria-label={`حذف تفريغ ${item.url}`} title="حذف" onClick={() => setDeleteId(item.id)} disabled={busy}>
+              <Trash2 size={15} />
+            </button>
+          </div>
+        </li>)}
+      </ul>
+    </section>}
+
     {(busy || chunks.length > 0) && <section className="tx-card">
       <div className="tx-progress-head">
         <strong>{phase === 'duration' ? 'بنقرأ طول الفيديو…' : phase === 'summary' ? 'بنكتب الملخص وأفكار الـReels…' : `المقطع ${Math.min(chunks.filter(c => c.state === 'ok' || c.state === 'failed' || c.state === 'run').length + (chunks.some(c => c.state === 'run') ? 0 : 1), chunks.length)} من ${chunks.length}`}</strong>
@@ -228,6 +373,10 @@ export function Transcribe() {
     </section>}
 
     {done && <div className="tx-results">
+      {saveState !== 'idle' && <p className={`tx-save-note is-${saveState}`}>
+        {saveState === 'saving' ? 'بنحفظ التفريغ في المساحة…' : saveState === 'saved' ? 'التفريغ اتحفظ في المساحة، وهتلاقيه في «تفريغاتك المحفوظة» من أي جهاز.' : saveNote}
+        {saveState === 'failed' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { if (lastPayload.current) void persist(lastPayload.current) }}>حفظ تاني</button>}
+      </p>}
       {failedCount > 0 && <p className="tx-note">فيه {failedCount} مقطع فشل بعد محاولتين. النص المعروض ناقص الجزء ده، وباقي المقاطع مكتملة.</p>}
 
       <section className="tx-card">
@@ -258,5 +407,17 @@ export function Transcribe() {
         </ul>}
       </section>
     </div>}
+
+    {deleting && <Modal
+      title="حذف تفريغ"
+      onClose={() => setDeleteId(null)}
+      footer={<>
+        <button className="button button-outline" onClick={() => setDeleteId(null)}>إلغاء</button>
+        <button className="button button-danger" onClick={() => void removeSaved(deleting.id)}>حذف نهائي</button>
+      </>}
+    >
+      <p>هيتحذف التفريغ ده نهائيًا من المساحة: النص والملخص وأفكار الـReels. الحذف ما بيترجعش.</p>
+      <p className="tx-saved-link" dir="ltr">{deleting.url}</p>
+    </Modal>}
   </div>
 }
