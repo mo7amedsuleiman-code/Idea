@@ -12,16 +12,17 @@ import { PROFILE_DIALECTS } from '../../data/brand'
 
 export type DialectChoice = 'auto' | 'brand' | string
 
-// كل الكلمات مكتوبة بعد التطبيع (شوف normalizeArabic): أ/إ/آ ← ا، ى ← ي، ة ← ه،
-// من غير تشكيل ولا تطويل. الكلمة القوية بوزن ٢ والخفيفة بوزن ١.
+// الكلمة القوية بوزن ٢ والخفيفة بوزن ١. الكلمات مكتوبة بشكلها المعتاد،
+// والتطبيع بيتم وقت المطابقة (شوف normalizeArabic)، فاللي بيتعرض في الشاشة
+// بيفضل بشكله الصح.
 const MARKERS: Record<string, { strong: string[]; soft: string[] }> = {
   sa: {
-    strong: ['وش', 'ابغي', 'ايش', 'الحين', 'دحين', 'كذا', 'زين', 'حيل', 'وش رايك', 'ايش رايك', 'ما ادري'],
+    strong: ['وش', 'أبغى', 'ابغى', 'إيش', 'ايش', 'الحين', 'دحين', 'كذا', 'زين', 'حيل', 'وش رايك', 'إيش رايك', 'ما ادري'],
     soft: ['شوي', 'دايم', 'يالله', 'عساك'],
   },
   eg: {
-    strong: ['ازاي', 'مش', 'دلوقتي', 'مفيش', 'علشان', 'عشان', 'بتاع', 'عايز', 'عاوز', 'خالص', 'لسه', 'بتاعتنا', 'بتاعنا'],
-    soft: ['اوي', 'خلاص', 'كده', 'بقي', 'جامد', 'حاجه', 'برضو', 'دح'],
+    strong: ['إزاي', 'ازاي', 'مش', 'دلوقتي', 'مفيش', 'علشان', 'عشان', 'بتاع', 'عايز', 'عاوز', 'خالص', 'لسه', 'بتاعتنا', 'بتاعنا'],
+    soft: ['أوي', 'اوي', 'خلاص', 'كده', 'بقى', 'جامد', 'حاجة', 'برضو', 'دح'],
   },
   ae: {
     strong: ['وايد', 'بعدني', 'غاوي', 'ما شي', 'هاي'],
@@ -55,9 +56,28 @@ const hasPhrase = (padded: string, phrase: string) => padded.includes(` ${phrase
 
 const scoreOf = (tokens: string[], words: { strong: string[]; soft: string[] }) => {
   const padded = ` ${tokens.join(' ')} `
-  const strong = words.strong.filter(word => hasPhrase(padded, word)).length
-  const soft = words.soft.filter(word => hasPhrase(padded, word)).length
+  const strong = words.strong.filter(word => hasPhrase(padded, normalizeArabic(word))).length
+  const soft = words.soft.filter(word => hasPhrase(padded, normalizeArabic(word))).length
   return strong * 2 + soft
+}
+
+/**
+ * الكلمات اللي بتنتمي لغير اللهجة دي: قايمة الفحص بتاعة شاشة المراجعة.
+ * الكلمات القوية عند لهجة تانية بتتحسب دايمًا، والخفيفة بس لو بتتقال في
+ * لهجتين تانيين (زي «شو») — عشان الكلمة العادية زي «خلاص» أو «عندي» ما
+ * تتحسبش غلط على لهجة بتقولها.
+ */
+export const foreignMarkers = (code: string): string[] => {
+  const norm = (word: string) => normalizeArabic(word)
+  const own = new Set([...(MARKERS[code]?.strong || []), ...(MARKERS[code]?.soft || [])].map(norm))
+  const others = Object.entries(MARKERS).filter(([other]) => other !== code)
+  const softCount: Record<string, number> = {}
+  others.forEach(([, words]) => words.soft.forEach(word => { softCount[norm(word)] = (softCount[norm(word)] || 0) + 1 }))
+  const out: string[] = []
+  const push = (word: string) => { if (!own.has(norm(word)) && !out.some(item => norm(item) === norm(word))) out.push(word) }
+  others.forEach(([, words]) => words.strong.forEach(push))
+  others.forEach(([, words]) => words.soft.forEach(word => { if ((softCount[norm(word)] || 0) >= 2) push(word) }))
+  return out
 }
 
 /** لهجة النص من الكلمات الدالة: المتصدر بيفوز لو سابق التاني بوضوح. */

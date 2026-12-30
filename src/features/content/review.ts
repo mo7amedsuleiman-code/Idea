@@ -1,10 +1,12 @@
 // The checker. Runs on whatever text comes out — from the model or from the
 // assembler — so the review shelf is never empty and never lies.
 //
-// The drift list is the same one the SIYAQ worker enforces (v10): each dialect
-// has the words it must not use, and a word is only wrong when it belongs to a
-// different dialect than the one being written. Fusha that reads like a
-// translated ad is drift in every dialect, so it stays a flat list.
+// The drift list: each dialect has the words it must not use, and a word is
+// only wrong when it belongs to a different dialect than the one being written.
+// Fusha that reads like a translated ad is drift in every dialect, so it stays
+// a flat list.
+
+import { foreignMarkers, normalizeArabic } from '../transcribe/dialect'
 
 export interface Finding {
   severity: 'high' | 'medium' | 'low'
@@ -15,15 +17,16 @@ export interface Finding {
 
 const FUSHA = ['نقدم لكم', 'يسرنا', 'اكتشف الآن', 'يمكنكم', 'نود أن', 'بكل فخر', 'لا تفوتكم', 'في إطار سعينا', 'نحرص على تقديم', 'نفخر بتقديم']
 
-// Same four lists the worker sends in its prompt: what a dialect writes, and
-// what contradicts it. A word only counts when it is in the list of a dialect
-// other than the one being written.
-const DIALECTS: Record<string, { name: string; no: string[] }> = {
-  sa: { name: 'السعودية', no: ['إزاي', 'مش', 'كمان', 'خلاص', 'دلوقتي', 'بص', 'أوي', 'خالص', 'شو', 'هلق', 'منيح', 'منشان'] },
-  eg: { name: 'مصر', no: ['وش', 'كذا', 'الحين', 'أبغى', 'زين', 'مرة', 'حيل', 'شو', 'هلق', 'منيح', 'منشان', 'وايد', 'مب'] },
-  ae: { name: 'الإمارات', no: ['إزاي', 'مش', 'كمان', 'دلوقتي', 'أوي', 'خالص', 'هلق', 'منيح', 'بدي'] },
-  jo: { name: 'الأردن', no: ['وش', 'الحين', 'أبغى', 'زين', 'مرة', 'حيل', 'إزاي', 'أوي', 'خالص', 'وايد', 'مب'] },
-}
+// Four lists, one per dialect: the words that belong to another dialect.
+// They are derived from the detector's own marker lists (foreignMarkers), so
+// the review screen and the transcript detector can never drift apart again.
+// The worker prompt carries its own copy of these lists and gets aligned in the
+// next worker version, not here.
+const DIALECT_NAMES: Record<string, string> = { sa: 'السعودية', eg: 'مصر', ae: 'الإمارات', jo: 'الأردن' }
+
+const DIALECTS: Record<string, { name: string; no: string[] }> = Object.fromEntries(
+  Object.entries(DIALECT_NAMES).map(([code, name]) => [code, { name, no: foreignMarkers(code) }]),
+)
 
 const ARABIC = /[\u0621-\u064A]/
 const CLITICS = ['و', 'ف', 'ب', 'ل', 'ك', 'ال', 'وال', 'فال', 'بال', 'كال', 'لل', 'ولل']
@@ -103,8 +106,9 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
   })
 
   const dialect = options.dialect ? DIALECTS[options.dialect] : undefined
+  const normalized = normalizeArabic(body)
   if (dialect) dialect.no.forEach(word => {
-    if (hasWord(body, word)) findings.push({
+    if (hasWord(normalized, normalizeArabic(word))) findings.push({
       severity: 'high', match: word,
       why: `كلمة من لهجة تانية، والنص مكتوب بلهجة ${dialect.name}.`,
       suggestion: `استبدلها بمفردة من لهجة ${dialect.name}.`,
