@@ -11,6 +11,7 @@ import {
 } from '../../lib/transcripts'
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
+import { downloadIdeasDocx } from './ideas-docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
 import { compressForLibrary, saveImage } from '../../lib/images'
@@ -769,6 +770,7 @@ export function Transcribe() {
       {tab === 'reels' && <section className="tx-card">
         <div className="tx-card-head"><h2>أفكار Reels</h2>
           <span className={result.reels.length ? '' : 'tx-missing'}>{result.reels.length ? `${result.reels.length} فكرة` : 'ناقصة'}</span>
+          {result.reels.length > 0 && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx('Reels', result.reels.map(reel => ({ idea: { title: reel.title || reel.hook || '', angle: reel.angle || '' } })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
           {result.reels.length > 0 && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={clearReels} disabled={coreBusy}>امسح اللي اتولد وابدأ من جديد</button>}
         </div>
         {result.reels.length === 0 && <p className="tx-empty">مفيش أفكار من النص ده لسه. الزر تحت بيجيبها من النص المحفوظ.</p>}
@@ -797,6 +799,7 @@ export function Transcribe() {
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
         <div className="tx-card-head"><h2>{spec.label}</h2>
           <span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${derived[spec.id].ideas!.length} فكرة` : 'ناقص'}</span>
+          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx(spec.label, derived[spec.id].ideas!.map((idea, index) => ({ idea, body: derived[spec.id]?.pieces?.[String(index)]?.body, cta: derived[spec.id]?.pieces?.[String(index)]?.cta })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
           {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>امسح اللي اتولد وابدأ من جديد</button>}
         </div>
         {!(derived[spec.id]?.ideas?.length) ? <>
