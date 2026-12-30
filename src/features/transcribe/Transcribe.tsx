@@ -14,6 +14,8 @@ import { downloadShapeDocx } from './docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
 import { compressForLibrary, saveImage } from '../../lib/images'
+import { detectDialect, dialectOptions, resolveDialect, sourceNote, type DialectChoice } from './dialect'
+import { dialectName } from '../../data/brand'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -201,6 +203,8 @@ export function Transcribe() {
   // القطعة المولّدة بتظهر مطوية في سطر واحد تحت فكرتها، وبتتفتح بـ«عرض» بس،
   // عشان باقي الأفكار تفضل في مكانها مش مدفونة تحت كاروسيل كامل.
   const [openPiece, setOpenPiece] = useState<Record<string, boolean>>({})
+  // لهجة التوليد: تلقائي من التفريغ، أو لهجة العلامة، أو اختيار صريح.
+  const [dialectChoice, setDialectChoice] = useState<DialectChoice>('auto')
   // صور القطع: في الذاكرة بس، مش بتتكتب على السيرفر. مفتاحها صف الفكرة،
   // وللكاروسيل مفتاح لكل شريحة: `${spec}:${index}#${slide}`.
   const [images, setImages] = useState<Record<string, { photo: string; composed: string; prompt: string }>>({})
@@ -210,6 +214,10 @@ export function Transcribe() {
   const [coreError, setCoreError] = useState('')
   const [allState, setAllState] = useState<{ running: boolean; done: number; total: number; current: string }>({ running: false, done: 0, total: 0, current: '' })
   const brand = useBrandData()
+  // لهجة العلامة: لهجة نمط الكتابة المرتبط بسوق المساحة (نفس اللي الاستوديو بيمشي عليها).
+  const brandMarket = brand.markets.find(item => item.id === brand.workspaceMarketId) ?? brand.markets[0]
+  const brandProfile = (brandMarket ? brand.profiles.find(item => item.marketId === brandMarket.id) : undefined) ?? brand.profiles[0]
+  const brandDialectCode = (brandProfile as unknown as { dialect?: string })?.dialect || null
   const [saveNote, setSaveNote] = useState('')
   const lastPayload = useRef<SavePayload | null>(null)
 
@@ -503,7 +511,7 @@ export function Transcribe() {
     setShapeError(current => ({ ...current, [shape]: '' }))
     setBusyShape(`${shape}:ideas`)
     try {
-      const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '', token)
+      const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '', token, resolvedDialect.label)
       if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
       setShapeError(current => ({ ...current, [shape]: '' }))
       setDerived(current => {
@@ -521,7 +529,7 @@ export function Transcribe() {
     setShapeError(current => ({ ...current, [shape]: '' }))
     setBusyShape(`${shape}:${index}`)
     try {
-      const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea)
+      const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea, resolvedDialect.label, resolvedDialect.code || undefined)
       if (!res.ok) { setPieceError(current => ({ ...current, [`${shape}:${index}`]: res.error })); return }
       setPieceError(current => { const next = { ...current }; delete next[`${shape}:${index}`]; return next })
       setDerived(current => {
@@ -609,6 +617,9 @@ export function Transcribe() {
       await runImage(shape, index, slide)
     }
   }
+
+  const resolvedDialect = resolveDialect(dialectChoice, result?.transcript || '', brandDialectCode)
+  const detected = detectDialect(result?.transcript || '')
 
   const busy = phase === 'duration' || phase === 'running' || phase === 'summary'
   const pending = readPending()
@@ -710,6 +721,19 @@ export function Transcribe() {
               : 'كل الأجزاء موجودة'}
         </span>
       </div>
+
+      {result && <section className="tx-card tx-dialect">
+        <div className="tx-dialect-row">
+          <label className="tx-dialect-field">
+            <span>لهجة التوليد</span>
+            <select value={dialectChoice} onChange={event => setDialectChoice(event.target.value)} aria-label="لهجة التوليد">
+              {dialectOptions(brandDialectCode ? dialectName(brandDialectCode) : 'مش محددة').map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </label>
+          <p className={`tx-dialect-note is-${resolvedDialect.source}`}>{sourceNote(resolvedDialect)}</p>
+        </div>
+        {detected && <p className="tx-dialect-hint">من التفريغ: لهجة {detected.label} ({detected.hits} كلمة دالة){detected.confident ? '' : ' — الإشارات مش قوية'}. القطع والأفكار بتتولّد باللهجة اللي فوق، وتقدر تغيّرها قبل أي توليد.</p>}
+      </section>}
 
       <div className="tx-tabs" role="tablist">
         {TABS.map(item => <button

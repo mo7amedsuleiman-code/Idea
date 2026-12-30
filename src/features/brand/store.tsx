@@ -1303,14 +1303,17 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // شاشة التفريغ بتطلب شكل واحد (كاروسيل/بوستات/مقال) من نص جاهز. الكتابة بتمشي
   // على نفس مسار الاستوديو بالحرف — هوية العلامة، لهجة سوقها، معجمها، والمراجعة —
   // بس من غير ما تتسجّل قطعة في المكتبة: دي مسودة على التفريغ، مش محتوى معتمد.
-  const writeRequest = async (input: { typeId: string; formatId: string; brief: string }) => {
+  const writeRequest = async (input: { typeId: string; formatId: string; brief: string; dialect?: string }) => {
     const type = CONTENT_TYPES.find(t => t.id === input.typeId)
     if (!type) return null
     const format = type.formats.find(f => f.id === input.formatId) ?? type.formats[0]
     const objective = OBJECTIVES.find(o => o.id === 'engage') ?? OBJECTIVES[0]
     const channel = CHANNELS.find(c => c.id === 'instagram') ?? CHANNELS[0]
     const market = markets.find(m => m.id === workspaceMarketId) ?? markets[0]
-    const profile = styleForMarket(market)
+    // لهجة الطلب بتغلب لهجة سوق المساحة: بنختار نمط كتابة بنفس اللهجة لو موجود،
+    // عشان نص التفريغ السعودي ما يطلعش مصري لمجرد إن السوق الافتراضي مصري.
+    const wanted = String(input.dialect || '').trim()
+    const profile = (wanted ? profiles.find(item => speechOf(item).dialect === wanted) : undefined) ?? styleForMarket(market)
     if (!objective || !channel || !market || !profile) return null
     return runJourney({
       brandName: brandProfile.name?.trim() || UNNAMED_BRAND,

@@ -107,15 +107,16 @@ export const SHAPES: ShapeSpec[] = [
 export const shapeById = (id: ShapeId) => SHAPES.find(shape => shape.id === id) ?? SHAPES[0]
 
 /** طلب الكتابة: تعليمات الشكل، وتحتها نص التفريغ نفسه. */
-export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea) {
+export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string) {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
   const picked = idea && (idea.title || idea.angle)
     ? `الفكرة المختارة: ${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}\nالتزم بالفكرة دي وحدها.\n\n`
     : ''
-  return `${picked}${shape.instruction}\n\nالنص:\n${source}`
+  const dialect = dialectLabel ? `اكتب بلهجة ${dialectLabel} — نفس لهجة النص، مش لهجة تانية.\n\n` : ''
+  return `${picked}${dialect}${shape.instruction}\n\nالنص:\n${source}`
 }
 
-type Writer = (input: { typeId: string; formatId: string; brief: string }) => Promise<Journey | null>
+type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string }) => Promise<Journey | null>
 
 export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; error: string; quota?: boolean }
 
@@ -124,13 +125,13 @@ export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; er
 const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر/i
 const RETRY_WAIT_MS = 4_000
 
-export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea): Promise<DeriveResult> {
+export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, dialectCode?: string): Promise<DeriveResult> {
   if (!String(transcript || '').trim()) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
   let journey: Journey | null = null
   let lastError = ''
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript, idea) })
+      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript, idea, dialectLabel), dialect: dialectCode })
       lastError = ''
     } catch (err) {
       journey = null
@@ -332,16 +333,18 @@ export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
 ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
 }
 
-export async function generateIdeas(_write: Writer, shape: ShapeSpec, transcript: string, token?: string | null): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
-  const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
-  if (!source) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
+export async function generateIdeas(_write: Writer, shape: ShapeSpec, transcript: string, token?: string | null, dialectLabel?: string): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
+  const raw = String(transcript || '').trim().slice(0, MAX_SOURCE)
+  if (!raw) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
+  // الوركر بيبني برومبت الأفكار من النص نفسه، فاللهجة بتتبعت كسطر تعليمات قبله.
+  const source = dialectLabel ? `اكتب الأفكار بلهجة ${dialectLabel} (نفس لهجة النص).\n\n${raw}` : raw
   // قايمة الأفكار بتيجي من مسار بيرجّع JSON (زي أفكار الريلز بالظبط)، مش من مسار
   // الكتابة: مسار الكتابة بيصيغ الرد كقطعة واحدة، فالطلب بتاع «قايمة» بيتحوّل فقرة.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await apiCall<{ ideas?: { title?: string; angle?: string }[]; text?: string }>(
         '/api/transcribe',
-        { text: source, ideas: shape.id },
+        { text: source, ideas: shape.id, dialect: dialectLabel || '' },
         { token: token ?? undefined, timeoutMs: 150000 },
       )
       // الرد بيتنضّف قبل العرض: لو رجع JSON ملفوف أو متقطّع، القايمة بتتفكّ منه،

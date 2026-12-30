@@ -159,3 +159,16 @@
 /* زرار «امسح اللي اتولد وابدأ من جديد» في رأس القايمة. */
 .tx-clear{margin-inline-start:auto;font-size:11px;padding:3px 8px}
 .tx-card-head{flex-wrap:wrap;gap:6px}
+
+/* لهجة التوليد: قايمة + سطر بيقول اللهجة اللي هتتستخدم قبل التوليد. */
+.tx-dialect{padding:10px 12px}
+.tx-dialect-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tx-dialect-field{display:flex;align-items:center;gap:8px}
+.tx-dialect-field>span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tx-dialect-field select{font-family:inherit;font-size:12px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.tx-dialect-note{margin:0;font-size:11.5px;line-height:1.8;color:var(--text)}
+.tx-dialect-note.is-transcript{color:#1F7A4D}
+.tx-dialect-note.is-brand{color:#8A5A18}
+.tx-dialect-note.is-manual{color:var(--primary)}
+.tx-dialect-note.is-unknown{color:#B4232B}
+.tx-dialect-hint{margin:6px 0 0;font-size:11px;line-height:1.8;color:var(--muted)}
