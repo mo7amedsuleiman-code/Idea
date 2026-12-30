@@ -129,7 +129,26 @@ export function ImageStudio() {
       if (!res.ok) { setError(res.error); return }
       setPhoto(res.photo)
       setPrompt(res.prompt)
-      await recompose(res.photo)
+      const nextComposed = await composeImage(res.photo, { heading, line, aspect, brandName: brand.brandName })
+      setComposed(nextComposed)
+      // لو مربوطة بقطعة، بتتحفظ معاها على طول — مش محتاجة ضغطة «حفظ في المكتبة».
+      if (linkPieceId) {
+        const packed = await compressForLibrary(nextComposed)
+        const saved = await saveImage(token, workspaceId, {
+          data: packed.data,
+          title: heading || line || 'صورة القطعة',
+          shape: aspectId,
+          width: packed.width,
+          height: packed.height,
+        })
+        if (saved?.id) {
+          const target = pieces.find(item => item.id === linkPieceId)
+          const ids = [...(target?.imageIds || []), saved.id].filter((id, i, all) => all.indexOf(id) === i)
+          brand.editRow(linkPieceId, { imageId: ids[0], imageIds: ids })
+          setSavedNote(`الصورة اتولدت واتحفظت مع القطعة على طول (${Math.round(packed.bytes / 1024)} ك.ب). اعتماد القطعة بياخدها معاها.`)
+          return
+        }
+      }
       setNote('الصورة اتولدت واتركّب عليها النص. عدّل النص واضغط «طبّق النص» من غير نداء جديد.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذّر توليد الصورة.')
@@ -269,7 +288,7 @@ export function ImageStudio() {
         : <p className="tx-empty"><ImageIcon size={16} /> لسه مفيش صورة. اكتب نص أو اختار قطعة، وبعدها اضغط «ولّد الصورة».</p>}
 
       {prompt && <details className="img-prompt"><summary>البرومبت اللي راح للموديل</summary><p dir="ltr">{prompt}</p></details>}
-      {composed && <p className="img-note">الصور في الذاكرة بس: لو عملت تحديث للصفحة، بتروح وبتتولد تاني.</p>}
+      {composed && !savedNote && <p className="img-note">الصورة في الشاشة بس لحد ما تحفظها: لو عملت تحديث للصفحة، بتروح وبتتولد تاني. لو ربطتها بقطعة، بتتحفظ معاها على طول.</p>}
     </section>
   </div>
 }

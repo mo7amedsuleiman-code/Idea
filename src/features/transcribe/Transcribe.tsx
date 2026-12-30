@@ -13,6 +13,7 @@ import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, sha
 import { downloadShapeDocx } from './docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
+import { compressForLibrary, saveImage } from '../../lib/images'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -528,10 +529,33 @@ export function Transcribe() {
         brandName: brand.brandName,
       })
       setImages(current => ({ ...current, [key]: { photo: res.photo, composed, prompt: res.prompt } }))
+      // الصورة بتتحفظ على السيرفر مع القطعة أول ما تتولد: مفيش ضغطة زيادة،
+      // واعتماد القطعة بعد كده بياخد صورها معاها.
+      void persistImage(shape, index, composed, text.heading)
       if (shape !== 'carousel') setOpenPiece(current => ({ ...current, [`${shape}:${index}`]: true }))
     } catch (err) {
       setImgError(current => ({ ...current, [key]: err instanceof Error ? err.message : 'الصورة ما اتركبتش.' }))
     } finally { setImgBusy(null) }
+  }
+
+  // حفظ صورة القطعة في مكتبة الصور، وربط معرّفها بالقطعة في مستند المساحة.
+  const persistImage = async (shape: ShapeId, index: number, composed: string, title: string) => {
+    if (!token || !workspaceId) return
+    try {
+      const packed = await compressForLibrary(composed)
+      const saved = await saveImage(token, workspaceId, { data: packed.data, title: title || 'صورة القطعة', shape, width: packed.width, height: packed.height })
+      if (!saved?.id) return
+      setDerived(current => {
+        const entry = current[shape] || {}
+        const piece = entry.pieces?.[String(index)]
+        if (!piece) return current
+        const ids = [...((piece as unknown as { imageIds?: string[] }).imageIds || []), saved.id!].filter((id, i, all) => all.indexOf(id) === i)
+        const nextPiece = { ...piece, imageIds: ids } as typeof piece
+        const next = { ...current, [shape]: { ...entry, pieces: { ...(entry.pieces || {}), [String(index)]: nextPiece } } }
+        if (activeId) brand.saveDerived(activeId, shape, next[shape] as unknown as Record<string, unknown>)
+        return next
+      })
+    } catch { /* الحفظ فشل: الصورة لسه ظاهرة في الشاشة، والسبب بيظهر لو حاول يحفظ من المكتبة */ }
   }
 
   // «صور كل الشرائح»: نداء ورا نداء بالترتيب، وبيكمّل لو واحدة فشلت.
