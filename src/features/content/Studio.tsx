@@ -92,6 +92,41 @@ export function Studio() {
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
     frameworkId: '',
   })
+  // من شاشة التفريغ: فكرة Reel بتوصل هنا كطلب مكتوب بدل ما الشاشة تبدأ فاضية.
+  // الفكرة بتتحوّل جملة طلب في نفس حقل البريف، والمقطع بياخد نوعه وشكله (Reel)،
+  // والباقي (العلامة واللهجة والسوق) جاي من المساحة المفتوحة زي أي طلب تاني.
+  useEffect(() => {
+    if (pieceId) return
+    let raw: string | null = null
+    try { raw = localStorage.getItem('siyaq.transcribe.reel') } catch { return }
+    if (!raw) return
+    type ReelIdea = { title?: string; hook?: string; angle?: string; start?: string; end?: string }
+    let idea: ReelIdea | null = null
+    try { idea = JSON.parse(raw) as ReelIdea } catch { idea = null }
+    try { localStorage.removeItem('siyaq.transcribe.reel') } catch { /* private mode */ }
+    if (!idea) return
+    // الجملة بتتبني من اللي الفكرة فعلاً بتملكه: الـHook، والزاوية، وتوقيت المقطع.
+    // النقط والفواصل في آخر النص بتتشال عشان الجملة تطلع مرة واحدة نضيفة.
+    const clean = (value?: string) => String(value || '').trim().replace(/[.،؛!]+$/, '')
+    const hook = clean(idea.hook)
+    const angle = clean(idea.angle) || clean(idea.title)
+    const from = String(idea.start || '').trim()
+    const to = String(idea.end || '').trim()
+    const bits = [hook ? `اكتب Reel يبدأ بـ«${hook}»` : 'اكتب Reel']
+    if (angle) bits.push(`الفكرة: ${angle}`)
+    if (from && to) bits.push(`المقطع من ${from} إلى ${to}`)
+    const sentence = `${bits.join('. ')}.`
+    if (!sentence.trim()) return
+    // الريل هو نفسه نوع السكريبت في الاستوديو، فالفكرة بتفتح على نفس النوع والشكل.
+    const social = CONTENT_TYPES.find(t => t.id === 'social')
+    setForm(prev => ({
+      ...prev,
+      mode: 'brief',
+      brief: sentence,
+      typeId: social ? social.id : prev.typeId,
+      formatId: social && social.formats.some(f => f.id === 'reel') ? 'reel' : prev.formatId,
+    }))
+  }, [pieceId])
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
   const [edit, setEdit] = useState<Edit | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
