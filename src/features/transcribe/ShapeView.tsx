@@ -1,0 +1,46 @@
+// عرض الأشكال المولّدة: كل شكل بشكله، مش نص واحد بلوك واحد.
+// الكاروسيل شرائح، البوستات بوستات، والمقال عنوان وعناوين فرعية وفقرات.
+
+import { parseArticle, parseCarousel, parsePosts, type DerivedOutput } from './derive'
+
+export function ShapeView({ output }: { output: DerivedOutput }) {
+  if (output.shape === 'carousel') {
+    const { slides, caption } = parseCarousel(output.body)
+    return <div className="shape-carousel">
+      {slides.map(slide => <article className="shape-slide" key={`${slide.index}-${slide.heading}`}>
+        <span className="shape-slide-num">{slide.index}</span>
+        <div className="shape-slide-body">
+          {slide.heading && <b>{slide.heading}</b>}
+          {slide.body && <p>{slide.body}</p>}
+        </div>
+      </article>)}
+      {caption.length > 0 && <div className="shape-caption">
+        {caption.map((line, i) => line.startsWith('#')
+          ? <p key={i} className="shape-tags">{line}</p>
+          : <p key={i}>{line}</p>)}
+      </div>}
+      {output.cta && <p className="shape-cta-line">{output.cta}</p>}
+    </div>
+  }
+
+  if (output.shape === 'posts') {
+    const posts = parsePosts(output.body)
+    return <div className="shape-posts">
+      {posts.map((post, i) => <article className="shape-post" key={i}>
+        <span className="shape-post-num">بوست {i + 1}</span>
+        <div className="shape-part"><span className="shape-label">Hook</span><p>{post.hook}</p></div>
+        {post.body && <div className="shape-part"><span className="shape-label">النص</span><p>{post.body}</p></div>}
+        {post.cta && <div className="shape-part is-cta"><span className="shape-label">Call to Action</span><p>{post.cta}</p></div>}
+      </article>)}
+    </div>
+  }
+
+  const { title, blocks } = parseArticle(output)
+  return <div className="shape-article">
+    {title && <h3>{title}</h3>}
+    {blocks.map((block, i) => block.heading
+      ? <h4 key={i}>{block.heading}</h4>
+      : <p key={i}>{block.text}</p>)}
+    {output.cta && <p className="shape-cta-line">{output.cta}</p>}
+  </div>
+}

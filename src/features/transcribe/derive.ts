@@ -139,3 +139,68 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
 /** النص الكامل للشكل: العنوان، والمتن، وCall to Action لو فيه. */
 export const shapeText = (output: DerivedOutput) =>
   [output.title, output.body, output.cta].map(part => String(part || '').trim()).filter(Boolean).join('\n\n')
+
+// ---- قراءة الشكل لعرضه ----
+// المحرك بيكتب نص حر. الشاشة بتقراه لعناصره: شرائح للكاروسيل، بوستات للبوستات،
+// عنوان وعناوين فرعية وفقرات للمقال — عشان كل شكل يبان بشكل اللي هو فيه.
+
+export interface Slide { index: number; heading: string; body: string }
+export interface PostBlock { hook: string; body: string; cta: string }
+export interface ArticleBlock { heading: string; text: string }
+
+const SLIDE_START = /^الشريحة\s*[٠-٩0-9]+\s*[:：]?\s*$|^الشريحة\s*[٠-٩0-9]+\s*[:：]/
+const TAIL_START = /^(الكابشن|كابشن|Caption|الهاشتاج|هاشتاج|Hashtags?)\s*[:：]?/i
+
+export function parseCarousel(body: string): { slides: Slide[]; caption: string[] } {
+  const lines = String(body || '').split('\n').map(line => line.trim())
+  const slides: Slide[] = []
+  const caption: string[] = []
+  let current: Slide | null = null
+  let inCaption = false
+  for (const line of lines) {
+    if (!line) continue
+    if (TAIL_START.test(line)) { inCaption = true; const rest = line.replace(TAIL_START, '').trim(); if (rest) caption.push(rest); continue }
+    if (inCaption) { caption.push(line); continue }
+    if (SLIDE_START.test(line)) {
+      const num = Number(line.replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
+      current = { index: Number.isFinite(num) && num > 0 ? num : slides.length + 1, heading: '', body: '' }
+      slides.push(current)
+      continue
+    }
+    if (!current) { current = { index: 1, heading: '', body: '' }; slides.push(current) }
+    if (!current.heading) current.heading = line
+    else current.body = current.body ? `${current.body}\n${line}` : line
+  }
+  return { slides, caption }
+}
+
+export function parsePosts(body: string): PostBlock[] {
+  const blocks = String(body || '').split(/\n\s*-{3,}\s*\n/).map(part => part.split('\n').map(line => line.trim()).filter(Boolean))
+  return blocks.filter(lines => lines.length > 0).map(lines => {
+    const hook = lines[0] || ''
+    const rest = lines.slice(1)
+    // آخر سطر قصير وبيدعو لحركة = Call to Action؛ غير كده كله نص.
+    const last = rest[rest.length - 1] || ''
+    const isCta = rest.length > 0 && last.length <= 90 && /(اكتب|شارك|جرّب|ابدأ|اطلب|احجز|تواصل|كلمنا|زور|اشترك|حمّل|دوس|علّق|سجّل|سجل)/.test(last)
+    return { hook, body: (isCta ? rest.slice(0, -1) : rest).join('\n'), cta: isCta ? last : '' }
+  })
+}
+
+export function parseArticle(output: DerivedOutput): { title: string; blocks: ArticleBlock[] } {
+  const lines = String(output.body || '').split('\n').map(line => line.trim())
+  const title = String(output.title || '').trim() || (lines[0] || '')
+  const rest = String(output.title || '').trim() && lines[0] === String(output.title || '').trim() ? lines.slice(1) : lines
+  const paragraphs: string[] = []
+  let buffer: string[] = []
+  for (const line of rest) {
+    if (!line) { if (buffer.length) { paragraphs.push(buffer.join('\n')); buffer = [] } continue }
+    buffer.push(line)
+  }
+  if (buffer.length) paragraphs.push(buffer.join('\n'))
+  const blocks = paragraphs.map(text => {
+    const flat = text.replace(/\n/g, ' ').trim()
+    const isHeading = flat.length <= 70 && !/[.،؛:!؟]$/.test(flat)
+    return isHeading ? { heading: flat, text: '' } : { heading: '', text }
+  })
+  return { title, blocks }
+}

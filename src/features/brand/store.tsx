@@ -393,6 +393,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setExtracts(next.extracts)
     setSegmentIdeas(next.segmentIdeas ?? [])
     setPieces(next.pieces)
+    // أشكال التفريغات بتيجي مع المستند: من غير السطر ده، فتح التفريغ على جهاز
+    // تاني كان هيبان كأن الأشكال ما اتولدتش.
+    setDerived(next.derived ?? {})
     saveStore(next, savedAt ?? undefined)
   }, [])
 

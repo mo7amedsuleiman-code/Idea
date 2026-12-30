@@ -11,6 +11,7 @@ import {
 } from '../../lib/transcripts'
 import { generateShape, shapeById, shapeText, SHAPES, type DerivedOutput, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
+import { ShapeView } from './ShapeView'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -616,7 +617,7 @@ export function Transcribe() {
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
         <div className="tx-card-head"><h2>{spec.label}</h2><span className={derived[spec.id] ? '' : 'tx-missing'}>{derived[spec.id] ? 'جاهز' : 'ناقص'}</span></div>
         {derived[spec.id] ? <>
-          <div className="tx-derived" dir="rtl">{shapeText(derived[spec.id])}</div>
+          <div className="tx-derived" dir="rtl"><ShapeView output={derived[spec.id]} /></div>
           <div className="tx-derived-actions">
             <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(derived[spec.id])) }}>نسخ</button>
             <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(derived[spec.id], spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>

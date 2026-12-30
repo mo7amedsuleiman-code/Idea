@@ -94,3 +94,30 @@
 .tx-genall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
 .tx-genall-note{font-size:11.5px;color:var(--muted)}
 .tx-missing{color:var(--danger,#B42318)!important;font-weight:700}
+
+/* الأشكال: كل شكل بشكله. الشرائح شرائح، والبوستات بوستات، والمقال فقرات. */
+.tx-derived{background:none;border:0;padding:0;max-height:none;overflow:visible;white-space:normal}
+.shape-carousel{direction:rtl;display:grid;gap:8px}
+.shape-slide{direction:rtl;display:grid;grid-template-columns:28px 1fr;gap:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:10px 12px}
+.shape-slide-num{width:24px;height:24px;border-radius:50%;background:var(--accent-tint);color:var(--primary);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.shape-slide-body b{display:block;font-size:12.5px;line-height:1.8;margin-bottom:3px}
+.shape-slide-body p{margin:0;font-size:12px;line-height:1.9;color:var(--muted);white-space:pre-wrap}
+.shape-caption{margin-top:6px;border-top:1px dashed var(--border);padding-top:10px}
+.shape-caption p{margin:0 0 6px;font-size:12px;line-height:1.9}
+.shape-tags{color:var(--primary);font-size:11.5px}
+.shape-cta-line{margin:8px 0 0;font-size:12px;font-weight:700;color:var(--primary)}
+.shape-posts{display:grid;gap:10px}
+.shape-post{border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:12px 14px}
+.shape-post-num{display:inline-block;font-size:10.5px;font-weight:700;color:var(--primary);background:var(--accent-tint);border-radius:99px;padding:2px 8px;margin-bottom:8px}
+.shape-part{display:grid;grid-template-columns:88px 1fr;gap:10px;align-items:start;padding:4px 0}
+.shape-part p{margin:0;font-size:12.5px;line-height:1.95;white-space:pre-wrap}
+.shape-label{font-size:10.5px;font-weight:700;color:var(--muted);padding-top:3px}
+.shape-part.is-cta p{color:var(--primary);font-weight:600}
+.shape-article h3{margin:0 0 10px;font-size:15px;line-height:1.7}
+.shape-article h4{margin:14px 0 6px;font-size:12.5px;color:var(--text)}
+.shape-article p{margin:0 0 10px;font-size:12.5px;line-height:2;white-space:pre-wrap}
+.shape-article p:last-child{margin-bottom:0}
+@media (max-width:640px){
+  .shape-part{grid-template-columns:1fr;gap:2px}
+  .shape-slide{grid-template-columns:24px 1fr}
+}
