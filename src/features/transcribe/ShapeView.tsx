@@ -11,9 +11,11 @@ type SlideImageProps = {
   slideBusy?: number | null
   /** زرار صورة لكل شريحة، لما الشاشة تقدر تولّد. */
   onSlideImage?: (slide: number) => void
+  /** حذف صورة الشريحة من الشاشة. */
+  onSlideRemove?: (slide: number) => void
 }
 
-export function ShapeView({ output, slideImages, slideBusy, onSlideImage }: { output: DerivedOutput } & SlideImageProps) {
+export function ShapeView({ output, slideImages, slideBusy, onSlideImage, onSlideRemove }: { output: DerivedOutput } & SlideImageProps) {
   if (output.shape === 'carousel') {
     const { slides, caption } = parseCarousel(output.body)
     return <div className="shape-carousel">
@@ -30,6 +32,7 @@ export function ShapeView({ output, slideImages, slideBusy, onSlideImage }: { ou
                 {slideBusy === position ? 'بيتصوّر…' : image ? 'صورة تانية' : 'صورة'}
               </button>
               {image && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(image, `siyaq-slide-${slide.index}.jpg`)}>تنزيل</button>}
+              {image && onSlideRemove && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => onSlideRemove(position)}>حذف الصورة</button>}
             </div>}
           </div>
         </article>

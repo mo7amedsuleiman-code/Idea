@@ -457,6 +457,46 @@ export function Transcribe() {
     setAllState({ running: false, done, total: steps.length, current: '' })
   }
 
+  // «امسح اللي اتولد وابدأ من جديد»: القايمة كلها (والقطع اللي اتولدت منها)
+  // بتروح، عشان يقدر يطلب قايمة تانية من غير ما يعمل تحديث للصفحة.
+  const clearShape = (shape: ShapeId) => {
+    setDerived(current => {
+      const next = { ...current, [shape]: {} }
+      if (activeId) brand.saveDerived(activeId, shape, {} as Record<string, unknown>)
+      return next
+    })
+    setShapeError(current => ({ ...current, [shape]: '' }))
+    setPieceError(current => {
+      const next = { ...current }
+      for (const key of Object.keys(next)) if (key.startsWith(`${shape}:`)) delete next[key]
+      return next
+    })
+    setImgError(current => {
+      const next = { ...current }
+      for (const key of Object.keys(next)) if (key.startsWith(`${shape}:`)) delete next[key]
+      return next
+    })
+    setImages(current => {
+      const next = { ...current }
+      for (const key of Object.keys(next)) if (key.startsWith(`${shape}:`)) delete next[key]
+      return next
+    })
+    setOpenPiece(current => {
+      const next = { ...current }
+      for (const key of Object.keys(next)) if (key.startsWith(`${shape}:`)) delete next[key]
+      return next
+    })
+  }
+
+  // «امسح أفكار الريلز»: نفس الفكرة لتاب الريلز.
+  const clearReels = () => setResult(current => current ? { ...current, reels: [] } : current)
+
+  // حذف صورة واحدة من الشاشة، ومن مكتبة الصور لو كانت اتحفظت مع القطعة.
+  const dropImage = (key: string) => {
+    setImages(current => { const next = { ...current }; delete next[key]; return next })
+    setImgError(current => { const next = { ...current }; delete next[key]; return next })
+  }
+
   // توليد قايمة أفكار الشكل: نداء واحد للشكل، ومنه الشخص يختار.
   const runIdeas = async (shape: ShapeId) => {
     const spec = shapeById(shape)
@@ -703,7 +743,10 @@ export function Transcribe() {
       </section>}
 
       {tab === 'reels' && <section className="tx-card">
-        <div className="tx-card-head"><h2>أفكار Reels</h2><span className={result.reels.length ? '' : 'tx-missing'}>{result.reels.length ? `${result.reels.length} فكرة` : 'ناقصة'}</span></div>
+        <div className="tx-card-head"><h2>أفكار Reels</h2>
+          <span className={result.reels.length ? '' : 'tx-missing'}>{result.reels.length ? `${result.reels.length} فكرة` : 'ناقصة'}</span>
+          {result.reels.length > 0 && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={clearReels} disabled={coreBusy}>امسح اللي اتولد وابدأ من جديد</button>}
+        </div>
         {result.reels.length === 0 && <p className="tx-empty">مفيش أفكار من النص ده لسه. الزر تحت بيجيبها من النص المحفوظ.</p>}
         {result.reels.length > 0 && <ul className="tx-reels">
           {result.reels.map((reel, i) => <li key={`${reel.title}-${i}`}>
@@ -728,7 +771,10 @@ export function Transcribe() {
       </section>}
 
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
-        <div className="tx-card-head"><h2>{spec.label}</h2><span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${derived[spec.id].ideas!.length} فكرة` : 'ناقص'}</span></div>
+        <div className="tx-card-head"><h2>{spec.label}</h2>
+          <span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${derived[spec.id].ideas!.length} فكرة` : 'ناقص'}</span>
+          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>امسح اللي اتولد وابدأ من جديد</button>}
+        </div>
         {!(derived[spec.id]?.ideas?.length) ? <>
           <p className="tx-empty">{spec.hint}. الأول بنجيب قايمة أفكار من التفريغ (نداء واحد)، وبعدها أنت تختار اللي يتولّد.</p>
           {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
@@ -794,6 +840,7 @@ export function Transcribe() {
                       : undefined}
                     slideBusy={imgBusy && imgBusy.startsWith(`${rowKey}#`) ? Number(imgBusy.split('#')[1]) : null}
                     onSlideImage={spec.id === 'carousel' ? (slide: number) => void runImage(spec.id, index, slide) : undefined}
+                    onSlideRemove={spec.id === 'carousel' ? (slide: number) => dropImage(`${rowKey}#${slide}`) : undefined}
                   />
                   {spec.id !== 'carousel' && images[rowKey] && <figure className="tx-image">
                     <img src={images[rowKey].composed} alt={`صورة ${spec.label}`} />
@@ -802,6 +849,8 @@ export function Transcribe() {
                       <span className="tx-image-actions">
                         <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].composed, `siyaq-${spec.id}-${index + 1}.jpg`)}>تنزيل الصورة</button>
                         <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].photo, `siyaq-${spec.id}-${index + 1}-photo.jpg`)}>الصورة الأصلية</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index)} disabled={imgBusy !== null}>صورة تانية</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => dropImage(rowKey)}>حذف الصورة</button>
                       </span>
                     </figcaption>
                   </figure>}

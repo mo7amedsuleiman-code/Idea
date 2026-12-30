@@ -282,6 +282,8 @@ export function ImageStudio() {
             <span className="img-result-actions">
               <button type="button" className="button button-outline button-small" onClick={() => downloadImage(composed, 'siyaq-image.jpg')}>تنزيل الصورة</button>
               <button type="button" className="button button-outline button-small" onClick={() => downloadImage(photo, 'siyaq-image-photo.jpg')}>الصورة الأصلية</button>
+              <button type="button" className="button button-outline button-small" onClick={() => void generate()} disabled={busy}>صورة تانية</button>
+              <button type="button" className="button button-outline button-small" onClick={() => { setPhoto(''); setComposed(''); setPrompt(''); setSavedNote(''); setNote('الصورة اتشالت من الشاشة. تقدر تولّد واحدة تانية.'); }}>حذف الصورة</button>
             </span>
           </figcaption>
         </figure>
