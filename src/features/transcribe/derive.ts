@@ -1,3 +1,30 @@
+export function parseIdeas(text: string): Idea[] {
+  const raw = String(text || '').replace(/\r/g, '')
+  // بنقطع على أرقام الأفكار الأول (١. ٢. أو 1. 2.)، ولو مفيش أرقام بنقطع على السطور.
+  const marked = raw.split(/(?:^|\n)\s*(?:[\d٠-٩]+)\s*[).\-]\s*/).map(part => part.trim()).filter(Boolean)
+  const chunks = marked.length > 1 ? marked : raw.split('\n').map(line => line.trim()).filter(Boolean)
+  const clean = (value: string) => value.replace(/^[-*•]\s*/, '').replace(/\s+/g, ' ').trim()
+  const ideas: Idea[] = []
+  for (const chunk of chunks) {
+    const text = clean(chunk)
+    if (!text) continue
+    // عنوان — زاوية، أو أول جملة عنوان والباقي زاوية.
+    const dash = text.split(/\s+[—–]\s+|\s+-\s+/)
+    let title = clean(dash[0] || '')
+    let angle = clean(dash.slice(1).join(' — '))
+    if (!angle) {
+      const sentence = text.match(/^(.{3,70}?)[.،؛!؟]\s*(.*)$/)
+      if (sentence) { title = clean(sentence[1]); angle = clean(sentence[2]) }
+    }
+    if (!title) continue
+    // العنوان الطويل بيتقص عند أول جملة قصيرة عشان القايمة تتقري.
+    if (title.length > 70) title = `${title.slice(0, 67).trim()}…`
+    ideas.push({ title, angle: angle.length > 160 ? `${angle.slice(0, 157).trim()}…` : angle })
+    if (ideas.length >= 8) break
+  }
+  return ideas
+}
+
 // أشكال المحتوى اللي بتتولّد من تفريغ: كاروسيل، بوستات، مقال.
 //
 // كل شكل بيتولّد لما الشخص يطلبه، مش مع التفريغ: كل توليد مكالمة مدفوعة على
@@ -215,24 +242,15 @@ export function parseArticle(output: DerivedOutput): { title: string; blocks: Ar
 export interface Idea { title: string; angle: string }
 
 export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
-  carousel: 'اقترح ٦ أفكار كاروسيل من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
-  posts: 'اقترح ٦ أفكار بوستات من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
-  article: 'اقترح ٥ أفكار مقالات من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
-}
-
-export function parseIdeas(text: string): Idea[] {
-  return String(text || '')
-    .split('\n')
-    .map(line => line.trim().replace(/^[-*•]\s*/, '').replace(/^\d+\s*[).-]\s*/, ''))
-    .filter(Boolean)
-    .map(line => {
-      const parts = line.split(/\s+[—–-]\s+|\s*[:：]\s*/)
-      const title = (parts[0] || '').trim()
-      const angle = (parts.slice(1).join(' — ') || '').trim()
-      return { title, angle }
-    })
-    .filter(idea => idea.title.length > 2)
-    .slice(0, 8)
+  carousel: `اقترح ٦ أفكار كاروسيل من النص ده.
+الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
+ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
+  posts: `اقترح ٦ أفكار بوستات من النص ده.
+الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
+ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
+  article: `اقترح ٥ أفكار مقالات من النص ده.
+الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
+ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
 }
 
 export async function generateIdeas(write: Writer, shape: ShapeSpec, transcript: string): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
@@ -240,7 +258,12 @@ export async function generateIdeas(write: Writer, shape: ShapeSpec, transcript:
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
   const brief = `${prompt}\n\nالنص:\n${source}`
   try {
-    const journey = await write({ typeId: 'social', formatId: 'post', brief })
+    let journey = await write({ typeId: 'social', formatId: 'post', brief })
+    // عطلة لحظية: محاولة تانية بعد ٤ ثواني قبل ما نقول للشخص إنها فشلت.
+    if ((!journey || journey.engine !== 'model' || !journey.body.trim()) && TRANSIENT.test(String(journey?.failure || ''))) {
+      await new Promise<void>(resolve => setTimeout(resolve, RETRY_WAIT_MS))
+      journey = await write({ typeId: 'social', formatId: 'post', brief })
+    }
     if (!journey || journey.engine !== 'model' || !journey.body.trim()) {
       return { ok: false, error: journey?.quota ? 'حصة المحرك خلصت لهذا اليوم.' : (journey?.failure || 'المحرك ما رجّعش أفكار. جرّب تاني.') }
     }
