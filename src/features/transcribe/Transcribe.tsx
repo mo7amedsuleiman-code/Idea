@@ -9,7 +9,7 @@ import {
   deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
-import { generateIdeas, generateShape, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
+import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { ShapeView } from './ShapeView'
 import './transcribe.css'
@@ -102,6 +102,19 @@ const TABS: { id: 'transcript' | 'summary' | 'reels' | ShapeId; label: string; g
   ...SHAPES.map(shape => ({ id: shape.id as ShapeId, label: shape.label, generated: true })),
 ]
 
+// وصف قصير للقطعة في سطرها المطوي: كام شريحة/بوست، أو «مقال».
+const pieceSummary = (piece: DerivedOutput) => {
+  if (piece.shape === 'carousel') {
+    const count = parseCarousel(piece.body).slides.length
+    return count ? `${count} شرائح` : 'كاروسيل'
+  }
+  if (piece.shape === 'posts') {
+    const count = parsePosts(piece.body).length
+    return count > 1 ? `${count} بوستات` : count === 1 ? 'بوست واحد' : 'بوستات'
+  }
+  return 'مقال'
+}
+
 // مشغّل YouTube المخفي: بيدينا الطول من غير مفتاح ولا سكرابر.
 function loadYouTubeApi(): Promise<any> {
   const w = window as any
@@ -183,6 +196,9 @@ export function Transcribe() {
   const [shapeError, setShapeError] = useState<Record<string, string>>({})
   // فشل القطعة بيتسجل على صف الفكرة نفسها، عشان زرار «حاول مرة أخرى» يبقى جنبها.
   const [pieceError, setPieceError] = useState<Record<string, string>>({})
+  // القطعة المولّدة بتظهر مطوية في سطر واحد تحت فكرتها، وبتتفتح بـ«عرض» بس،
+  // عشان باقي الأفكار تفضل في مكانها مش مدفونة تحت كاروسيل كامل.
+  const [openPiece, setOpenPiece] = useState<Record<string, boolean>>({})
   const [coreBusy, setCoreBusy] = useState(false)
   const [coreError, setCoreError] = useState('')
   const [allState, setAllState] = useState<{ running: boolean; done: number; total: number; current: string }>({ running: false, done: 0, total: 0, current: '' })
@@ -651,24 +667,39 @@ export function Transcribe() {
           <ul className="tx-ideas">
             {derived[spec.id].ideas!.map((idea, index) => {
               const piece = derived[spec.id]?.pieces?.[String(index)]
+              const rowKey = `${spec.id}:${index}`
+              const open = !!openPiece[rowKey]
+              const failed = pieceError[rowKey]
               return <li key={`${spec.id}-${index}`} className={`tx-idea ${piece ? 'has-piece' : ''}`}>
                 <div className="tx-idea-top">
                   <div className="tx-idea-main">
                     <b>{idea.title}</b>
                     {idea.angle && <span className="tx-idea-angle">{idea.angle}</span>}
                   </div>
-                  <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
-                    {busyShape === `${spec.id}:${index}` ? 'بيتولّد…' : pieceError[`${spec.id}:${index}`] ? 'حاول مرة أخرى' : piece ? 'أعد التوليد' : 'ولّد'}
-                  </button>
+                  {!piece && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
+                    {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'ولّد'}
+                  </button>}
                 </div>
-                {pieceError[`${spec.id}:${index}`] && <p className="tx-error tx-idea-error">{pieceError[`${spec.id}:${index}`]}</p>}
-                {piece && <div className="tx-idea-piece">
-                  <ShapeView output={piece} />
-                  <div className="tx-derived-actions">
+                {failed && <p className="tx-error tx-idea-error">{failed}</p>}
+                {piece && <div className="tx-piece-row">
+                  <div className="tx-piece-meta">
+                    <span className="tx-piece-title">{piece.title || idea.title}</span>
+                    <span className="tx-piece-count">{pieceSummary(piece)}</span>
+                  </div>
+                  <div className="tx-piece-actions">
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => setOpenPiece(current => ({ ...current, [rowKey]: !current[rowKey] }))} aria-expanded={open}>
+                      {open ? 'إخفاء' : 'عرض'}
+                    </button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
                     <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
+                      {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'أعد التوليد'}
+                    </button>
                   </div>
+                </div>}
+                {piece && open && <div className="tx-idea-piece">
+                  <ShapeView output={piece} />
                 </div>}
               </li>
             })}

@@ -131,3 +131,16 @@
 .tx-idea-main b{font-size:12.5px;line-height:1.8}
 .tx-idea-angle{font-size:11.5px;color:var(--muted);line-height:1.8}
 .tx-idea-piece{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+/* القطعة المولّدة: سطر واحد مطوي — عنوانها، عدد شرائحها، وزراراتها.
+   القايمة بتفضل قايمة، والأفكار التانية مش بتتدفع تحت كاروسيل مفتوح. */
+.tx-piece-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
+.tx-piece-meta{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.tx-piece-title{font-size:12px;line-height:1.7;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px}
+.tx-piece-count{font-size:10.5px;line-height:1.6;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--surface-2)}
+.tx-piece-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tx-piece-actions .tx-btn{font-size:11px;padding:4px 9px}
+@media (max-width:640px){
+  .tx-piece-row{align-items:flex-start}
+  .tx-piece-title{max-width:100%;white-space:normal}
+  .tx-piece-actions{justify-content:flex-start}
+}
