@@ -116,8 +116,8 @@ export function Home() {
           <p className="hsx-def">{HERO.def}</p>
 
           <div className="pub-hero-actions">
-            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب</Link>
-            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف يعمل</Link>
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">ابنِ محتوى علامتك</Link>
+            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف تعمل المنصة؟</Link>
           </div>
 
           <HeroStatus />

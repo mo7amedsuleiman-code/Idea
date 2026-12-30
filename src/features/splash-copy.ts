@@ -26,7 +26,7 @@ export const HERO_A: HeroCopy = {
 export const HERO_B: HeroCopy = {
   line1: 'محتوى أفضل',
   line2: 'نتائج أكبر',
-  def: 'مش مجرد مولّد نصوص: هوية علامتك، لهجة سوقك، ومراجعة قبل النشر تساعد المحتوى يجيب مبيعات.',
+  def: 'ليست أداة لكتابة النصوص فحسب؛ محتوى بهوية علامتك، ولهجة سوقك، ومراجعة قبل النشر لتحويل القراء إلى عملاء.',
 }
 
 /** النسخة اللي بتظهر على الصفحة */
@@ -35,4 +35,4 @@ const HEROES: Record<'a' | 'b', HeroCopy> = { a: HERO_A, b: HERO_B }
 export const HERO: HeroCopy = HEROES[HERO_ACTIVE]
 
 // Pill above the hero. One short line only — it is a pill, not a paragraph.
-export const SPLASH_BADGE = 'منصة محتوى تعرف علامتك وسوقك'
+export const SPLASH_BADGE = 'للعلامات التجارية والوكالات في العالم العربي'

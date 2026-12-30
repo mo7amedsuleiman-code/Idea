@@ -11,9 +11,9 @@ import '../styles/hero-stage.css'
 export const HERO_STATS_ENABLED = true
 
 const CHIPS = [
-  { cls: 'c1', text: '👤 عميل جديد' },
-  { cls: 'c2', text: '🛒 طلب شراء' },
-  { cls: 'c3', text: '💰 أرباح أعلى' },
+  { cls: 'c1', text: 'عائد أعلى ROI' },
+  { cls: 'c2', text: 'عميل جديد' },
+  { cls: 'c3', text: 'طلب شراء' },
 ]
 
 export function HeroStage({ line1, line2 }: { line1: string; line2: string }) {
