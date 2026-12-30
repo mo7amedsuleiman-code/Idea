@@ -136,7 +136,7 @@ export function Studio() {
     let raw: string | null = null
     try { raw = localStorage.getItem('siyaq.transcribe.handoff') } catch { return }
     if (!raw) return
-    type Handoff = { typeId?: string; formatId?: string; brief?: string }
+    type Handoff = { typeId?: string; formatId?: string; objectiveId?: string; channelId?: string; brief?: string }
     let handoff: Handoff | null = null
     try { handoff = JSON.parse(raw) as Handoff } catch { handoff = null }
     try { localStorage.removeItem('siyaq.transcribe.handoff') } catch { /* private mode */ }
@@ -144,12 +144,16 @@ export function Studio() {
     if (!brief) return
     const type = CONTENT_TYPES.find(t => t.id === handoff?.typeId)
     const format = type?.formats.find(f => f.id === handoff?.formatId)
+    const objective = OBJECTIVES.find(o => o.id === handoff?.objectiveId)
+    const channel = CHANNELS.find(c => c.id === handoff?.channelId)
     setForm(prev => ({
       ...prev,
       mode: 'brief',
       brief,
       ...(type ? { typeId: type.id } : {}),
       ...(format ? { formatId: format.id } : {}),
+      ...(objective ? { objectiveId: objective.id } : {}),
+      ...(channel ? { channelId: channel.id } : {}),
     }))
   }, [pieceId])
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)

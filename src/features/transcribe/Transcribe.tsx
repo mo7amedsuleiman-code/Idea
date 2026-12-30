@@ -451,7 +451,9 @@ export function Transcribe() {
   const sendShapeToStudio = (output: DerivedOutput) => {
     const spec = shapeById(output.shape)
     const brief = `اكتب ${spec.label} من الفكرة دي: ${output.title ? `${output.title}. ` : ''}${String(output.body || '').slice(0, 400).trim()}`
-    try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, brief })) } catch { /* private mode */ }
+    // الهدف والقناة كمان بيتحددوا، عشان الاستوديو يفتح جاهز للضغط على «توليد»
+    // مش واقف على «اختر…».
+    try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, objectiveId: 'engage', channelId: 'instagram', brief })) } catch { /* private mode */ }
   }
 
   const busy = phase === 'duration' || phase === 'running' || phase === 'summary'

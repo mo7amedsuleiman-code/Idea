@@ -88,14 +88,30 @@ type Writer = (input: { typeId: string; formatId: string; brief: string }) => Pr
 
 export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; error: string; quota?: boolean }
 
+// عطلة لحظية من المزوّد (٥٠٣، ازدحام، مهلة): محاولة تانية بعد ٤ ثواني قبل ما
+// نقول للشخص إنها فشلت. حصة خلصت (429) مش عطلة — بتظهر على طول.
+const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر/i
+const RETRY_WAIT_MS = 4_000
+
 export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string): Promise<DeriveResult> {
   if (!String(transcript || '').trim()) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
   let journey: Journey | null = null
-  try {
-    journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript) })
-  } catch (err) {
-    return { ok: false, error: err instanceof Error && err.message ? err.message : 'تعذّر الوصول للمحرك.' }
+  let lastError = ''
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript) })
+      lastError = ''
+    } catch (err) {
+      journey = null
+      lastError = err instanceof Error && err.message ? err.message : 'تعذّر الوصول للمحرك.'
+    }
+    const failed = !journey || journey.engine !== 'model' || !journey.body.trim()
+    const reason = lastError || (journey && (journey.failure || '') ) || ''
+    // نجح، أو فشل لسبب مش لحظي: مفيش محاولة تانية.
+    if (!failed || !TRANSIENT.test(reason)) break
+    if (attempt === 0) await new Promise<void>(resolve => setTimeout(resolve, RETRY_WAIT_MS))
   }
+  if (!journey && lastError) return { ok: false, error: lastError }
   if (!journey) return { ok: false, error: 'مقدرناش نجهّز الطلب. راجع هوية العلامة والسوق.' }
   if (journey.blocked) return { ok: false, error: (journey.warnings || []).join(' ') || 'الطلب اتوقف قبل المحرك.' }
   // المحرك بس هو اللي بيكتب: نص المُجمِّع مش بديل هنا، ومش بيتعرض على إنه من المحرك.
