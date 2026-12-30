@@ -505,23 +505,30 @@ a.task-row:hover{background:var(--surface-2)}
 @media (max-width:640px){.add-brand-button span{display:none}}
 
 /* التقويم: عنوان أسبوع واحد لكل مجموعة، وجدول مضغوط بلا سكرول أفقي. */
-.cal-week-row td{background:var(--accent-tint);color:var(--primary);font-size:10.5px;font-weight:700;padding:5px 10px;border-bottom:1px solid var(--border)}
-.cal-week-row td span{color:var(--muted);font-weight:500;margin-inline-start:8px;font-size:10px}
-.cal-week-row td strong{font-weight:700}
+.cal-week{font-weight:700;font-size:10.5px;text-align:center;vertical-align:middle;white-space:nowrap;color:var(--primary)}
+/* كل أسبوع بلون مختلف: أزرق العلامة الفاتح لأسبوع، ودافئ رملي للأسبوع اللي بعده.
+   الفرق واضح من غير ما يبقى قوس قزح، والنص والشارات بيفضلوا مقروئين. */
+.cal-table tr.week-tone-a td{background:#F2F5FE}
+.cal-table tr.week-tone-a td.cal-week{background:#E3E9FD;color:#243BB8}
+.cal-table tr.week-tone-b td{background:#FBF6EE}
+.cal-table tr.week-tone-b td.cal-week{background:#F3E7D3;color:#8A5A18}
+.cal-table tr.week-tone-a.is-today td{background:#FFF3EC}
+.cal-table tr.week-tone-b.is-today td{background:#FFF3EC}
 @media(min-width:801px){
   .cal-table-wrap{overflow-x:hidden}
   .cal-table{min-width:0;table-layout:fixed;width:100%}
   .cal-table thead th{padding:7px 6px;font-size:9.5px}
   .cal-table td{padding:5px 5px;font-size:10.5px;vertical-align:middle}
-  .cal-table th:nth-child(1){width:82px}
-  .cal-table th:nth-child(2){width:44px}
-  .cal-table th:nth-child(3){width:58px}
-  .cal-table th:nth-child(4){width:84px}
-  .cal-table th:nth-child(5){width:26%}
-  .cal-table th:nth-child(6){width:104px}
-  .cal-table th:nth-child(7){width:20%}
-  .cal-table th:nth-child(8){width:74px}
-  .cal-table th:nth-child(9){width:54px}
+  .cal-table th:nth-child(1){width:56px}
+  .cal-table th:nth-child(2){width:82px}
+  .cal-table th:nth-child(3){width:44px}
+  .cal-table th:nth-child(4){width:58px}
+  .cal-table th:nth-child(5){width:84px}
+  .cal-table th:nth-child(6){width:25%}
+  .cal-table th:nth-child(7){width:100px}
+  .cal-table th:nth-child(8){width:19%}
+  .cal-table th:nth-child(9){width:70px}
+  .cal-table th:nth-child(10){width:52px}
   .cal-table td.cal-date strong{font-size:10.5px;line-height:1.5}
   .cal-table td.cal-date{white-space:nowrap}
   .cal-time{padding:2px 4px;font-size:9.5px;max-width:100%}

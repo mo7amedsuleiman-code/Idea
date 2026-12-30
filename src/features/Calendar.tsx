@@ -123,16 +123,23 @@ export function Calendar() {
 
   // الأيام مجمّعة بالأسبوع: عنوان أسبوع واحد، وتحته أيامه، بدل ما اسم الأسبوع
   // يتكرر في كل صف.
+  // الأسبوع بيتكتب مرة واحدة في أول صف منه («الأول»، «الثاني»…)، وبيغطي كل
+  // صفوفه بـrowSpan، فمفيش خلية مكرّرة ولا كلمة «الأسبوع» في كل سطر.
   const weeks = useMemo(() => {
-    const out: { week: number; from: number; to: number; days: Date[] }[] = []
+    const groups: { week: number; days: { date: Date; items: typeof store.pieces }[] }[] = []
     for (const date of days) {
       const week = weekNo(date)
-      const last = out[out.length - 1]
-      if (!last || last.week !== week) out.push({ week, from: date.getDate(), to: date.getDate(), days: [date] })
-      else { last.to = date.getDate(); last.days.push(date) }
+      const items = (byDay[dayKey(date)] || []).slice().sort((a, b) => (a.scheduledTime || '99:99').localeCompare(b.scheduledTime || '99:99'))
+      const last = groups[groups.length - 1]
+      if (!last || last.week !== week) groups.push({ week, days: [{ date, items }] })
+      else last.days.push({ date, items })
     }
-    return out
-  }, [month, year])
+    return groups.map(group => ({
+      week: group.week,
+      rowCount: group.days.reduce((total, day) => total + Math.max(1, day.items.length), 0),
+      days: group.days,
+    }))
+  }, [month, year, byDay])
 
   const platformsOf = (piece: { channels?: string[]; channelId: string }) => (piece.channels && piece.channels.length ? piece.channels : [piece.channelId])
   const togglePlatform = (piece: { id: string; channels?: string[]; channelId: string }, id: string) => {
@@ -165,25 +172,19 @@ export function Calendar() {
         <table className="cal-table">
           <thead>
             <tr>
-              <th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
+              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
             </tr>
           </thead>
           <tbody>
             {weeks.map(group => <Fragment key={`week-${group.week}`}>
-              <tr className="cal-week-row">
-                <td colSpan={9}>
-                  <strong>الأسبوع {ORDINALS[group.week - 1] || arabicDigits(group.week)}</strong>
-                  <span>{arabicDigits(group.from)}–{arabicDigits(group.to)} {MONTHS[month]}</span>
-                </td>
-              </tr>
-            {group.days.map(date => {
+            {group.days.map(({ date, items }, dayPosition) => {
               const key = dayKey(date)
               // اليوم ممكن يشيل أكتر من منشور: الترتيب بساعة النشر، واللي بلا وقت في الآخر.
-              const items = (byDay[key] || []).slice().sort((a, b) => (a.scheduledTime || '99:99').localeCompare(b.scheduledTime || '99:99'))
               const rows = items.length ? items : [null]
               const week = weekNo(date)
               const isToday = key === todayKey
-              return rows.map((piece, index) => <tr key={`${key}-${piece?.id || 'empty'}`} data-piece={piece?.id || ''} data-day={key} className={`${isToday ? 'is-today' : ''} ${week % 2 === 0 ? 'week-even' : ''}`}>
+              return rows.map((piece, index) => <tr key={`${key}-${piece?.id || 'empty'}`} data-piece={piece?.id || ''} data-day={key} className={`${isToday ? 'is-today' : ''} week-tone-${week % 2 ? 'a' : 'b'}`}>
+                {dayPosition === 0 && index === 0 && <td className="cal-week" rowSpan={group.rowCount} data-label="الأسبوع">{ORDINALS[week - 1] || arabicDigits(week)}</td>}
                 <td className="cal-date" data-label="التاريخ">
                   {index === 0
                     ? <strong>{arabicDigits(date.getDate())} {MONTHS[month]}</strong>
