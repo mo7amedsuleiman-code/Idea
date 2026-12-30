@@ -1,7 +1,8 @@
+import { downloadScriptDocx } from './script-docx'
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, Mic, PenLine, Plus, RefreshCw, Send, Square, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDot, Clock, Eye, FileText, Info, ListChecks, Mic, PenLine, Plus, RefreshCw, Send, Square, Trash2, TriangleAlert, X, Download } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { Modal } from '../brand/parts'
@@ -1151,6 +1152,19 @@ export function Studio() {
             <p className="post-body">{piece.body}</p>
             {piece.cta && <span className="post-cta">{piece.cta}</span>}
           </div>
+
+          {/* سكريبت الريل: ياخده معاه للتصوير. نسخ، أو Word بجدول مشاهد. */}
+          {piece.formatId === 'reel' && <div className="script-take">
+            <span className="script-take-title">نفّذ فكرتك بنفسك</span>
+            <div className="script-take-actions">
+              <button type="button" className="button button-outline button-small" onClick={() => { void navigator.clipboard?.writeText([piece.title, piece.body, piece.cta].filter(Boolean).join('\n')) }}>
+                نسخ السكريبت
+              </button>
+              <button type="button" className="button button-primary button-small" onClick={() => { void downloadScriptDocx([piece.title, piece.body, piece.cta].filter(Boolean).join('\n'), `سكريبت ريل — ${piece.title || 'ريل'}.docx`, { brand: store.brandName }) }}>
+                <Download size={14} /> تنزيل Word
+              </button>
+            </div>
+          </div>}
 
           {piece.modelNotes && piece.modelNotes.length > 0 && <div className="engine-notes">
             <span className="engine-notes-title">ملاحظات المحرك</span>
