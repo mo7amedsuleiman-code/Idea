@@ -1,4 +1,5 @@
-import { downloadScriptDocx } from './script-docx'
+import { downloadScriptDocx, parseScript } from './script-docx'
+import { ScriptTable } from './ScriptTable'
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -1146,12 +1147,14 @@ export function Studio() {
               <span>الطلب كان بلهجة عربية، والسطور دي مش عربية. اكتبها عربي أو شيلها، وبعدها «اعتماد» هيشتغل. لو ده اسم براند أو منتج في سطر لوحده، مش هيظهر هنا.</span>
             </div>
           })()}
-          <div className="post-card">
-            <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
-            {piece.title && <p className="post-hook">{piece.title}</p>}
-            <p className="post-body">{piece.body}</p>
-            {piece.cta && <span className="post-cta">{piece.cta}</span>}
-          </div>
+          {piece.formatId === 'reel' && parseScript(piece.body).shots.length > 0
+            ? <ScriptTable text={piece.body} title={piece.title} />
+            : <div className="post-card">
+              <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
+              {piece.title && <p className="post-hook">{piece.title}</p>}
+              <p className="post-body">{piece.body}</p>
+              {piece.cta && <span className="post-cta">{piece.cta}</span>}
+            </div>}
 
           {/* سكريبت الريل: ياخده معاه للتصوير. نسخ، أو Word بجدول مشاهد. */}
           {piece.formatId === 'reel' && <div className="script-take">

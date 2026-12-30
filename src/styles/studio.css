@@ -247,3 +247,36 @@
 .script-take-title{font-size:12px;font-weight:700;color:var(--text)}
 .script-take-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:520px){.script-take{flex-direction:column;align-items:stretch}.script-take-actions .button{flex:1;justify-content:center}}
+
+/* سكريبت الريل: جدول المشاهد. نفس حدود وبطاقات الشاشة، وأرقام جدولية للتوقيتات. */
+.script-card{border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);padding:14px 16px}
+.script-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.script-head b{font-size:14px;font-weight:700;line-height:1.6}
+.script-duration{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:3px 9px;white-space:nowrap}
+.script-table-wrap{overflow-x:auto}
+.script-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.75}
+.script-table th{font-size:11px;font-weight:700;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
+.script-table td{padding:10px;border-bottom:1px solid var(--surface-3);vertical-align:top;text-align:right}
+.script-table tr:last-child td{border-bottom:0}
+.script-table .col-time{width:104px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);direction:ltr;text-align:right}
+.script-table .col-screen,.script-table .col-shot{width:22%;color:var(--muted)}
+.script-table tr.is-cta td{background:var(--accent-tint)}
+.script-table tr.is-cta td:first-child::after{content:"Call to Action";display:block;margin-top:2px;font-size:9.5px;font-weight:700;color:var(--primary);direction:ltr;text-align:right}
+.script-tail{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}
+.script-tail p{margin:0 0 6px;font-size:12px;line-height:1.85;color:var(--text)}
+.script-tail p:last-child{margin-bottom:0}
+.script-tags{color:var(--primary);font-size:11.5px}
+
+@media (max-width:640px){
+  .script-table thead{display:none}
+  .script-table,.script-table tbody,.script-table tr,.script-table td{display:block;width:auto}
+  .script-table tr{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;padding:8px 10px;background:var(--surface)}
+  .script-table td{border:0;padding:3px 0;text-align:right;display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:start}
+  .script-table td::before{content:attr(data-label);color:var(--muted);font-size:10.5px;font-weight:700;line-height:1.9}
+  .script-table .col-time{width:auto;direction:ltr;text-align:right}
+  .script-table tr.is-cta{background:var(--accent-tint);border-color:var(--primary)}
+  .script-table tr.is-cta td:first-child::after{display:none}
+  .script-table tr.is-cta::before{content:"Call to Action";display:block;font-size:10px;font-weight:700;color:var(--primary);margin-bottom:4px}
+}
+.script-tail-label{color:var(--muted);font-weight:700;margin-inline-end:6px}
+.script-head.is-duration-only{justify-content:flex-end;margin-bottom:8px}

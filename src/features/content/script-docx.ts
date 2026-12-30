@@ -43,7 +43,9 @@ export function parseScript(text: string): { title: string; duration: string; sh
     } else plain.push(line)
   }
   const title = plain.shift() || ''
-  const duration = /^[0-9\u0660-\u0669]/.test(plain[0] || '') && /ثانية|ثواني|ث\b|sec/i.test(plain[0] || '') ? (plain.shift() as string) : ''
+  // المدة: إما سطر لوحده «٣١ ثانية»، أو «المدة: ٣١ ثانية» — الاتنين يتقروا.
+  const durationLine = (plain[0] || '').replace(/^المدة\s*[:：]?\s*/, '')
+  const duration = /^[0-9\u0660-\u0669]/.test(durationLine) && /ثانية|ثواني|ث\b|sec/i.test(durationLine) ? (plain.shift() as string) : ''
   // صف العناوين اللي جاي من المحرك بيتشال: الجدول في الملف بيكتب عنوانه بنفسه.
   if (table.length && /الثواني|الكلام/.test(table[0].join(' '))) table.shift()
   const shots: Shot[] = table.map(cells => ({
