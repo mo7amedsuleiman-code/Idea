@@ -79,9 +79,12 @@ export const SHAPES: ShapeSpec[] = [
 export const shapeById = (id: ShapeId) => SHAPES.find(shape => shape.id === id) ?? SHAPES[0]
 
 /** طلب الكتابة: تعليمات الشكل، وتحتها نص التفريغ نفسه. */
-export function briefFor(shape: ShapeSpec, transcript: string) {
+export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea) {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
-  return `${shape.instruction}\n\nالنص:\n${source}`
+  const picked = idea && (idea.title || idea.angle)
+    ? `الفكرة المختارة: ${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}\nالتزم بالفكرة دي وحدها.\n\n`
+    : ''
+  return `${picked}${shape.instruction}\n\nالنص:\n${source}`
 }
 
 type Writer = (input: { typeId: string; formatId: string; brief: string }) => Promise<Journey | null>
@@ -93,13 +96,13 @@ export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; er
 const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر/i
 const RETRY_WAIT_MS = 4_000
 
-export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string): Promise<DeriveResult> {
+export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea): Promise<DeriveResult> {
   if (!String(transcript || '').trim()) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
   let journey: Journey | null = null
   let lastError = ''
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript) })
+      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript, idea) })
       lastError = ''
     } catch (err) {
       journey = null
@@ -203,4 +206,48 @@ export function parseArticle(output: DerivedOutput): { title: string; blocks: Ar
     return isHeading ? { heading: flat, text: '' } : { heading: '', text }
   })
   return { title, blocks }
+}
+
+// ---- قايمة الأفكار ----
+// خطوة أولى رخيصة: قايمة أفكار للشكل (عنوان قصير + زاوية في سطر)، والشخص بيختار
+// منها. كل اختيار بيتولّد لوحده، فالفيديو الواحد يطلّع كذا كاروسيل وكذا مقال.
+
+export interface Idea { title: string; angle: string }
+
+export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
+  carousel: 'اقترح ٦ أفكار كاروسيل من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
+  posts: 'اقترح ٦ أفكار بوستات من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
+  article: 'اقترح ٥ أفكار مقالات من النص ده. كل فكرة في سطر واحد بالشكل: العنوان — الزاوية في سطر قصير. مفيش شرح ولا مقدمات.',
+}
+
+export function parseIdeas(text: string): Idea[] {
+  return String(text || '')
+    .split('\n')
+    .map(line => line.trim().replace(/^[-*•]\s*/, '').replace(/^\d+\s*[).-]\s*/, ''))
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split(/\s+[—–-]\s+|\s*[:：]\s*/)
+      const title = (parts[0] || '').trim()
+      const angle = (parts.slice(1).join(' — ') || '').trim()
+      return { title, angle }
+    })
+    .filter(idea => idea.title.length > 2)
+    .slice(0, 8)
+}
+
+export async function generateIdeas(write: Writer, shape: ShapeSpec, transcript: string): Promise<{ ok: true; ideas: Idea[] } | { ok: false; error: string }> {
+  const prompt = IDEA_PROMPTS[shape.id as 'carousel' | 'posts' | 'article']
+  const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
+  const brief = `${prompt}\n\nالنص:\n${source}`
+  try {
+    const journey = await write({ typeId: 'social', formatId: 'post', brief })
+    if (!journey || journey.engine !== 'model' || !journey.body.trim()) {
+      return { ok: false, error: journey?.quota ? 'حصة المحرك خلصت لهذا اليوم.' : (journey?.failure || 'المحرك ما رجّعش أفكار. جرّب تاني.') }
+    }
+    // أول سطر بيروح عنوان في رد المحرك، فبنضمه للقايمة قبل القراءة.
+    const ideas = parseIdeas(`${journey.title || ''}\n${journey.body}`)
+    return ideas.length ? { ok: true, ideas } : { ok: false, error: 'المحرك رجّع نص من غير أفكار واضحة. جرّب تاني.' }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error && err.message ? err.message : 'تعذّر الوصول للمحرك.' }
+  }
 }

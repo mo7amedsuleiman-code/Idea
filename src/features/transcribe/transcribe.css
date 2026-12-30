@@ -121,3 +121,13 @@
   .shape-part{grid-template-columns:1fr;gap:2px}
   .shape-slide{grid-template-columns:24px 1fr}
 }
+
+/* قايمة الأفكار: عنوان وزاوية في سطر، وتحت الفكرة المختارة القطعة بتاعتها. */
+.tx-ideas{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.tx-idea{border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:10px 12px}
+.tx-idea.has-piece{border-color:var(--primary);background:var(--surface)}
+.tx-idea-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tx-idea-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tx-idea-main b{font-size:12.5px;line-height:1.8}
+.tx-idea-angle{font-size:11.5px;color:var(--muted);line-height:1.8}
+.tx-idea-piece{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}

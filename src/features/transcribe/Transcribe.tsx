@@ -9,7 +9,7 @@ import {
   deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
-import { generateShape, shapeById, shapeText, SHAPES, type DerivedOutput, type ShapeId } from './derive'
+import { generateIdeas, generateShape, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { ShapeView } from './ShapeView'
 import './transcribe.css'
@@ -93,6 +93,8 @@ async function askCore(text: string, token: string | null | undefined) {
 }
 
 // تابات النتيجة: التفريغ والملخص والأفكار جاهزين؛ التلاتة التانية بتتولّد بالطلب.
+type ShapeEntry = { ideas?: Idea[]; pieces?: Record<string, DerivedOutput> }
+
 const TABS: { id: 'transcript' | 'summary' | 'reels' | ShapeId; label: string; generated: boolean }[] = [
   { id: 'transcript', label: 'التفريغ', generated: false },
   { id: 'summary', label: 'الملخص', generated: false },
@@ -175,8 +177,9 @@ export function Transcribe() {
   // التابات: التفريغ والملخص والأفكار جاهزين من التفريغ نفسه؛ الأشكال التلاتة
   // التانية بتتولّد لما الشخص يطلبها بس (كل توليد مكالمة على حصته).
   const [tab, setTab] = useState<'transcript' | 'summary' | 'reels' | ShapeId>('transcript')
-  const [derived, setDerived] = useState<Record<string, DerivedOutput>>({})
-  const [busyShape, setBusyShape] = useState<ShapeId | null>(null)
+  // لكل شكل: قايمة أفكار، وتحت كل فكرة القطعة اللي اتولدت منها (مفتاحها رقم الفكرة).
+  const [derived, setDerived] = useState<Record<string, ShapeEntry>>({})
+  const [busyShape, setBusyShape] = useState<string | null>(null)
   const [shapeError, setShapeError] = useState<Record<string, string>>({})
   const [coreBusy, setCoreBusy] = useState(false)
   const [coreError, setCoreError] = useState('')
@@ -248,7 +251,7 @@ export function Transcribe() {
       setDuration(doc.duration)
       setLink(doc.url)
       setActiveId(doc.id)
-      setDerived((brand.derivedFor(doc.id) ?? {}) as Record<string, DerivedOutput>)
+      setDerived((brand.derivedFor(doc.id) ?? {}) as Record<string, ShapeEntry>)
       setCoreError(doc.summary ? '' : 'الملخص ناقص على التفريغ ده — اضغط «ولّد الملخص».')
       setAllState({ running: false, done: 0, total: 0, current: '' })
       setTab('transcript')
@@ -365,7 +368,7 @@ export function Transcribe() {
     } catch { /* private mode: the link still works */ }
   }
 
-  const derivedRef = useRef<Record<string, DerivedOutput>>({})
+  const derivedRef = useRef<Record<string, ShapeEntry>>({})
   derivedRef.current = derived
 
   // إعادة الملخص وأفكار الريلز من النص المحفوظ نفسه — مش من الفيديو.
@@ -413,10 +416,10 @@ export function Transcribe() {
     const text = result?.transcript || ''
     if (!text.trim()) return
     const needsCore = !(result?.summary || '').trim() || !(result?.reels.length)
-    const missingShapes = SHAPES.filter(spec => !derived[spec.id])
+    const missingShapes = SHAPES.filter(spec => !derived[spec.id]?.ideas?.length)
     const steps: { label: string; run: () => Promise<boolean> }[] = []
     if (needsCore) steps.push({ label: 'الملخص وأفكار الريلز', run: regenerateCore })
-    for (const spec of missingShapes) steps.push({ label: spec.label, run: async () => { await runShape(spec.id); return true } })
+    for (const spec of missingShapes) steps.push({ label: `أفكار ${spec.label}`, run: async () => { await runIdeas(spec.id); return true } })
     if (!steps.length) return
     setAllState({ running: true, done: 0, total: steps.length, current: steps[0].label })
     let done = 0
@@ -429,23 +432,38 @@ export function Transcribe() {
     setAllState({ running: false, done, total: steps.length, current: '' })
   }
 
-  const runShape = async (shape: ShapeId) => {
+  // توليد قايمة أفكار الشكل: نداء واحد للشكل، ومنه الشخص يختار.
+  const runIdeas = async (shape: ShapeId) => {
     const spec = shapeById(shape)
-    const text = result?.transcript || ''
     setShapeError(current => ({ ...current, [shape]: '' }))
-    setBusyShape(shape)
+    setBusyShape(`${shape}:ideas`)
     try {
-      const res = await generateShape(brand.writeRequest, spec, text)
-      if (!res.ok) {
-        setShapeError(current => ({ ...current, [shape]: res.error }))
-        return
-      }
-      setDerived(current => ({ ...current, [shape]: res.output }))
-      if (activeId) brand.saveDerived(activeId, shape, res.output as unknown as Record<string, unknown>)
-      setTab(shape)
-    } finally {
-      setBusyShape(null)
-    }
+      const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '')
+      if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
+      setDerived(current => {
+        const next = { ...current, [shape]: { ...(current[shape] || {}), ideas: res.ideas } }
+        if (activeId) brand.saveDerived(activeId, shape, next[shape] as unknown as Record<string, unknown>)
+        return next
+      })
+    } finally { setBusyShape(null) }
+  }
+
+  // توليد القطعة من فكرة بعينها: نداء واحد لكل اختيار، والقطعة بتتحفظ مع الفكرة.
+  const runIdea = async (shape: ShapeId, index: number) => {
+    const spec = shapeById(shape)
+    const idea = derived[shape]?.ideas?.[index]
+    setShapeError(current => ({ ...current, [shape]: '' }))
+    setBusyShape(`${shape}:${index}`)
+    try {
+      const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea)
+      if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
+      setDerived(current => {
+        const entry = current[shape] || {}
+        const next = { ...current, [shape]: { ...entry, pieces: { ...(entry.pieces || {}), [String(index)]: res.output } } }
+        if (activeId) brand.saveDerived(activeId, shape, next[shape] as unknown as Record<string, unknown>)
+        return next
+      })
+    } finally { setBusyShape(null) }
   }
 
   // «ابدأ منه في الاستوديو»: نفس فكرة الريل، بس للنوع والشكل بتاع الشكل ده.
@@ -466,7 +484,7 @@ export function Transcribe() {
   const missingParts = [
     ...((result?.summary || '').trim() ? [] : ['الملخص']),
     ...(result?.reels.length ? [] : ['أفكار الريلز']),
-    ...SHAPES.filter(spec => !derived[spec.id]).map(spec => spec.label),
+    ...SHAPES.filter(spec => !derived[spec.id]?.ideas?.length).map(spec => `أفكار ${spec.label}`),
   ]
 
   return <div className="tx-page">
@@ -615,23 +633,41 @@ export function Transcribe() {
       </section>}
 
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
-        <div className="tx-card-head"><h2>{spec.label}</h2><span className={derived[spec.id] ? '' : 'tx-missing'}>{derived[spec.id] ? 'جاهز' : 'ناقص'}</span></div>
-        {derived[spec.id] ? <>
-          <div className="tx-derived" dir="rtl"><ShapeView output={derived[spec.id]} /></div>
+        <div className="tx-card-head"><h2>{spec.label}</h2><span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${derived[spec.id].ideas!.length} فكرة` : 'ناقص'}</span></div>
+        {!(derived[spec.id]?.ideas?.length) ? <>
+          <p className="tx-empty">{spec.hint}. الأول بنجيب قايمة أفكار من التفريغ (نداء واحد)، وبعدها أنت تختار اللي يتولّد.</p>
+          {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
           <div className="tx-derived-actions">
-            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(derived[spec.id])) }}>نسخ</button>
-            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(derived[spec.id], spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
-            <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(derived[spec.id])}>ابدأ منه في الاستوديو</Link>
-            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runShape(spec.id)} disabled={busyShape !== null || allState.running}>أعد التوليد</button>
-          </div>
-        </> : <>
-          <p className="tx-empty">{spec.hint}. كل توليد مكالمة على حصة المحرك، فبيشتغل لما تطلبه بس.</p>
-          {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والشكل بيتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
-          <div className="tx-derived-actions">
-            <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runShape(spec.id)} disabled={busyShape !== null || !activeId || allState.running}>
-              {busyShape === spec.id ? 'بيتولّد…' : `ولّد ${spec.label}`}
+            <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runIdeas(spec.id)} disabled={busyShape !== null || !activeId || allState.running}>
+              {busyShape === `${spec.id}:ideas` ? 'بيجيب أفكار…' : `هات أفكار ${spec.label}`}
             </button>
           </div>
+          {shapeError[spec.id] && <p className="tx-error">{shapeError[spec.id]}</p>}
+        </> : <>
+          <ul className="tx-ideas">
+            {derived[spec.id].ideas!.map((idea, index) => {
+              const piece = derived[spec.id]?.pieces?.[String(index)]
+              return <li key={`${spec.id}-${index}`} className={`tx-idea ${piece ? 'has-piece' : ''}`}>
+                <div className="tx-idea-top">
+                  <div className="tx-idea-main">
+                    <b>{idea.title}</b>
+                    {idea.angle && <span className="tx-idea-angle">{idea.angle}</span>}
+                  </div>
+                  <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
+                    {busyShape === `${spec.id}:${index}` ? 'بيتولّد…' : piece ? 'أعد التوليد' : 'ولّد'}
+                  </button>
+                </div>
+                {piece && <div className="tx-idea-piece">
+                  <ShapeView output={piece} />
+                  <div className="tx-derived-actions">
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
+                    <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
+                  </div>
+                </div>}
+              </li>
+            })}
+          </ul>
           {shapeError[spec.id] && <p className="tx-error">{shapeError[spec.id]}</p>}
         </>}
       </section>)}
