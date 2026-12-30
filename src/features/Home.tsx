@@ -37,6 +37,51 @@ const toneRule = { text: 'لا نخاطب القارئ بـ«عزيزي العم
 // own example copy, so it never reads the person's patterns.
 const tone = 'رصين وواضح'
 
+// «كيف يعمل» على الرئيسية: العمود الشمال كان فاضي. ده اللي بيوصل للمحرك
+// فعلًا قبل ما يكتب، بنفس ترتيب الاسترجاع في الوركر: طبقات الهوية، بنك مفردات
+// السوق، الإطار الكتابي اللي بيتختار على حسب الهدف، الأمثلة المعتمدة، وبعدهم
+// المحرك، وبعدهم المراجعة قبل الاعتماد. مفيش لون ولا خط جديد.
+const RAG_INPUTS = [
+  { label: 'طبقات هوية علامتك', detail: 'النبرة، الجمهور، الممنوعات، ولهجة سوقك' },
+  { label: 'بنك مفردات السوق', detail: 'مفردات لهجتك، مش فصحى مترجمة' },
+  { label: 'إطار كتابة حسب الهدف', detail: 'المحرك يختاره من شكل الطلب' },
+  { label: 'أمثلة معتمدة منك', detail: 'قطع وافقت عليها، تروح للمحرك بالحرف' },
+]
+
+// الأربع خطوات في عمود الكلام: سطر قصير لكل خطوة، بنفس علامات الأرقام اللي
+// في الكارت، من غير أيقونات جديدة. الهدف إن العمود يوازن الكارت من غير ما نمد
+// الكارت نفسه.
+const HOW_STEPS = [
+  { title: 'ابنِ هوية علامتك مرة واحدة', detail: 'تملأها مرة، وتعدّلها وقت ما تحتاج' },
+  { title: 'اطلب المحتوى', detail: 'اكتب الفكرة والقناة والهدف، أو اطلبها بصوتك' },
+  { title: 'المحرك يسترجع موادك ويكتب', detail: 'يختار من هويتك، ويكتب Hook ونصًا وCall to Action' },
+  { title: 'راجع واعتمد', detail: 'لا ينشر إلا ما توافق عليه، وتعديلك يلحق كل نص بعده' },
+]
+
+function HomeRag() {
+  return <div className="pub-rag" aria-label="ما يصل إلى المحرك قبل الكتابة">
+    <h3 className="pub-rag-title">RAG وليس Fine-tuning</h3>
+    <p className="pub-rag-lead">
+      <b>مش بندرّب الموديل على بياناتك.</b> بنسترجع موادك وقت الطلب — طبقات هويتك، مفردات لهجتك، الإطار المناسب، وأمثلتك المعتمدة — وبنبعتها مع الطلب. فالنص بيطلع من موادك إنت، وأي تعديل في الهوية بيلحق كل نص بعدها.
+    </p>
+    <ol className="pub-rag-list">
+      {RAG_INPUTS.map((row, index) => <li key={row.label}>
+        <i>{['١', '٢', '٣', '٤'][index]}</i>
+        <div><b>{row.label}</b><span>{row.detail}</span></div>
+      </li>)}
+    </ol>
+    <div className="pub-rag-flow" aria-hidden="true" />
+    <div className="pub-rag-model">
+      <b>المحرك يكتب</b>
+      <small>من موادك، مش من الصفر</small>
+    </div>
+    <div className="pub-rag-review">
+      <b>مراجعة قبل الاعتماد</b>
+      <span>القواعد بتمسك المخالفة، والاعتماد قرارك</span>
+    </div>
+  </div>
+}
+
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
   const [marketTab, setMarketTab] = useState(0)
@@ -115,13 +160,30 @@ export function Home() {
             المتن اللي في المساحة، عشان ما يبقاش فيه نسختين بيتفرقوا مع الوقت.
             الـid فاضل زي ما هو عشان أي لينك قديم على #how يفضل شغال. */}
         <section className="pub-section pub-home-how" id="how">
-          <div className="pub-section-head">
+          <div className="pub-section-head pub-how-head">
             <span className="pub-eyebrow"> كيف يعمل</span>
             <h2>من هوية علامتك إلى نص معتمد</h2>
-            <p>أربع خطوات، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل</p>
           </div>
-          <div className="pub-how-entry">
-            <Link className="pub-btn pub-btn-outline" to="/how">كيف يعمل بالتفصيل</Link>
+          <div className="pub-how-grid">
+            <div className="pub-how-copy">
+              <p className="pub-how-lead"><b>أربع خطوات</b>، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل</p>
+              <ol className="pub-how-mini">
+                {HOW_STEPS.map((step, index) => <li key={step.title}>
+                  <i>{['١', '٢', '٣', '٤'][index]}</i>
+                  <div><b>{step.title}</b><span>{step.detail}</span></div>
+                </li>)}
+              </ol>
+              <div className="pub-how-model">
+                <b>النص يخرج جاهزًا للنشر</b>
+                <small>Hook يشدّ، ونص بلغة سوقك، وCall to Action واضح</small>
+              </div>
+              <div className="pub-how-review">
+                <b>التفاصيل خطوة بخطوة</b>
+                <span>الطبقات والاسترجاع والمراجعة</span>
+                <Link className="pub-btn pub-btn-outline" to="/how">كيف يعمل بالتفصيل</Link>
+              </div>
+            </div>
+            <HomeRag />
           </div>
         </section>
 
