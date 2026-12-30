@@ -181,6 +181,8 @@ export function Transcribe() {
   const [derived, setDerived] = useState<Record<string, ShapeEntry>>({})
   const [busyShape, setBusyShape] = useState<string | null>(null)
   const [shapeError, setShapeError] = useState<Record<string, string>>({})
+  // فشل القطعة بيتسجل على صف الفكرة نفسها، عشان زرار «حاول مرة أخرى» يبقى جنبها.
+  const [pieceError, setPieceError] = useState<Record<string, string>>({})
   const [coreBusy, setCoreBusy] = useState(false)
   const [coreError, setCoreError] = useState('')
   const [allState, setAllState] = useState<{ running: boolean; done: number; total: number; current: string }>({ running: false, done: 0, total: 0, current: '' })
@@ -440,6 +442,7 @@ export function Transcribe() {
     try {
       const res = await generateIdeas(brand.writeRequest, spec, result?.transcript || '')
       if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
+      setShapeError(current => ({ ...current, [shape]: '' }))
       setDerived(current => {
         const next = { ...current, [shape]: { ...(current[shape] || {}), ideas: res.ideas } }
         if (activeId) brand.saveDerived(activeId, shape, next[shape] as unknown as Record<string, unknown>)
@@ -456,7 +459,8 @@ export function Transcribe() {
     setBusyShape(`${shape}:${index}`)
     try {
       const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea)
-      if (!res.ok) { setShapeError(current => ({ ...current, [shape]: res.error })); return }
+      if (!res.ok) { setPieceError(current => ({ ...current, [`${shape}:${index}`]: res.error })); return }
+      setPieceError(current => { const next = { ...current }; delete next[`${shape}:${index}`]; return next })
       setDerived(current => {
         const entry = current[shape] || {}
         const next = { ...current, [shape]: { ...entry, pieces: { ...(entry.pieces || {}), [String(index)]: res.output } } }
@@ -639,7 +643,7 @@ export function Transcribe() {
           {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
           <div className="tx-derived-actions">
             <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runIdeas(spec.id)} disabled={busyShape !== null || !activeId || allState.running}>
-              {busyShape === `${spec.id}:ideas` ? 'بيجيب أفكار…' : `هات أفكار ${spec.label}`}
+              {busyShape === `${spec.id}:ideas` ? 'بيجيب أفكار…' : shapeError[spec.id] ? 'حاول مرة أخرى' : `هات أفكار ${spec.label}`}
             </button>
           </div>
           {shapeError[spec.id] && <p className="tx-error">{shapeError[spec.id]}</p>}
@@ -654,9 +658,10 @@ export function Transcribe() {
                     {idea.angle && <span className="tx-idea-angle">{idea.angle}</span>}
                   </div>
                   <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
-                    {busyShape === `${spec.id}:${index}` ? 'بيتولّد…' : piece ? 'أعد التوليد' : 'ولّد'}
+                    {busyShape === `${spec.id}:${index}` ? 'بيتولّد…' : pieceError[`${spec.id}:${index}`] ? 'حاول مرة أخرى' : piece ? 'أعد التوليد' : 'ولّد'}
                   </button>
                 </div>
+                {pieceError[`${spec.id}:${index}`] && <p className="tx-error tx-idea-error">{pieceError[`${spec.id}:${index}`]}</p>}
                 {piece && <div className="tx-idea-piece">
                   <ShapeView output={piece} />
                   <div className="tx-derived-actions">
