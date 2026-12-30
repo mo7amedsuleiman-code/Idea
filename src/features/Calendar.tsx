@@ -240,12 +240,6 @@ export function Calendar() {
                       disabled={!canEdit}
                       onBlur={e => { const value = e.target.value.trim(); if (value !== (piece.title || piece.body.slice(0, 90))) save(piece.id, { title: value }) }}
                     />
-                    {piece.imageId && <span className="cal-cell-thumb" title="صورة مربوطة باليوم">
-                      {thumbs[piece.imageId]
-                        ? <img src={thumbs[piece.imageId]} alt="صورة اليوم" />
-                        : <span className="cal-cell-thumb-ph" />}
-                      {(piece.imageIds?.length || 1) > 1 && <em>{arabicDigits(piece.imageIds?.length || 1)}</em>}
-                    </span>}
                     <div className="cal-lib-row">
                       <PickerMenu label="من المكتبة" icon={<Library size={12} />} disabled={!canEdit}>
                         {close => <>
