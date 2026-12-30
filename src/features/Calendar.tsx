@@ -152,7 +152,7 @@ export function Calendar() {
         <table className="cal-table">
           <thead>
             <tr>
-              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>الموضوع / الكابشن</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
+              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
             </tr>
           </thead>
           <tbody>
@@ -187,7 +187,7 @@ export function Calendar() {
                 {!piece ? <>
                   <td data-label="المنصات" className="cal-muted">—</td>
                   <td data-label="نوع المحتوى" className="cal-muted">—</td>
-                  <td data-label="الموضوع / الكابشن">
+                  <td data-label="المحتوى">
                     <PickerMenu label="اختر من المكتبة" icon={<Library size={13} />} disabled={!canEdit}>
                       {close => <>
                         {store.pieces.length === 0
@@ -201,6 +201,7 @@ export function Calendar() {
                       </>}
                     </PickerMenu>
                   </td>
+                  <td data-label="الصور أو الفيديو المصاحب" className="cal-muted">—</td>
                   <td data-label="بريف المصمم" className="cal-muted">—</td>
                   <td data-label="الحالة" className="cal-muted">—</td>
                   <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
@@ -231,7 +232,7 @@ export function Calendar() {
                       {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                     </select>
                   </td>
-                  <td data-label="الموضوع / الكابشن">
+                  <td data-label="المحتوى">
                     <textarea
                       className="cal-text"
                       rows={2}
@@ -252,8 +253,6 @@ export function Calendar() {
                             <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
                             <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
                           </button>)}
-                          <p className="cal-lib-sep">أو اربط صورة من المكتبة بالقطعة دي</p>
-                          {imagesMenu(close, image => save(piece.id, { imageId: image.id, imageIds: [...(piece.imageIds || []), image.id].filter((id, i, all) => all.indexOf(id) === i) }))}
                         </>}
                       </PickerMenu>
                       <PickerMenu label="منشور آخر في نفس اليوم" icon={<Plus size={12} />} disabled={!canEdit}>
@@ -264,6 +263,25 @@ export function Calendar() {
                             <span className="cal-lib-when">{candidate.scheduledAt ? `مجدول ${arabicDigits(Number(candidate.scheduledAt.slice(8, 10)))} ${MONTHS[Number(candidate.scheduledAt.slice(5, 7)) - 1]}` : statusLabel[candidate.status]}</span>
                           </button>)}
                       </PickerMenu>
+                    </div>
+                  </td>
+                  <td data-label="الصور أو الفيديو المصاحب">
+                    <div className="cal-media">
+                      {(() => {
+                        const ids = piece.imageIds?.length ? piece.imageIds : (piece.imageId ? [piece.imageId] : [])
+                        if (!ids.length) return <span className="cal-media-empty">مفيش صور</span>
+                        return <div className="cal-media-thumbs">
+                          {ids.map(id => <span className="cal-media-thumb" key={id}>
+                            {thumbs[id] ? <img src={thumbs[id]} alt="صورة مصاحبة" /> : <span className="cal-cell-thumb-ph" />}
+                            <button type="button" className="cal-media-remove" title="شيل الصورة" aria-label="شيل الصورة" disabled={!canEdit}
+                              onClick={() => save(piece.id, { imageIds: ids.filter(x => x !== id), imageId: ids.filter(x => x !== id)[0] || null })}>×</button>
+                          </span>)}
+                        </div>
+                      })()}
+                      <PickerMenu label="من المكتبة" icon={<Library size={12} />} disabled={!canEdit}>
+                        {close => imagesMenu(close, image => save(piece.id, { imageId: image.id, imageIds: [...(piece.imageIds || (piece.imageId ? [piece.imageId] : [])), image.id].filter((id, i, all) => all.indexOf(id) === i) }))}
+                      </PickerMenu>
+                      <span className="cal-media-note">فيديو: مش متاح لسه</span>
                     </div>
                   </td>
                   <td data-label="بريف المصمم">
