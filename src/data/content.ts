@@ -247,6 +247,8 @@ export interface ContentPiece {
    *  الحقل مش موجود = الاختيار التلقائي (الأقرب للطلب). [] = اختار إن الطلب
    *  يمشي بلا أمثلة. الاختيار بيخص الطلب ده وحده، مش المساحة. */
   exampleIds?: string[]
+  /** صورة من مكتبة الصور مربوطة بالقطعة (D1). فاضي = مفيش صورة. */
+  imageId?: string
   // the text
   title: string
   body: string

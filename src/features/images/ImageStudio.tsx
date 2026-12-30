@@ -10,6 +10,7 @@ import { useSession } from '../../lib/session'
 import { useBrandData } from '../brand/store'
 import type { ContentPiece } from '../../data/content'
 import { ASPECTS, composeImage, downloadImage, generateImage, imageTextFor, type Aspect } from '../transcribe/image'
+import { compressForLibrary, saveImage } from '../../lib/images'
 import type { DerivedOutput, ShapeId } from '../transcribe/derive'
 import './images.css'
 
@@ -52,7 +53,8 @@ function linesFromText(text: string) {
 }
 
 export function ImageStudio() {
-  const { token } = useSession()
+  const { token, activeWorkspace } = useSession()
+  const workspaceId = activeWorkspace?.id || ''
   const brand = useBrandData()
   const pieces = brand.pieces || []
 
@@ -69,6 +71,8 @@ export function ImageStudio() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [savedNote, setSavedNote] = useState('')
 
   const chosen = useMemo(() => pieces.find(piece => piece.id === pieceId) || null, [pieces, pieceId])
   const aspect = ASPECT_CHOICES.find(choice => choice.id === aspectId)?.aspect ?? ASPECTS.carousel
@@ -129,6 +133,31 @@ export function ImageStudio() {
       setError(err instanceof Error ? err.message : 'تعذّر توليد الصورة.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  // الحفظ في المكتبة: ضغط ثم رفع. لو الصورة كبيرة بعد الضغط، الرسالة بتقول
+  // الحجم والحد بدل ما ترفض من غير سبب.
+  const saveToLibrary = async () => {
+    if (!composed) return
+    setSaving(true)
+    setSavedNote('')
+    setError('')
+    try {
+      const packed = await compressForLibrary(composed)
+      const res = await saveImage(token, workspaceId, {
+        data: packed.data,
+        title: heading || line || 'صورة من توليد صور',
+        shape: aspectId,
+        width: packed.width,
+        height: packed.height,
+      })
+      if (!res?.id) throw new Error('الصورة ما اتحفظتش. جرّب تاني.')
+      setSavedNote(`اتحفظت في المكتبة (${Math.round(packed.bytes / 1024)} ك.ب، ${packed.width}×${packed.height}). هتلاقيها في «مكتبة المحتوى» ← «الصور».`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'الصورة ما اتحفظتش.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -206,7 +235,9 @@ export function ImageStudio() {
       </div>
       <div className="img-actions">
         <button type="button" className="button button-outline" onClick={() => void recompose()} disabled={!photo || busy}>طبّق النص</button>
+        {composed && <button type="button" className="button button-outline" onClick={() => void saveToLibrary()} disabled={saving}>{saving ? 'بيتحفظ…' : 'حفظ في المكتبة'}</button>}
       </div>
+      {savedNote && <p className="img-note">{savedNote}</p>}
 
       {composed
         ? <figure className="img-result">

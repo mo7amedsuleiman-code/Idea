@@ -6,9 +6,12 @@ import { SectionTitle } from '../components/ui/SectionTitle'
 import { arabicDigits } from '../data/brand'
 import { CONTENT_TYPES, PIECE_STATUSES, isApproved, statusLabel, statusTone, type PieceStatus } from '../data/content'
 import { useBrandData } from './brand/store'
+import { useSession } from '../lib/session'
+import { getImage, listImages, type LibraryImage } from '../lib/images'
 import { canApprove, canEditText, useCaps } from './team/caps'
 import { PLATFORM_MARKS, markOf } from './calendar/platform-marks'
 import { DismissableDetails, PickerMenu } from './calendar/menus'
+import './content/library-images.css'
 
 const WEEK = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -40,6 +43,51 @@ export function Calendar() {
   const [picker, setPicker] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState('')
   const [removing, setRemoving] = useState('')
+  // صور المكتبة: نفس المنتقي، وبيظهر منها ثامبنيل. اختيار صورة لوحده = يوم
+  // صورة بس، واختيارها مع قطعة = نص وصورة في نفس اليوم.
+  const { token, activeWorkspace } = useSession()
+  const workspaceId = activeWorkspace?.id || ''
+  const [images, setImages] = useState<LibraryImage[]>([])
+  const [thumbs, setThumbs] = useState<Record<string, string>>({})
+
+  const loadImages = async () => {
+    if (!token || !workspaceId || images.length) return
+    try {
+      const res = await listImages(token, workspaceId)
+      setImages(Array.isArray(res?.images) ? res.images : [])
+    } catch { /* القايمة النصية لسه شغالة حتى لو الصور ما جاتش */ }
+  }
+
+  const loadThumb = async (id: string) => {
+    if (!token || !workspaceId || thumbs[id]) return
+    try {
+      const res = await getImage(token, workspaceId, id)
+      if (res?.image?.data) setThumbs(current => ({ ...current, [id]: res.image!.data }))
+    } catch { /* صورة واحدة مش مشكلة */ }
+  }
+
+  // صورة على يوم فاضي: بنعمل قطعة بالعنوان بتاع الصورة وبنربطها.
+  const scheduleImageOnly = (image: LibraryImage, day: string) => {
+    const piece = store.addManualPiece({ title: image.title || 'صورة من المكتبة', body: '', channels: ['instagram'], typeId: 'social', status: 'draft' })
+    if (!piece) return
+    store.schedulePiece(piece.id, day)
+    store.editRow(piece.id, { imageId: image.id })
+    flash()
+  }
+
+  const imagesMenu = (close: () => void, onPick: (image: LibraryImage) => void) => {
+    void loadImages()
+    if (!images.length) return <p className="muted-note">مفيش صور في المكتبة لسه.</p>
+    return <div className="cal-lib-images">
+      {images.map(image => {
+        // الثامبنيل بيتجاب على طول للقايمة القصيرة، مش مستني الماوس.
+        if (!thumbs[image.id]) void loadThumb(image.id)
+        return <button key={image.id} className="cal-lib-image" onClick={() => { onPick(image); close() }}>
+        {thumbs[image.id] ? <img src={thumbs[image.id]} alt={image.title || 'صورة'} /> : <span className="cal-lib-image-ph" />}
+        <span>{image.title || 'بدون عنوان'}</span>
+      </button>})}
+    </div>
+  }
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -137,12 +185,16 @@ export function Calendar() {
                   <td data-label="نوع المحتوى" className="cal-muted">—</td>
                   <td data-label="الموضوع / الكابشن">
                     <PickerMenu label="اختر من المكتبة" icon={<Library size={13} />} disabled={!canEdit}>
-                      {close => store.pieces.length === 0
-                        ? <p className="muted-note">المكتبة فاضية لسه.</p>
-                        : store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" onClick={() => { store.schedulePiece(candidate.id, key); flash(); close() }}>
-                          <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                          <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
-                        </button>)}
+                      {close => <>
+                        {store.pieces.length === 0
+                          ? <p className="muted-note">المكتبة فاضية لسه.</p>
+                          : store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" onClick={() => { store.schedulePiece(candidate.id, key); flash(); close() }}>
+                            <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                            <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                          </button>)}
+                        <p className="cal-lib-sep">أو صورة من المكتبة (يوم صورة بس)</p>
+                        {imagesMenu(close, image => scheduleImageOnly(image, key))}
+                      </>}
                     </PickerMenu>
                   </td>
                   <td data-label="بريف المصمم" className="cal-muted">—</td>
@@ -185,10 +237,14 @@ export function Calendar() {
                     />
                     <div className="cal-lib-row">
                       <PickerMenu label="من المكتبة" icon={<Library size={12} />} disabled={!canEdit}>
-                        {close => store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) }); close() }}>
-                          <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
-                          <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
-                        </button>)}
+                        {close => <>
+                          {store.pieces.map(candidate => <button key={candidate.id} className="cal-lib-item" disabled={!canEdit} onClick={() => { save(piece.id, { title: candidate.title || candidate.body.slice(0, 40) }); close() }}>
+                            <span>{candidate.title || candidate.body.slice(0, 40) || 'بدون عنوان'}</span>
+                            <Badge tone={statusTone[candidate.status]}>{statusLabel[candidate.status]}</Badge>
+                          </button>)}
+                          <p className="cal-lib-sep">أو اربط صورة من المكتبة بالقطعة دي</p>
+                          {imagesMenu(close, image => save(piece.id, { imageId: image.id }))}
+                        </>}
                       </PickerMenu>
                       <PickerMenu label="منشور آخر في نفس اليوم" icon={<Plus size={12} />} disabled={!canEdit}>
                         {close => store.pieces.filter(candidate => candidate.scheduledAt !== key).length === 0

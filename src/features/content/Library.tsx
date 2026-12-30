@@ -1,15 +1,18 @@
 import { DismissableDetails } from '../calendar/menus'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '../brand/parts'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, FileText, PenLine, PencilLine, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { CheckCircle2, FileText, Image as ImageIcon, PenLine, PencilLine, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/SectionTitle'
 import { CONTENT_TYPES, formatWhen, isApproved, statusLabel, statusTone, type PieceStatus, executionStateText } from '../../data/content'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from '../brand/store'
+import { useSession } from '../../lib/session'
+import { deleteImage, getImage, listImages, type LibraryImage } from '../../lib/images'
 import { PLATFORM_MARKS } from '../calendar/platform-marks'
 import { foreignLineSnippet, foreignProseLines } from './language'
+import './library-images.css'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
   { id: 'all', label: 'الكل' },
@@ -22,6 +25,46 @@ const filters: { id: 'all' | PieceStatus; label: string }[] = [
 
 export function Library() {
   const store = useBrandData()
+  const { token, activeWorkspace } = useSession()
+  // صور المكتبة: بتتخزن في D1، والقايمة بترجع من غير البيانات — الثامبنيل
+  // بيتجاب لكل صورة عند الحاجة وبيتكاش في الذاكرة.
+  const [tab, setTab] = useState<'text' | 'images'>('text')
+  const [images, setImages] = useState<LibraryImage[]>([])
+  const [thumbs, setThumbs] = useState<Record<string, string>>({})
+  const [imagesState, setImagesState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [imagesError, setImagesError] = useState('')
+  const [openImage, setOpenImage] = useState<{ id: string; data: string } | null>(null)
+  const [deleteImageId, setDeleteImageId] = useState<string | null>(null)
+  const [imageNote, setImageNote] = useState('')
+
+  const workspaceId = activeWorkspace?.id || ''
+
+  const loadImages = async () => {
+    if (!token || !workspaceId) return
+    setImagesState('loading')
+    setImagesError('')
+    try {
+      const res = await listImages(token, workspaceId)
+      const rows = Array.isArray(res?.images) ? res.images : []
+      setImages(rows)
+      setImagesState('idle')
+      // ثامبنيل أول ٢٤ صورة بس، والباقي عند الطلب.
+      for (const row of rows.slice(0, 24)) void loadThumb(row.id)
+    } catch (err) {
+      setImagesState('error')
+      setImagesError(err instanceof Error ? err.message : 'معرفناش نجيب صور المكتبة.')
+    }
+  }
+
+  const loadThumb = async (id: string) => {
+    if (!token || !workspaceId || thumbs[id]) return
+    try {
+      const res = await getImage(token, workspaceId, id)
+      if (res?.image?.data) setThumbs(current => ({ ...current, [id]: res.image!.data }))
+    } catch { /* صورة واحدة فشلت مش مشكلة القايمة */ }
+  }
+
+  useEffect(() => { if (tab === 'images' && imagesState === 'idle' && images.length === 0) void loadImages() }, [tab])
   const [filter, setFilter] = useState<'all' | PieceStatus>('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -37,6 +80,34 @@ export function Library() {
   const visible = store.pieces
     .filter(p => filter === 'all' || p.status === filter)
     .filter(p => !query.trim() || p.title.includes(query) || p.body.includes(query) || p.typeLabel.includes(query))
+
+  // فتح صورة كاملة، وحذفها من D1 مع تحديث القايمة.
+  const openLibraryImage = async (id: string) => {
+    if (!token || !workspaceId) return
+    try {
+      const res = await getImage(token, workspaceId, id)
+      if (res?.image?.data) {
+        setOpenImage({ id, data: res.image.data })
+        setThumbs(current => ({ ...current, [id]: res.image!.data }))
+      } else setImageNote('الصورة دي مش موجودة.')
+    } catch (err) {
+      setImageNote(err instanceof Error ? err.message : 'معرفناش نفتح الصورة.')
+    }
+  }
+
+  const removeLibraryImage = async (id: string) => {
+    if (!token || !workspaceId) return
+    try {
+      await deleteImage(token, workspaceId, id)
+      setImages(current => current.filter(image => image.id !== id))
+      setThumbs(current => { const next = { ...current }; delete next[id]; return next })
+      setDeleteImageId(null)
+      setImageNote('الصورة اتحذفت من المكتبة.')
+    } catch (err) {
+      setDeleteImageId(null)
+      setImageNote(err instanceof Error ? err.message : 'الصورة ما اتحذفتش.')
+    }
+  }
 
   const selected = selectedId ? store.pieceById(selectedId) : undefined
   const deleting = deleteId ? store.pieceById(deleteId) : undefined
@@ -82,12 +153,60 @@ export function Library() {
     />}
 
     <div className="chip-row">
+      <button className={`chip ${tab === 'text' ? 'active' : ''}`} onClick={() => setTab('text')}>النصوص <span>{store.pieces.length}</span></button>
+      <button className={`chip ${tab === 'images' ? 'active' : ''}`} onClick={() => setTab('images')}>الصور <span>{images.length}</span></button>
+    </div>
+
+    {tab === 'images' && <section className="panel table-panel">
+      <SectionTitle title="صور المكتبة" subtitle="كل صورة محفوظة من «توليد صور»: JPEG مضغوط، بحد ٤٠٠ ك.ب للصورة." />
+      {imageNote && <p className="muted-note" style={{ padding: '0 0 10px' }}>{imageNote}</p>}
+      {imagesState === 'error' && <p className="inline-warn" role="alert">{imagesError}</p>}
+      {imagesState === 'loading' && images.length === 0 && <p className="muted-note">بنجيب الصور…</p>}
+      {imagesState === 'idle' && images.length === 0 && <p className="muted-note">مفيش صور محفوظة لسه. ولّد صورة من «توليد صور» واضغط «حفظ في المكتبة».</p>}
+      <div className="lib-images">
+        {images.map(image => <article className="lib-image-card" key={image.id}>
+          <button type="button" className="lib-image-open" onClick={() => void openLibraryImage(image.id)} onMouseEnter={() => void loadThumb(image.id)} aria-label={`فتح صورة ${image.title || ''}`}>
+            {thumbs[image.id]
+              ? <img src={thumbs[image.id]} alt={image.title || 'صورة من المكتبة'} loading="lazy" />
+              : <span className="lib-image-placeholder"><ImageIcon size={18} /></span>}
+          </button>
+          <div className="lib-image-meta">
+            <strong>{image.title || 'بدون عنوان'}</strong>
+            <small>{image.width}×{image.height} · {Math.round(image.bytes / 1024)} ك.ب</small>
+          </div>
+          <div className="lib-image-actions">
+            <button type="button" className="button button-outline button-small" onClick={() => void openLibraryImage(image.id)}>فتح</button>
+            <button type="button" className="icon-button row-delete" title="حذف" aria-label={`حذف صورة ${image.title || ''}`} onClick={() => setDeleteImageId(image.id)}><Trash2 size={15} /></button>
+          </div>
+        </article>)}
+      </div>
+    </section>}
+
+    {deleteImageId && <Modal
+      title="حذف صورة"
+      onClose={() => setDeleteImageId(null)}
+      footer={<>
+        <button className="button button-outline" onClick={() => setDeleteImageId(null)}>إلغاء</button>
+        <button className="button button-danger" onClick={() => void removeLibraryImage(deleteImageId)}>حذف نهائي</button>
+      </>}
+    >
+      <p>الصورة هتتشال من مكتبة المساحة نهائيًا. الحذف ما بيترجعش.</p>
+    </Modal>}
+
+    {openImage && <Modal title="صورة من المكتبة" onClose={() => setOpenImage(null)} footer={<>
+      <button className="button button-outline" onClick={() => setOpenImage(null)}>إغلاق</button>
+      <a className="button button-primary" href={openImage.data} download={`siyaq-${openImage.id}.jpg`}>تنزيل الصورة</a>
+    </>}>
+      <img className="lib-image-full" src={openImage.data} alt="صورة من المكتبة" />
+    </Modal>}
+
+    <div className="chip-row">
       {filters.map(f => <button key={f.id} className={`chip ${filter === f.id ? 'active' : ''}`} onClick={() => setFilter(f.id)}>
         {f.label} <span>{counts[f.id]}</span>
       </button>)}
     </div>
 
-    {store.pieces.length === 0 ? <section className="panel empty-piece">
+    {tab === 'text' && (store.pieces.length === 0 ? <section className="panel empty-piece">
       <FileText size={22} />
       <strong>المكتبة فاضية</strong>
       <span>أول نص يخرج من الاستوديو ويُعتمد سيظهر هنا.</span>
@@ -220,7 +339,7 @@ export function Library() {
           </DismissableDetails>
         </>}
       </section>
-    </div>}
+    </div>)}
 
     {editRequest && <Modal title="اطلب تعديل من الفريق" onClose={() => setEditRequest(null)} footer={<>
       <button className="button button-outline" onClick={() => setEditRequest(null)}>إلغاء</button>

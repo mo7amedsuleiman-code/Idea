@@ -282,6 +282,7 @@ interface BrandStore {
     marketId?: string; marketName?: string; formatId?: string; formatLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
     scheduledTime?: string | null
+    imageId?: string | null
   }) => void
   pieceById: (id: string) => ContentPiece | undefined
   // The server copy of this workspace: its state, and the decisions the person
@@ -1522,7 +1523,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     title?: string; body?: string; channels?: string[]; typeId?: string; typeLabel?: string
     marketId?: string; marketName?: string; formatId?: string; formatLabel?: string
     status?: import('../../data/content').PieceStatus; designerBrief?: string; scheduledAt?: string | null
-    scheduledTime?: string | null
+    scheduledTime?: string | null; imageId?: string | null
   }) => {
     const now = new Date().toISOString()
     const clean = patch.scheduledAt === undefined
@@ -1546,6 +1547,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       if (patch.formatLabel !== undefined) next.formatLabel = patch.formatLabel
       if (patch.scheduledAt !== undefined) next.scheduledAt = clean
       if (patch.scheduledTime !== undefined) next.scheduledTime = cleanTime
+      // الصورة المربوطة: معرّفها من مكتبة الصور، وفاضي = مفيش صورة.
+      if (patch.imageId !== undefined) next.imageId = patch.imageId || undefined
       if (patch.status !== undefined && patch.status !== p.status) {
         next.status = patch.status
         if (isApproved(patch.status)) { next.approvedAt = now; next.approvedBy = 'أنت' }
