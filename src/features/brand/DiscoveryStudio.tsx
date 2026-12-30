@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, TriangleAlert, Upload, X } from 'lucide-react'
 import { DOC_TYPES } from './extract'
 import { Badge } from '../../components/ui/Badge'
-import { arabicDigits, extractMax } from '../../data/brand'
+import { arabicDigits, extractMax, marketDialectCode, PROFILE_DIALECTS, dialectName } from '../../data/brand'
 import { useBrandData } from './store'
 import { EmptyState, ErrorState, ForbiddenState, LoadingInline, Modal, Progress, ScreenHead, Skeletons, Toast, useScreenState } from './parts'
 import { useSpeech, speechLangFor, SPEECH_LANG_LABEL } from './speech'
@@ -27,9 +27,22 @@ export function DiscoveryStudio() {
   const { state, retry } = useScreenState()
   const [step, setStep] = useState(1)
   const [draft, setDraft] = useState<Record<string, string>>({})
-  // الميكروفون: لهجة العلامة بتحدد لغة التعرف، وكل سؤال بيكتب في مسوّدته.
-  const brandDialect = (store.profiles[0] as unknown as { dialect?: string })?.dialect ?? null
+  // لغة الميكروفون: لهجة العلامة من هويتها، وبعدها لهجة سوق المساحة، وبعدها
+  // أول نمط كتابة — والاختيار اليدوي بيغلب الكل. المصدر بيتكتب جنب الليبل.
+  const identityDialect = (store.profile.languages || []).find(language => language.language === 'ar' && language.dialect)?.dialect || null
+  const marketDialect = store.markets.find(item => item.id === store.workspaceMarketId) ? marketDialectCode(store.markets.find(item => item.id === store.workspaceMarketId)!) : null
+  const profileDialect = (store.profiles[0] as unknown as { dialect?: string })?.dialect || null
+  const [dialectPick, setDialectPick] = useState<string>('')
+  const inherited = identityDialect || marketDialect || profileDialect || null
+  // لو اختار نفس اللهجة الموروثة، المصدر بيفضل زي ما هو مش «اختيارك».
+  const picked = dialectPick && dialectPick !== inherited ? dialectPick : ''
+  const dialectSource: 'manual' | 'identity' | 'market' | 'profile' | 'none' = picked ? 'manual'
+    : identityDialect ? 'identity'
+      : marketDialect ? 'market'
+        : profileDialect ? 'profile' : 'none'
+  const brandDialect = picked || inherited
   const speechLang = speechLangFor(brandDialect)
+  const dialectSourceLabel = dialectSource === 'manual' ? 'اختيارك' : dialectSource === 'identity' ? 'من هوية العلامة' : dialectSource === 'market' ? 'من سوق المساحة' : dialectSource === 'profile' ? 'من نمط الكتابة' : 'مش محددة'
   const [micFor, setMicFor] = useState<string | null>(null)
   const micForRef = useRef<string | null>(null)
   const questionSpeech = useSpeech(speechLang, text => {
@@ -94,7 +107,7 @@ export function DiscoveryStudio() {
           <div className="bi-talk">
             <div>
               <strong>اتكلم عن علامتك</strong>
-              <small>الكلام بينزل في خانة أول سؤال لسه من غير إجابة، وتقدر تعدّله قبل الحفظ. اللغة: {SPEECH_LANG_LABEL[speechLang] || speechLang}.</small>
+              <small>الكلام بينزل في خانة أول سؤال لسه من غير إجابة، وتقدر تعدّله قبل الحفظ. اللهجة: {dialectName(brandDialect || '') || 'مش محددة'} ({dialectSourceLabel}).</small>
             </div>
             <button type="button" className={`bi-mic ${talkSpeech.state === 'listening' ? 'is-live' : ''}`}
               onClick={() => { if (talkSpeech.state === 'listening') { talkSpeech.stop(); return } talkSpeech.reset(); talkSpeech.start() }}>
@@ -129,7 +142,10 @@ export function DiscoveryStudio() {
                     }}>
                     {micFor === q.id && questionSpeech.state === 'listening' ? <><Square size={13} /> وقّف</> : <><Mic size={13} /> اتكلم</>}
                   </button>
-                  <span className="bi-mic-lang">التعرف: {SPEECH_LANG_LABEL[speechLang] || speechLang}</span>
+                  <span className="bi-mic-lang">التعرف: {dialectName(brandDialect || '') || 'مش محدد'} <em>({dialectSourceLabel})</em></span>
+                  <select className="bi-mic-dialect" aria-label="لهجة التعرف" value={brandDialect || ''} onChange={event => setDialectPick(event.target.value)}>
+                    {PROFILE_DIALECTS.ar.filter(entry => entry.id !== 'other' && entry.id !== 'general').map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                  </select>
                   <button className="button button-primary button-small" disabled={!(draft[q.id] ?? '').trim()} onClick={() => { store.answerQuestion(q.id, draft[q.id]); setDraft(d => ({ ...d, [q.id]: '' })) }}>حفظ الإجابة</button>
                 </div>
                 {micFor === q.id && (questionSpeech.interim || questionSpeech.error || questionSpeech.state !== 'idle') && <p className={`bi-mic-state is-${questionSpeech.state}`}>

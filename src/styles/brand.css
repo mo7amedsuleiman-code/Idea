@@ -471,3 +471,5 @@
 .bi-mic-state.is-listening{color:var(--primary)}
 .bi-mic-state.is-error,.bi-mic-state.is-denied{color:#B4232B}
 .bi-mic-state em{font-style:normal;color:var(--text)}
+.bi-mic-lang em{font-style:normal;color:var(--muted);opacity:.85}
+.bi-mic-dialect{font-family:inherit;font-size:10.5px;padding:3px 6px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text)}
