@@ -721,6 +721,9 @@ export function Transcribe() {
               const rowKey = `${spec.id}:${index}`
               const open = !!openPiece[rowKey]
               const failed = pieceError[rowKey]
+              // أي خطأ صورة على الصف ده أو على شريحة منه بيتعرض تحت الفكرة،
+              // مش على مفتاح الشريحة اللي محدش بيراقبه.
+              const imgFailed = Object.entries(imgError).find(([key]) => key === rowKey || key.startsWith(`${rowKey}#`))?.[1] || ''
               return <li key={`${spec.id}-${index}`} className={`tx-idea ${piece ? 'has-piece' : ''}`}>
                 <div className="tx-idea-top">
                   <div className="tx-idea-main">
@@ -752,7 +755,7 @@ export function Transcribe() {
                     </button>
                   </div>
                 </div>}
-                {imgError[rowKey] && <p className="tx-error tx-idea-error">{imgError[rowKey]}</p>}
+                {imgFailed && <p className="tx-error tx-idea-error">{imgFailed}</p>}
                 {piece && open && <div className="tx-idea-piece">
                   {spec.id === 'carousel' && <div className="tx-slides-actions">
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runAllSlides(spec.id, index)} disabled={imgBusy !== null || allState.running}>
