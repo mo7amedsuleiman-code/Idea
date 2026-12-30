@@ -67,9 +67,18 @@ const scoreOf = (tokens: string[], words: { strong: string[]; soft: string[] }) 
  * لهجتين تانيين (زي «شو») — عشان الكلمة العادية زي «خلاص» أو «عندي» ما
  * تتحسبش غلط على لهجة بتقولها.
  */
+// كلمات اللهجة بتقولها هي كمان، فما تتحسبش عليها غلط لما حد يكتب بيها.
+// نفس قوايم «use» اللي في الوركر، عشان الشاشتين والوركر يقولوا نفس الكلام.
+const ALSO_SAYS: Record<string, string[]> = {
+  sa: ['وش', 'كذا', 'الحين', 'أبغى', 'زين', 'مرة', 'بس', 'حيل'],
+  eg: ['إيه', 'ليه', 'كده', 'دلوقتي', 'عايز', 'أوي', 'خالص', 'مش', 'بص', 'كمان'],
+  ae: ['شو', 'شحالك', 'وايد', 'أبغي', 'الحين', 'زين', 'مب'],
+  jo: ['شو', 'ليش', 'هلق', 'بدي', 'كتير', 'منيح', 'مش', 'بص'],
+}
+
 export const foreignMarkers = (code: string): string[] => {
   const norm = (word: string) => normalizeArabic(word)
-  const own = new Set([...(MARKERS[code]?.strong || []), ...(MARKERS[code]?.soft || [])].map(norm))
+  const own = new Set([...(MARKERS[code]?.strong || []), ...(MARKERS[code]?.soft || []), ...(ALSO_SAYS[code] || [])].map(norm))
   const others = Object.entries(MARKERS).filter(([other]) => other !== code)
   const softCount: Record<string, number> = {}
   others.forEach(([, words]) => words.soft.forEach(word => { softCount[norm(word)] = (softCount[norm(word)] || 0) + 1 }))
