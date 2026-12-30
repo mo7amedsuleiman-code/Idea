@@ -24,6 +24,7 @@ export function BrandProfileCard() {
   const [about, setAbout] = useState('')
   const [errors, setErrors] = useState<Partial<Record<BrandLinkId, string>>>({})
   const [kind, setKind] = useState<BrandKind>('marketing')
+  const [imageStyle, setImageStyle] = useState('')
   const [languages, setLanguages] = useState<BrandLanguage[]>([])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -38,6 +39,7 @@ export function BrandProfileCard() {
       linkedin: profile.links.linkedin ?? '',
     })
     setKind(profile.kind ?? 'marketing')
+    setImageStyle(profile.imageStyle ?? '')
     setLanguages((profile.languages ?? []).map(l => ({ ...l })))
     setErrors({})
     setNote('')
@@ -78,6 +80,7 @@ export function BrandProfileCard() {
       name, about, links: next, kind,
       // اللغة بلا لهجة مش لغة: الصفوف الناقصة بتتشال بدل ما تتحفظ فاضية.
       languages: languages.filter(l => l.dialect).map(l => ({ ...l, other: l.other?.trim() || undefined })),
+      imageStyle,
     })
     setEditing(false)
   }
@@ -148,6 +151,14 @@ export function BrandProfileCard() {
             <option value="institutional">مؤسسية — بتكلم موظفين</option>
           </select>
           <small className="field-note">بيحدد شريحة أنماط الكتابة: موظفين للمؤسسية، أو شريحة عملاء للتسويقية.</small>
+        </label>
+      </div>
+
+      <div className="profile-fields">
+        <label className="field">
+          <span>ستايل الصور</span>
+          <textarea rows={3} value={imageStyle} onChange={event => setImageStyle(event.target.value)} placeholder="مثال: تصوير فوتوغرافي واقعي، إضاءة نهارية طبيعية، ألوان دافية" aria-label="ستايل الصور" />
+          <small className="field-note">برومبت الستايل اللي بيتحط في كل صورة بتتولد من القطع. لو سايبه فاضي، بنستخدم ستايل افتراضي موحّد. النص العربي والألوان والمقاسات بتتحدد من الكود.</small>
         </label>
       </div>
 

@@ -184,7 +184,7 @@ interface BrandStore {
   workspaceMarketId: string
   setWorkspaceMarket: (id: string) => void
   setLogo: (logo: string | undefined) => void
-  saveProfileDetails: (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[] }) => void
+  saveProfileDetails: (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[]; imageStyle?: string }) => void
   setPlan: (id: string) => void
   fields: DnaField[]
   versions: DnaVersion[]
@@ -1170,9 +1170,10 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify(logo ? 'تم حفظ صورة العلامة.' : 'حُذفت صورة العلامة.')
   }
 
-  const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[] }) => {
+  const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[]; imageStyle?: string }) => {
     const name = details.name.trim()
     const about = details.about.trim()
+    const imageStyle = String(details.imageStyle ?? '').trim()
     setBrandProfile(current => ({
       ...current,
       name: name || undefined,
@@ -1180,6 +1181,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       links: details.links,
       kind: details.kind ?? current.kind ?? 'marketing',
       languages: details.languages ?? current.languages ?? [],
+      imageStyle: imageStyle || undefined,
     }))
     notify('تم حفظ بروفايل العلامة.')
   }

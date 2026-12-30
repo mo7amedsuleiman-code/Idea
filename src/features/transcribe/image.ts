@@ -1,0 +1,224 @@
+// توليد الصور من القطعة نفسها: صورة فوتوغرافية من Workers AI، وفوقها نص
+// القطعة العربي في المتصفح.
+//
+// المحرك ما بيعرفش يكتب عربي جوه الصورة، فمفيش نص مطلوب منه أصلًا: البرومبت
+// بيطلب صورة من غير أي حرف. والنص العربي بيتحط بعد كده على الصورة بالكانفس
+// بخط العلامة (Cairo) ولون المساحة الأساسي، مع تدرّج غامق تحت النص عشان يتقرا
+// على أي صورة. التنزيل بينزّل الصورة المركّبة، والصورة الخام ليها زرار لوحدها.
+
+import { apiCall } from '../../lib/api'
+import type { DerivedOutput, ShapeId } from './derive'
+import { parseArticle, parseCarousel, parsePosts } from './derive'
+
+export type Aspect = { w: number; h: number; label: string }
+
+/** المقاس حسب الشكل: كاروسيل ٤:٥، ستوري ٩:١٦، بوست ١:١، مقال ١٦:٩. */
+export const ASPECTS: Record<ShapeId | 'story', Aspect> = {
+  carousel: { w: 864, h: 1080, label: '4:5' },
+  posts: { w: 1024, h: 1024, label: '1:1' },
+  article: { w: 1280, h: 720, label: '16:9' },
+  story: { w: 720, h: 1280, label: '9:16' },
+}
+
+export const aspectFor = (shape: ShapeId): Aspect => ASPECTS[shape] ?? ASPECTS.posts
+
+/** نص الشريحة أو القطعة اللي بيتكتب على الصورة: عنوان قصير + سطر واحد. */
+export type ImageText = { heading: string; line: string }
+
+const short = (value: string, max: number) => {
+  const text = String(value || '').replace(/\s+/g, ' ').trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trim()}…`
+}
+
+/** نص الصورة من القطعة: للكاروسيل شريحة محددة، وغير كده أقوى سطر في القطعة. */
+export function imageTextFor(piece: DerivedOutput, slideIndex?: number): ImageText {
+  if (piece.shape === 'carousel') {
+    const { slides } = parseCarousel(piece.body)
+    const slide = slides[Math.min(Math.max(slideIndex ?? 0, 0), Math.max(slides.length - 1, 0))]
+    if (slide) return { heading: short(slide.heading || piece.title, 90), line: short(slide.body, 150) }
+    return { heading: short(piece.title, 90), line: short(piece.body, 150) }
+  }
+  if (piece.shape === 'posts') {
+    const posts = parsePosts(piece.body)
+    const post = posts[Math.min(Math.max(slideIndex ?? 0, 0), Math.max(posts.length - 1, 0))]
+    if (post) return { heading: short(post.hook || piece.title, 90), line: short(post.body, 150) }
+    return { heading: short(piece.title, 90), line: short(piece.body, 150) }
+  }
+  const { blocks } = parseArticle(piece)
+  const first = blocks.find(block => !block.heading && block.text)
+  return { heading: short(piece.title, 90), line: short(first ? first.text : piece.body, 150) }
+}
+
+/** عدد شرائح الكاروسيل، عشان «صور كل الشرائح» تعرف تمشي على كام واحدة. */
+export const slideCount = (piece: DerivedOutput) =>
+  piece.shape === 'carousel' ? Math.max(parseCarousel(piece.body).slides.length, 1) : 1
+
+export type ImageResult =
+  | { ok: true; photo: string; prompt: string; fields?: Record<string, string>; ms?: number }
+  | { ok: false; error: string }
+
+type Ask = {
+  token: string | null | undefined
+  title: string
+  line: string
+  shape: ShapeId
+  aspect: Aspect
+  /** «ستايل الصور» من بروفايل العلامة: لو موجود بيستبدل خانة الستايل. */
+  style?: string
+}
+
+/** نداء واحد للصورة: المحرك بيكتب الست خانات، والوركر يبعتهم لـflux ويرجّعها. */
+export async function generateImage(ask: Ask): Promise<ImageResult> {
+  try {
+    const res = await apiCall<{ image?: string; prompt?: string; fields?: Record<string, string>; ms?: number }>(
+      '/api/image',
+      {
+        title: ask.title,
+        line: ask.line,
+        shape: ask.shape,
+        aspect: { w: ask.aspect.w, h: ask.aspect.h },
+        style: String(ask.style || '').trim(),
+      },
+      { token: ask.token ?? undefined, timeoutMs: 150000 },
+    )
+    const photo = String(res?.image || '')
+    if (!photo.startsWith('data:image/')) return { ok: false, error: 'الصورة رجعت فاضية. جرّب تاني.' }
+    return { ok: true, photo, prompt: String(res?.prompt || ''), fields: res?.fields, ms: res?.ms }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error && err.message ? err.message : 'تعذّر توليد الصورة.' }
+  }
+}
+
+// ---- تركيب النص العربي على الصورة ----
+
+const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
+  const img = new Image()
+  img.onload = () => resolve(img)
+  img.onerror = () => reject(new Error('الصورة مش مقروءة'))
+  img.src = src
+})
+
+const cssVar = (name: string, fallback: string) => {
+  // لون المساحة الأساسي بيتقرا من جذر التطبيق الأول، لأنه هو اللي بيتغيّر مع
+  // الثيم؛ ولو مش موجود، من الصفحة كلها.
+  const roots = [document.querySelector('.app-root'), document.documentElement].filter(Boolean) as Element[]
+  for (const root of roots) {
+    const value = getComputedStyle(root).getPropertyValue(name).trim()
+    if (value) return value
+  }
+  return fallback
+}
+
+/** أسطر النص بعد اللف، من غير ما الخط يصغر لحد ما يختفي. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number) {
+  const words = String(text || '').split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let current = ''
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word
+    if (ctx.measureText(next).width <= maxWidth) { current = next; continue }
+    if (current) lines.push(current)
+    current = word
+    if (lines.length === maxLines) break
+  }
+  if (current && lines.length < maxLines) lines.push(current)
+  if (lines.length === maxLines) {
+    const rest = words.slice(lines.join(' ').split(/\s+/).length)
+    if (rest.length) {
+      let last = lines[maxLines - 1]
+      while (ctx.measureText(`${last}…`).width > maxWidth && last.length > 4) last = last.slice(0, -2)
+      lines[maxLines - 1] = `${last.trim()}…`
+    }
+  }
+  return lines
+}
+
+export type ComposeInput = { heading: string; line: string; aspect: Aspect; brandName?: string }
+
+/**
+ * الصورة المركّبة: الصورة زي ما هي، وتحت تدرّج غامق، وفوقه النص العربي في
+ * نص الشاشة السفلية (مش على وش حد)، وفوق النص خط بلون المساحة الأساسي.
+ */
+export async function composeImage(photo: string, input: ComposeInput): Promise<string> {
+  const img = await loadImage(photo)
+  const { w, h } = input.aspect
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('الكانفس مش متاح')
+
+  // الصورة بتتغطي بالكامل (cover) من غير تشويه.
+  const scale = Math.max(w / img.width, h / img.height)
+  const dw = img.width * scale
+  const dh = img.height * scale
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+
+  const accent = cssVar('--primary', '#2C46E0')
+  const margin = Math.round(w * 0.06)
+  const bandTop = Math.round(h * 0.42)
+  const scrim = ctx.createLinearGradient(0, bandTop, 0, h)
+  scrim.addColorStop(0, 'rgba(12,14,20,0)')
+  scrim.addColorStop(0.45, 'rgba(12,14,20,0.55)')
+  scrim.addColorStop(1, 'rgba(12,14,20,0.88)')
+  ctx.fillStyle = scrim
+  ctx.fillRect(0, bandTop, w, h - bandTop)
+
+  ctx.direction = 'rtl'
+  ctx.textAlign = 'right'
+  const x = w - margin
+  let y = h - margin
+
+  const lineSize = Math.round(w * (w > 1000 ? 0.030 : 0.040))
+  const headSize = Math.round(w * (w > 1000 ? 0.048 : 0.062))
+
+  // السطر: أصغر، تحت.
+  if (input.line) {
+    ctx.font = `500 ${lineSize}px Cairo, system-ui, sans-serif`
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'
+    const lines = wrap(ctx, input.line, w - margin * 2, 3).reverse()
+    for (const text of lines) {
+      ctx.fillText(text, x, y)
+      y -= Math.round(lineSize * 1.45)
+    }
+    y -= Math.round(lineSize * 0.4)
+  }
+
+  // العنوان: أكبر، فوقه.
+  if (input.heading) {
+    ctx.font = `800 ${headSize}px Cairo, system-ui, sans-serif`
+    ctx.fillStyle = '#FFFFFF'
+    const lines = wrap(ctx, input.heading, w - margin * 2, 3).reverse()
+    for (const text of lines) {
+      ctx.fillText(text, x, y)
+      y -= Math.round(headSize * 1.35)
+    }
+    // خط بلون المساحة فوق العنوان.
+    const barWidth = Math.round(w * 0.16)
+    ctx.fillStyle = accent
+    ctx.fillRect(x - barWidth, y - Math.round(headSize * 0.35), barWidth, Math.max(4, Math.round(h * 0.007)))
+    y -= Math.round(headSize * 0.55)
+  }
+
+  // اسم العلامة: أصغر سطر فوق الكل، ولو المساحة ليها اسم.
+  if (input.brandName) {
+    ctx.font = `600 ${Math.round(lineSize * 0.8)}px Cairo, system-ui, sans-serif`
+    ctx.fillStyle = 'rgba(255,255,255,0.78)'
+    ctx.fillText(input.brandName, x, y)
+  }
+
+  return canvas.toDataURL('image/jpeg', 0.92)
+}
+
+/** تنزيل صورة (مركّبة أو خام) بالاسم اللي بيتحدد. */
+export function downloadImage(dataUrl: string, filename: string) {
+  const link = document.createElement('a')
+  link.href = dataUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}

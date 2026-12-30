@@ -2,18 +2,38 @@
 // الكاروسيل شرائح، البوستات بوستات، والمقال عنوان وعناوين فرعية وفقرات.
 
 import { parseArticle, parseCarousel, parsePosts, type DerivedOutput } from './derive'
+import { downloadImage } from './image'
 
-export function ShapeView({ output }: { output: DerivedOutput }) {
+type SlideImageProps = {
+  /** صور الشرائح المركّبة، مفتاحها رقم الشريحة (يبدأ من صفر). */
+  slideImages?: Record<number, string>
+  /** الشريحة اللي بتتصوّر دلوقتي. */
+  slideBusy?: number | null
+  /** زرار صورة لكل شريحة، لما الشاشة تقدر تولّد. */
+  onSlideImage?: (slide: number) => void
+}
+
+export function ShapeView({ output, slideImages, slideBusy, onSlideImage }: { output: DerivedOutput } & SlideImageProps) {
   if (output.shape === 'carousel') {
     const { slides, caption } = parseCarousel(output.body)
     return <div className="shape-carousel">
-      {slides.map(slide => <article className="shape-slide" key={`${slide.index}-${slide.heading}`}>
-        <span className="shape-slide-num">{slide.index}</span>
-        <div className="shape-slide-body">
-          {slide.heading && <b>{slide.heading}</b>}
-          {slide.body && <p>{slide.body}</p>}
-        </div>
-      </article>)}
+      {slides.map((slide, position) => {
+        const image = slideImages?.[position]
+        return <article className={`shape-slide ${image ? 'has-image' : ''}`} key={`${slide.index}-${slide.heading}`}>
+          <span className="shape-slide-num">{slide.index}</span>
+          <div className="shape-slide-body">
+            {image && <img className="shape-slide-image" src={image} alt={`صورة الشريحة ${slide.index}`} />}
+            {slide.heading && <b>{slide.heading}</b>}
+            {slide.body && <p>{slide.body}</p>}
+            {onSlideImage && <div className="shape-slide-actions">
+              <button type="button" className="tx-btn tx-btn-ghost" onClick={() => onSlideImage(position)} disabled={slideBusy != null}>
+                {slideBusy === position ? 'بيتصوّر…' : image ? 'صورة تانية' : 'صورة'}
+              </button>
+              {image && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(image, `siyaq-slide-${slide.index}.jpg`)}>تنزيل</button>}
+            </div>}
+          </div>
+        </article>
+      })}
       {caption.length > 0 && <div className="shape-caption">
         {caption.map((line, i) => line.startsWith('#')
           ? <p key={i} className="shape-tags">{line}</p>

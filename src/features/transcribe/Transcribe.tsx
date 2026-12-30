@@ -12,6 +12,7 @@ import {
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { ShapeView } from './ShapeView'
+import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -199,6 +200,11 @@ export function Transcribe() {
   // القطعة المولّدة بتظهر مطوية في سطر واحد تحت فكرتها، وبتتفتح بـ«عرض» بس،
   // عشان باقي الأفكار تفضل في مكانها مش مدفونة تحت كاروسيل كامل.
   const [openPiece, setOpenPiece] = useState<Record<string, boolean>>({})
+  // صور القطع: في الذاكرة بس، مش بتتكتب على السيرفر. مفتاحها صف الفكرة،
+  // وللكاروسيل مفتاح لكل شريحة: `${spec}:${index}#${slide}`.
+  const [images, setImages] = useState<Record<string, { photo: string; composed: string; prompt: string }>>({})
+  const [imgBusy, setImgBusy] = useState<string | null>(null)
+  const [imgError, setImgError] = useState<Record<string, string>>({})
   const [coreBusy, setCoreBusy] = useState(false)
   const [coreError, setCoreError] = useState('')
   const [allState, setAllState] = useState<{ running: boolean; done: number; total: number; current: string }>({ running: false, done: 0, total: 0, current: '' })
@@ -495,6 +501,51 @@ export function Transcribe() {
     try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, objectiveId: 'engage', channelId: 'instagram', brief })) } catch { /* private mode */ }
   }
 
+  // صورة واحدة: نداء للمحرك، وبعدها النص العربي بيتحط عليها في المتصفح.
+  const runImage = async (shape: ShapeId, index: number, slideIndex?: number) => {
+    const spec = shapeById(shape)
+    const piece = derived[shape]?.pieces?.[String(index)]
+    if (!piece) return
+    const key = `${shape}:${index}${slideIndex == null ? '' : `#${slideIndex}`}`
+    const text = imageTextFor(piece, slideIndex)
+    const aspect: Aspect = aspectFor(shape)
+    setImgBusy(key)
+    setImgError(current => { const next = { ...current }; delete next[key]; return next })
+    try {
+      const res = await generateImage({
+        token,
+        title: piece.title || text.heading,
+        line: text.line || text.heading,
+        shape,
+        aspect,
+        style: brand.profile?.imageStyle,
+      })
+      if (!res.ok) { setImgError(current => ({ ...current, [key]: res.error })); return }
+      const composed = await composeImage(res.photo, {
+        heading: text.heading,
+        line: text.line,
+        aspect,
+        brandName: brand.brandName,
+      })
+      setImages(current => ({ ...current, [key]: { photo: res.photo, composed, prompt: res.prompt } }))
+      if (shape !== 'carousel') setOpenPiece(current => ({ ...current, [`${shape}:${index}`]: true }))
+    } catch (err) {
+      setImgError(current => ({ ...current, [key]: err instanceof Error ? err.message : 'الصورة ما اتركبتش.' }))
+    } finally { setImgBusy(null) }
+  }
+
+  // «صور كل الشرائح»: نداء ورا نداء بالترتيب، وبيكمّل لو واحدة فشلت.
+  const runAllSlides = async (shape: ShapeId, index: number) => {
+    const piece = derived[shape]?.pieces?.[String(index)]
+    if (!piece) return
+    const count = slideCount(piece)
+    setOpenPiece(current => ({ ...current, [`${shape}:${index}`]: true }))
+    for (let slide = 0; slide < count; slide += 1) {
+      if (images[`${shape}:${index}#${slide}`]) continue
+      await runImage(shape, index, slide)
+    }
+  }
+
   const busy = phase === 'duration' || phase === 'running' || phase === 'summary'
   const pending = readPending()
   const deleting = deleteId ? saved.find(item => item.id === deleteId) : undefined
@@ -690,6 +741,9 @@ export function Transcribe() {
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => setOpenPiece(current => ({ ...current, [rowKey]: !current[rowKey] }))} aria-expanded={open}>
                       {open ? 'إخفاء' : 'عرض'}
                     </button>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index, spec.id === 'carousel' ? 0 : undefined)} disabled={imgBusy !== null || allState.running}>
+                      {imgBusy === `${rowKey}${spec.id === 'carousel' ? '#0' : ''}` ? 'بيتصوّر…' : images[`${rowKey}${spec.id === 'carousel' ? '#0' : ''}`] ? 'صورة تانية' : spec.id === 'carousel' ? 'صورة الغلاف' : 'صورة'}
+                    </button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
                     <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
@@ -698,8 +752,32 @@ export function Transcribe() {
                     </button>
                   </div>
                 </div>}
+                {imgError[rowKey] && <p className="tx-error tx-idea-error">{imgError[rowKey]}</p>}
                 {piece && open && <div className="tx-idea-piece">
-                  <ShapeView output={piece} />
+                  {spec.id === 'carousel' && <div className="tx-slides-actions">
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runAllSlides(spec.id, index)} disabled={imgBusy !== null || allState.running}>
+                      {imgBusy && imgBusy.startsWith(`${rowKey}#`) ? 'بيتصوّر…' : 'صور كل الشرائح'}
+                    </button>
+                    <span className="tx-slides-count">{slideCount(piece)} شريحة · {Object.keys(images).filter(key => key.startsWith(`${rowKey}#`)).length} صورة</span>
+                  </div>}
+                  <ShapeView
+                    output={piece}
+                    slideImages={spec.id === 'carousel'
+                      ? Object.fromEntries(Object.entries(images).filter(([key]) => key.startsWith(`${rowKey}#`)).map(([key, value]) => [Number(key.split('#')[1]), value.composed]))
+                      : undefined}
+                    slideBusy={imgBusy && imgBusy.startsWith(`${rowKey}#`) ? Number(imgBusy.split('#')[1]) : null}
+                    onSlideImage={spec.id === 'carousel' ? (slide: number) => void runImage(spec.id, index, slide) : undefined}
+                  />
+                  {spec.id !== 'carousel' && images[rowKey] && <figure className="tx-image">
+                    <img src={images[rowKey].composed} alt={`صورة ${spec.label}`} />
+                    <figcaption>
+                      <span>{aspectFor(spec.id).label} · {spec.label}</span>
+                      <span className="tx-image-actions">
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].composed, `siyaq-${spec.id}-${index + 1}.jpg`)}>تنزيل الصورة</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].photo, `siyaq-${spec.id}-${index + 1}-photo.jpg`)}>الصورة الأصلية</button>
+                      </span>
+                    </figcaption>
+                  </figure>}
                 </div>}
               </li>
             })}

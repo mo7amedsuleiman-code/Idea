@@ -144,3 +144,14 @@
   .tx-piece-title{max-width:100%;white-space:normal}
   .tx-piece-actions{justify-content:flex-start}
 }
+
+/* صور القطع: الصورة المركّبة (صورة + نص عربي) وتحت زرارات التنزيل. */
+.tx-slides-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tx-slides-count{font-size:11px;color:var(--muted)}
+.tx-image{margin:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.tx-image img{display:block;width:100%;height:auto}
+.tx-image figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;font-size:11px;color:var(--muted)}
+.tx-image-actions{display:flex;gap:6px;flex-wrap:wrap}
+.shape-slide-image{display:block;width:auto;max-width:100%;max-height:360px;height:auto;object-fit:contain;border-radius:8px;margin-bottom:8px;background:#0d1220}
+.shape-slide-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.shape-slide-actions .tx-btn{font-size:11px;padding:4px 9px}

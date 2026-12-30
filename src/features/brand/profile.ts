@@ -41,6 +41,9 @@ export type BrandProfile = {
   kind?: BrandKind
   /** لغات العلامة، كل واحدة بغرضها. */
   languages?: BrandLanguage[]
+  /** «ستايل الصور»: برومبت الستايل اللي بيدخل خانة style/mode في كل صورة.
+   *  فاضي = الستايل الافتراضي المدمج في الكود. */
+  imageStyle?: string
 }
 
 export const EMPTY_PROFILE: BrandProfile = { links: {}, kind: 'marketing', languages: [] }
