@@ -179,28 +179,36 @@ export interface Slide { index: number; heading: string; body: string }
 export interface PostBlock { hook: string; body: string; cta: string }
 export interface ArticleBlock { heading: string; text: string }
 
-const SLIDE_START = /^الشريحة\s*[٠-٩0-9]+\s*[:：]?\s*$|^الشريحة\s*[٠-٩0-9]+\s*[:：]/
+const SLIDE_MARK = /(?:^|\n)\s*الشريحة\s*(?:[٠-٩0-9]+|الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة)\s*[:：]?\s*/gi
 const TAIL_START = /^(الكابشن|كابشن|Caption|الهاشتاج|هاشتاج|Hashtags?)\s*[:：]?/i
 
+// الكاروسيل بيتقري على «الشريحة» أينما ظهرت (بالرقم أو بالترتيب: الثانية، الثالثة…)،
+// لأن المحرك بيكتبها مرات في سطر لوحدها ومرات جوه النص.
 export function parseCarousel(body: string): { slides: Slide[]; caption: string[] } {
-  const lines = String(body || '').split('\n').map(line => line.trim())
-  const slides: Slide[] = []
+  const text = String(body || '')
   const caption: string[] = []
-  let current: Slide | null = null
-  let inCaption = false
-  for (const line of lines) {
-    if (!line) continue
-    if (TAIL_START.test(line)) { inCaption = true; const rest = line.replace(TAIL_START, '').trim(); if (rest) caption.push(rest); continue }
-    if (inCaption) { caption.push(line); continue }
-    if (SLIDE_START.test(line)) {
-      const num = Number(line.replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
-      current = { index: Number.isFinite(num) && num > 0 ? num : slides.length + 1, heading: '', body: '' }
-      slides.push(current)
-      continue
+  const [main, ...tailParts] = text.split(/\n\s*(?:الكابشن|كابشن|Caption)\s*[:：]?\s*\n?/i)
+  if (tailParts.length) {
+    for (const line of tailParts.join('\n').split('\n')) {
+      const clean = line.trim()
+      if (clean) caption.push(clean)
     }
-    if (!current) { current = { index: 1, heading: '', body: '' }; slides.push(current) }
-    if (!current.heading) current.heading = line
-    else current.body = current.body ? `${current.body}\n${line}` : line
+  }
+  const segments: string[] = []
+  let last = 0
+  for (const match of main.matchAll(SLIDE_MARK)) {
+    if (match.index && match.index > last) segments.push(main.slice(last, match.index))
+    last = (match.index || 0) + match[0].length
+  }
+  if (last < main.length) segments.push(main.slice(last))
+  const slides: Slide[] = []
+  for (const segment of segments) {
+    const lines = segment.split('\n').map(line => line.trim()).filter(Boolean)
+    if (!lines.length) continue
+    // لو المقطع مش فيه «الشريحة» خالص (نص قبل أول شريحة)، بيتجاهل إلا لو هو كل النص.
+    const heading = lines[0]
+    const rest = lines.slice(1).join('\n')
+    slides.push({ index: slides.length + 1, heading, body: rest })
   }
   return { slides, caption }
 }
