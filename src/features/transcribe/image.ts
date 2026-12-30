@@ -136,6 +136,44 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
   return lines
 }
 
+// سطر أخير فيه كلمة واحدة لوحدها شكلها غلط: بنقسّم الكلام بالتساوي على نفس
+// عدد السطور، ولو مش داخل، بننزّل المقاس درجة ونعيد. نفس القاعدة على كل المقاسات.
+function splitEven(ctx: CanvasRenderingContext2D, words: string[], maxWidth: number, count: number) {
+  if (words.length < count * 2) return null
+  const per = Math.ceil(words.length / count)
+  const lines: string[] = []
+  for (let i = 0; i < words.length; i += per) {
+    const line = words.slice(i, i + per).join(' ')
+    if (ctx.measureText(line).width > maxWidth) return null
+    lines.push(line)
+  }
+  if (lines.length > 1 && lines[lines.length - 1].split(/\s+/).filter(Boolean).length < 2) return null
+  return lines
+}
+
+function layoutText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  baseSize: number,
+  weight: number,
+  maxLines: number,
+) {
+  let size = baseSize
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    ctx.font = `${weight} ${size}px Cairo, system-ui, sans-serif`
+    const lines = wrap(ctx, text, maxWidth, maxLines)
+    if (lines.length <= 1) return { size, lines }
+    const lastWords = lines[lines.length - 1].split(/\s+/).filter(Boolean).length
+    if (lastWords > 1) return { size, lines }
+    const even = splitEven(ctx, String(text).split(/\s+/).filter(Boolean), maxWidth, lines.length)
+    if (even) return { size, lines: even }
+    size = Math.max(12, Math.round(size * 0.94))
+  }
+  ctx.font = `${weight} ${size}px Cairo, system-ui, sans-serif`
+  return { size, lines: wrap(ctx, text, maxWidth, maxLines) }
+}
+
 export type ComposeInput = { heading: string; line: string; aspect: Aspect; brandName?: string }
 
 /**
@@ -177,30 +215,31 @@ export async function composeImage(photo: string, input: ComposeInput): Promise<
 
   // السطر: أصغر، تحت.
   if (input.line) {
-    ctx.font = `500 ${lineSize}px Cairo, system-ui, sans-serif`
+    const layout = layoutText(ctx, input.line, w - margin * 2, lineSize, 500, 3)
+    ctx.font = `500 ${layout.size}px Cairo, system-ui, sans-serif`
     ctx.fillStyle = 'rgba(255,255,255,0.92)'
-    const lines = wrap(ctx, input.line, w - margin * 2, 3).reverse()
-    for (const text of lines) {
+    for (const text of [...layout.lines].reverse()) {
       ctx.fillText(text, x, y)
-      y -= Math.round(lineSize * 1.45)
+      y -= Math.round(layout.size * 1.45)
     }
-    y -= Math.round(lineSize * 0.4)
+    y -= Math.round(layout.size * 0.4)
   }
 
   // العنوان: أكبر، فوقه.
   if (input.heading) {
-    ctx.font = `800 ${headSize}px Cairo, system-ui, sans-serif`
+    const layout = layoutText(ctx, input.heading, w - margin * 2, headSize, 800, 3)
+    ctx.font = `800 ${layout.size}px Cairo, system-ui, sans-serif`
     ctx.fillStyle = '#FFFFFF'
-    const lines = wrap(ctx, input.heading, w - margin * 2, 3).reverse()
-    for (const text of lines) {
+    for (const text of [...layout.lines].reverse()) {
       ctx.fillText(text, x, y)
-      y -= Math.round(headSize * 1.35)
+      y -= Math.round(layout.size * 1.35)
     }
+    const headUsed = layout.size
     // خط بلون المساحة فوق العنوان.
     const barWidth = Math.round(w * 0.16)
     ctx.fillStyle = accent
-    ctx.fillRect(x - barWidth, y - Math.round(headSize * 0.35), barWidth, Math.max(4, Math.round(h * 0.007)))
-    y -= Math.round(headSize * 0.55)
+    ctx.fillRect(x - barWidth, y - Math.round(headUsed * 0.35), barWidth, Math.max(4, Math.round(h * 0.007)))
+    y -= Math.round(headUsed * 0.55)
   }
 
   // اسم العلامة: أصغر سطر فوق الكل، ولو المساحة ليها اسم.
