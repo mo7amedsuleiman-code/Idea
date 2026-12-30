@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Library, Plus, Send } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
@@ -121,6 +121,19 @@ export function Calendar() {
     return Math.floor((date.getDate() - 1 + weekIndex(first)) / 7) + 1
   }
 
+  // الأيام مجمّعة بالأسبوع: عنوان أسبوع واحد، وتحته أيامه، بدل ما اسم الأسبوع
+  // يتكرر في كل صف.
+  const weeks = useMemo(() => {
+    const out: { week: number; from: number; to: number; days: Date[] }[] = []
+    for (const date of days) {
+      const week = weekNo(date)
+      const last = out[out.length - 1]
+      if (!last || last.week !== week) out.push({ week, from: date.getDate(), to: date.getDate(), days: [date] })
+      else { last.to = date.getDate(); last.days.push(date) }
+    }
+    return out
+  }, [month, year])
+
   const platformsOf = (piece: { channels?: string[]; channelId: string }) => (piece.channels && piece.channels.length ? piece.channels : [piece.channelId])
   const togglePlatform = (piece: { id: string; channels?: string[]; channelId: string }, id: string) => {
     const current = platformsOf(piece)
@@ -152,11 +165,18 @@ export function Calendar() {
         <table className="cal-table">
           <thead>
             <tr>
-              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
+              <th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
             </tr>
           </thead>
           <tbody>
-            {days.map(date => {
+            {weeks.map(group => <Fragment key={`week-${group.week}`}>
+              <tr className="cal-week-row">
+                <td colSpan={9}>
+                  <strong>الأسبوع {ORDINALS[group.week - 1] || arabicDigits(group.week)}</strong>
+                  <span>{arabicDigits(group.from)}–{arabicDigits(group.to)} {MONTHS[month]}</span>
+                </td>
+              </tr>
+            {group.days.map(date => {
               const key = dayKey(date)
               // اليوم ممكن يشيل أكتر من منشور: الترتيب بساعة النشر، واللي بلا وقت في الآخر.
               const items = (byDay[key] || []).slice().sort((a, b) => (a.scheduledTime || '99:99').localeCompare(b.scheduledTime || '99:99'))
@@ -164,7 +184,6 @@ export function Calendar() {
               const week = weekNo(date)
               const isToday = key === todayKey
               return rows.map((piece, index) => <tr key={`${key}-${piece?.id || 'empty'}`} data-piece={piece?.id || ''} data-day={key} className={`${isToday ? 'is-today' : ''} ${week % 2 === 0 ? 'week-even' : ''}`}>
-                {index === 0 && <td className="cal-week" rowSpan={rows.length} data-label="الأسبوع">الأسبوع {ORDINALS[week - 1] || arabicDigits(week)}</td>}
                 <td className="cal-date" data-label="التاريخ">
                   {index === 0
                     ? <strong>{arabicDigits(date.getDate())} {MONTHS[month]}</strong>
@@ -310,6 +329,7 @@ export function Calendar() {
                 </>}
               </tr>)
             })}
+            </Fragment>)}
           </tbody>
         </table>
       </div>

@@ -503,3 +503,34 @@ a.task-row:hover{background:var(--surface-2)}
 .add-brand-modal h3{margin:0;font-size:14px}
 .add-brand-modal .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 @media (max-width:640px){.add-brand-button span{display:none}}
+
+/* التقويم: عنوان أسبوع واحد لكل مجموعة، وجدول مضغوط بلا سكرول أفقي. */
+.cal-week-row td{background:var(--accent-tint);color:var(--primary);font-size:10.5px;font-weight:700;padding:5px 10px;border-bottom:1px solid var(--border)}
+.cal-week-row td span{color:var(--muted);font-weight:500;margin-inline-start:8px;font-size:10px}
+.cal-week-row td strong{font-weight:700}
+@media(min-width:801px){
+  .cal-table-wrap{overflow-x:hidden}
+  .cal-table{min-width:0;table-layout:fixed;width:100%}
+  .cal-table thead th{padding:7px 6px;font-size:9.5px}
+  .cal-table td{padding:5px 5px;font-size:10.5px;vertical-align:middle}
+  .cal-table th:nth-child(1){width:82px}
+  .cal-table th:nth-child(2){width:44px}
+  .cal-table th:nth-child(3){width:58px}
+  .cal-table th:nth-child(4){width:84px}
+  .cal-table th:nth-child(5){width:26%}
+  .cal-table th:nth-child(6){width:104px}
+  .cal-table th:nth-child(7){width:20%}
+  .cal-table th:nth-child(8){width:74px}
+  .cal-table th:nth-child(9){width:54px}
+  .cal-table td.cal-date strong{font-size:10.5px;line-height:1.5}
+  .cal-table td.cal-date{white-space:nowrap}
+  .cal-time{padding:2px 4px;font-size:9.5px;max-width:100%}
+  .cal-text{min-width:0;padding:4px 6px;font-size:10.5px;line-height:1.6}
+  .cal-select{padding:3px 5px;font-size:9.5px}
+  .cal-lib-row{gap:4px;margin-top:3px}
+  .cal-publish{padding:3px 6px;font-size:9.5px}
+  .cal-media{min-width:0;gap:5px;padding:0}
+  .cal-media-thumb{width:38px;height:38px;border-radius:8px}
+  .cal-media-note{font-size:9px;line-height:1.4}
+  .cal-platforms .mark{width:16px;height:16px}
+}
