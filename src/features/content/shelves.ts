@@ -927,10 +927,16 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     // لهجة السوق بنفس الكود اللي بيتبعت للمحرك: الكلمة بتتحسب غلط بس لو
     // كانت من لهجة تانية.
     dialect: marketDialectCode(market),
+    // فحص الأرقام: طلب الشخص ونصه الجاهز (في وضع التظبيط) هما مرجع الأرقام —
+    // مش غلاف الطلب كله، لأن الغلاف فيه أعداد بتاعة الشكل نفسه. وحقول الهوية
+    // المعتمدة هي حقائق العلامة.
+    request: [input.brief ?? '', input.draft ?? ''].filter(Boolean).join('\n'),
+    facts: input.fields.filter(field => field.value.trim()).map(field => `${field.label}: ${field.value}`),
   })
 
-  const highRules = local.findings.filter(f => f.severity === 'high')
-  const softFindings = local.findings.filter(f => f.severity !== 'high')
+  // ملاحظات الأرقام بتروح لشاشة المراجعة، مش لشاشة القواعد.
+  const highRules = local.findings.filter(f => f.severity === 'high' && f.kind !== 'number')
+  const softFindings = local.findings.filter(f => f.severity !== 'high' || f.kind === 'number')
   const score = modelScore != null ? Math.round((modelScore + local.score) / 2) : local.score
 
   const shelves: ShelfResult[] = [

@@ -13,6 +13,77 @@ export interface Finding {
   match: string
   why: string
   suggestion: string
+  /** 'number' = فحص الأرقام: بيتعرض في شاشة المراجعة، مش في القواعد. */
+  kind?: 'number'
+}
+
+// ---- الأرقام: فحص حتمي، من غير أي نداء للمحرك ----
+// الرقم اللي في الطلب لازم يفضل في النص، والرقم اللي مش في الطلب ولا في
+// حقائق العلامة بيتحسب مُختَلَق. الأرقام العربية والفارسية بتتطبع للاتيني
+// قبل المقارنة، والفاصلة الألفية والعلامة العشرية بيتوحّدوا.
+const AR_DIGITS: Record<string, string> = {
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+}
+
+export const normalizeDigits = (text: string) => String(text || '').replace(/[٠-٩۰-۹]/g, digit => AR_DIGITS[digit] ?? digit)
+
+export type NumberToken = { key: string; raw: string }
+
+const numberKey = (value: string) => {
+  let key = value
+  if (key.includes('.')) key = key.replace(/0+$/, '').replace(/\.$/, '')
+  key = key.replace(/^0+(?=\d)/, '')
+  return key || '0'
+}
+
+/** الأرقام المعتبرة في نص: ١٠ وأكبر، أو أي كسر عشري، أو أي نسبة مئوية. */
+export const numbersIn = (text: string): NumberToken[] => {
+  const body = normalizeDigits(text)
+    .replace(/#[^\s#]+/g, ' ')
+    .replace(/[٬,](?=\d{3}(?!\d))/g, '')
+    .replace(/٫/g, '.')
+  const tokens: NumberToken[] = []
+  const seen = new Set<string>()
+  const pattern = /(\d+(?:\.\d+)?)\s*(%|٪)?/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(body))) {
+    const value = match[1]
+    const percent = Boolean(match[2])
+    const key = numberKey(value)
+    if (!percent && !value.includes('.') && Number(key) < 10) continue
+    if (seen.has(key)) continue
+    seen.add(key)
+    tokens.push({ key, raw: percent ? `${value}%` : value })
+  }
+  return tokens
+}
+
+const numberFindings = (text: string, request: string, facts: string[]): Finding[] => {
+  const inText = numbersIn(text)
+  const inRequest = numbersIn(request)
+  const inFacts = numbersIn(facts.join('\n'))
+  const textKeys = new Set(inText.map(token => token.key))
+  const requestKeys = new Set(inRequest.map(token => token.key))
+  const factKeys = new Set(inFacts.map(token => token.key))
+  const findings: Finding[] = []
+  inText.forEach(token => {
+    if (requestKeys.has(token.key) || factKeys.has(token.key)) return
+    findings.push({
+      severity: 'high', kind: 'number', match: token.raw,
+      why: 'الرقم ده مش في الطلب ولا في حقائق العلامة — ممكن يكون مُختَلَق.',
+      suggestion: 'احذفه أو استخدم الرقم اللي في الطلب.',
+    })
+  })
+  inRequest.forEach(token => {
+    if (textKeys.has(token.key)) return
+    findings.push({
+      severity: 'medium', kind: 'number', match: token.raw,
+      why: 'الرقم اللي في الطلب مش موجود في النص.',
+      suggestion: 'رجّع الرقم زي ما هو، أو اكتبه بنفس الصيغة.',
+    })
+  })
+  return findings
 }
 
 const FUSHA = ['نقدم لكم', 'يسرنا', 'اكتشف الآن', 'يمكنكم', 'نود أن', 'بكل فخر', 'لا تفوتكم', 'في إطار سعينا', 'نحرص على تقديم', 'نفخر بتقديم']
@@ -61,6 +132,10 @@ export interface ReviewOptions {
   registerLabel: string
   /** The market's dialect code (sa/eg/ae/jo). No code, no drift check. */
   dialect?: string
+  /** نص الطلب اللي الكاتب اتكتب منه: أرقامه لازم تفضل في النص. */
+  request?: string
+  /** حقائق العلامة المعتمدة: رقم موجود فيها مش مُختَلَق. */
+  facts?: string[]
 }
 
 export interface ReviewResult {
@@ -159,6 +234,11 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
     why: 'التعجب المتكرر يقرأ كإعلان رخيص.',
     suggestion: 'اترك واحدة أو لا شيء.',
   })
+
+  // فحص الأرقام بيشتغل على النص النهائي، بغض النظر عن اللهجة.
+  if (options.request || (options.facts && options.facts.length)) {
+    findings.push(...numberFindings(body, options.request ?? '', options.facts ?? []))
+  }
 
   const counts = {
     high: findings.filter(f => f.severity === 'high').length,
