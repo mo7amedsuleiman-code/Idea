@@ -263,6 +263,12 @@ interface BrandStore {
   addManualPiece: (input: ManualPieceInput) => ContentPiece | null
   deletePiece: (id: string) => void
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
+  /** أشكال مولّدة من تفريغ بعينه (كاروسيل/بوستات/مقال). */
+  derivedFor: (transcriptId: string) => Record<string, unknown>
+  saveDerived: (transcriptId: string, shape: string, value: Record<string, unknown>) => void
+  dropDerived: (transcriptId: string) => void
+  /** كتابة شكل واحد من نص جاهز (شاشة التفريغ): نفس مسار الكتابة، من غير ما تتسجّل قطعة. */
+  writeRequest: (input: { typeId: string; formatId: string; brief: string }) => Promise<import('../content/shelves').Journey | null>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   requestExecution: (id: string, type: import('../../data/content').ExecutionType, note?: string) => void
@@ -349,6 +355,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // سوق المساحة: بيبدأ من اللي متخزّن، ومساحة قديمة اتحدّد لها سوقها في التحميل
   // (persist.deriveMarketId)، فمفيش مساحة بتفضل على مصر من غير ما تختار.
   const [workspaceMarketId, setWorkspaceMarketId] = useState<string>(persisted?.marketId ?? '')
+  // الأشكال المولّدة من التفريغات (كاروسيل/بوستات/مقال): مفتاحها الأول رقم
+  // التفريغ، وجوّاه الشكل. بتتحفظ مع مساحة العمل، فما تتولّدش تاني لما يرجع.
+  const [derived, setDerived] = useState<Record<string, Record<string, unknown>>>(persisted?.derived ?? {})
   const [notice, setNotice] = useState('')
 
   // الحقل بيتضاف بعد أول تحميل، ولو اتحذف بيرجع: الهوية من غيره ناقصة.
@@ -420,9 +429,9 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     // Writing it back would restamp it, and work from before an account must
     // stay byte-for-byte as it was until the person decides what happens to it.
     if (!mounted.current) { mounted.current = true; return }
-    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces })
+    const envelope = saveStore({ planId, marketingExpert, profile: brandProfile, marketId: workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces, derived })
     syncRef.current.markDirty(envelope)
-  }, [planId, marketingExpert, brandProfile, workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces])
+  }, [planId, marketingExpert, brandProfile, workspaceMarketId, fields, baseline, versions, audit, profiles, markets, questions, docs, extracts, segmentIdeas, pieces, derived])
 
   useEffect(() => { hydrating.current = false })
 
@@ -1271,6 +1280,53 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify('اتحذف المنشور من المكتبة.')
   }
 
+  // أشكال التفريغ: القراءة والكتابة والحذف. مربوطة برقم التفريغ في السيرفر،
+  // فحذف التفريغ بيشيل أشكاله معاه.
+  const derivedFor = (transcriptId: string) => (derived[transcriptId] ?? {}) as Record<string, unknown>
+  const saveDerived = (transcriptId: string, shape: string, value: Record<string, unknown>) =>
+    setDerived(current => ({ ...current, [transcriptId]: { ...(current[transcriptId] ?? {}), [shape]: value } }))
+  const dropDerived = (transcriptId: string) =>
+    setDerived(current => {
+      if (!current[transcriptId]) return current
+      const next = { ...current }
+      delete next[transcriptId]
+      return next
+    })
+
+  // شاشة التفريغ بتطلب شكل واحد (كاروسيل/بوستات/مقال) من نص جاهز. الكتابة بتمشي
+  // على نفس مسار الاستوديو بالحرف — هوية العلامة، لهجة سوقها، معجمها، والمراجعة —
+  // بس من غير ما تتسجّل قطعة في المكتبة: دي مسودة على التفريغ، مش محتوى معتمد.
+  const writeRequest = async (input: { typeId: string; formatId: string; brief: string }) => {
+    const type = CONTENT_TYPES.find(t => t.id === input.typeId)
+    if (!type) return null
+    const format = type.formats.find(f => f.id === input.formatId) ?? type.formats[0]
+    const objective = OBJECTIVES.find(o => o.id === 'engage') ?? OBJECTIVES[0]
+    const channel = CHANNELS.find(c => c.id === 'instagram') ?? CHANNELS[0]
+    const market = markets.find(m => m.id === workspaceMarketId) ?? markets[0]
+    const profile = styleForMarket(market)
+    if (!objective || !channel || !market || !profile) return null
+    return runJourney({
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
+      sector: (fields.find(field => field.id === 'f-sector')?.value ?? '').trim(),
+      examples: [],
+      tagline: brand.tagline,
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      fields,
+      profile,
+      market,
+      audience: undefined,
+      type: type as ContentType,
+      formatId: format?.id ?? '',
+      objective,
+      brief: input.brief,
+      notes: '',
+      channelLabel: channel.label,
+      objectiveLabel: objective.label,
+      token: session.token,
+      frameworkId: null,
+    })
+  }
+
   const regeneratePiece = async (id: string, frameworkId?: string | null) => {
     const existing = pieces.find(p => p.id === id)
     if (!existing) return { piece: null, capped: false, warnings: ['المنشور غير موجود.'] }
@@ -1582,7 +1638,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    writeRequest, derivedFor, saveDerived, dropDerived, createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     switchBrand, createBrand,
     sync: sync.info,
     syncRetry: sync.retry,

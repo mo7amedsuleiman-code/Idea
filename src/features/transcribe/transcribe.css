@@ -80,3 +80,17 @@
 .tx-save-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:9px;font-size:11.5px;line-height:1.7;border:1px solid var(--border);background:var(--surface-2);color:var(--muted)}
 .tx-save-note.is-saved{border-color:var(--success,#0F7B4F);color:var(--success,#0F7B4F)}
 .tx-save-note.is-failed{border-color:var(--danger,#B42318);color:var(--danger,#B42318)}
+
+/* تابات النتيجة: التفريغ والملخص والأفكار وأشكال المحتوى المولّدة. */
+.tx-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:8px}
+.tx-tab{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
+.tx-tab:hover{background:var(--surface-2);color:var(--text)}
+.tx-tab.is-active{background:var(--accent-tint);border-color:var(--primary);color:var(--primary)}
+.tx-tab-mark{font-size:10px;color:var(--success,#0F7B4F)}
+.tx-derived{white-space:pre-wrap;font-size:12.5px;line-height:2;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;max-height:520px;overflow:auto}
+.tx-derived-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+
+/* «ولّد الكل» والأجزاء الناقصة: زرار على كل جزء، ومفيش جزء من غير طريق. */
+.tx-genall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.tx-genall-note{font-size:11.5px;color:var(--muted)}
+.tx-missing{color:var(--danger,#B42318)!important;font-weight:700}

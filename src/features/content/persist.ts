@@ -118,6 +118,9 @@ export interface StoredShape {
    *  لو الصفحة اتعملت من جديد قبل ما الشخص يراجعها. */
   segmentIdeas: SegmentIdea[]
   pieces: ContentPiece[]
+  /** الأشكال المولّدة من تفريغ (كاروسيل/بوستات/مقال)، مفتاحها رقم التفريغ.
+   *  بتتحفظ مع مساحة العمل عشان ما تتولّدش تاني لما ترجع للتفريغ. */
+  derived?: Record<string, Record<string, unknown>>
 }
 
 // Each entry migrates version N to N+1, so a shape change ships as one small
@@ -261,6 +264,9 @@ function withDefaults(data: Partial<StoredShape>): StoredShape {
     docs: byId(seedDocs, data.docs),
     extracts: byId(seedExtracts, data.extracts),
     segmentIdeas: Array.isArray(data.segmentIdeas) ? (data.segmentIdeas as SegmentIdea[]) : [],
+    derived: data.derived && typeof data.derived === 'object' && !Array.isArray(data.derived)
+      ? (data.derived as Record<string, Record<string, unknown>>)
+      : {},
     // «معتمد» اتقسم لـ«قيد التنفيذ» و«منشور»: أي قطعة محفوظة بالحالة القديمة
     // بتتقرأ كـ«قيد التنفيذ»، فالبيانات القديمة ماتضيعش ومفيش قاموسين.
     pieces: Array.isArray(data.pieces)

@@ -129,6 +129,29 @@ export function Studio() {
       formatId: social && social.formats.some(f => f.id === 'reel') ? 'reel' : prev.formatId,
     }))
   }, [pieceId])
+  // من شاشة التفريغ برضه: شكل مولّد (كاروسيل/بوستات/مقال) بيوصل كطلب مكتوب
+  // بنوعه وشكله، مش بس أفكار الريلز.
+  useEffect(() => {
+    if (pieceId) return
+    let raw: string | null = null
+    try { raw = localStorage.getItem('siyaq.transcribe.handoff') } catch { return }
+    if (!raw) return
+    type Handoff = { typeId?: string; formatId?: string; brief?: string }
+    let handoff: Handoff | null = null
+    try { handoff = JSON.parse(raw) as Handoff } catch { handoff = null }
+    try { localStorage.removeItem('siyaq.transcribe.handoff') } catch { /* private mode */ }
+    const brief = String(handoff?.brief || '').trim()
+    if (!brief) return
+    const type = CONTENT_TYPES.find(t => t.id === handoff?.typeId)
+    const format = type?.formats.find(f => f.id === handoff?.formatId)
+    setForm(prev => ({
+      ...prev,
+      mode: 'brief',
+      brief,
+      ...(type ? { typeId: type.id } : {}),
+      ...(format ? { formatId: format.id } : {}),
+    }))
+  }, [pieceId])
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)
   const [edit, setEdit] = useState<Edit | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])

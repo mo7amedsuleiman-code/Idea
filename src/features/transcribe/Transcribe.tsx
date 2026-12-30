@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 import { useSession } from '../../lib/session'
+import { useBrandData } from '../brand/store'
 import { apiCall } from '../../lib/api'
 import { Modal } from '../brand/parts'
 import {
   deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
+import { generateShape, shapeById, shapeText, SHAPES, type DerivedOutput, type ShapeId } from './derive'
+import { downloadShapeDocx } from './docx'
 import './transcribe.css'
 
 // تفريغ فيديو YouTube: لينك واحد، والنص الكامل والملخص وأفكار الـReels.
@@ -50,6 +53,51 @@ const videoIdOf = (raw: string): string | null => {
 }
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+// الملخص وأفكار الريلز: نداء واحد بيرجّع الاتنين من نص التفريغ. النص الطويل
+// بيتقسم نصين وبيتدمج — نفس فكرة تقسيم التفريغ، عشان نداء واحد على ٣٣ ألف حرف
+// بيبقى هشّ. والعطلة اللحظية من المزوّد بتتعاد مرة لوحدها قبل ما تتحوّل لخطأ.
+const TRANSIENT = /UNAVAILABLE|high demand|overload|overloaded|503|timeout|aborted|مشغول|تعذّر الوصول|تأخر/i
+const SPLIT_AT = 20_000
+const RETRY_WAIT_MS = 4_000
+
+async function askCoreOnce(text: string, token: string | null | undefined) {
+  const res = await apiCall<{ summary?: string; reels?: Reel[] }>('/api/transcribe', { text }, { token: token ?? undefined, timeoutMs: 150000 })
+  return { summary: String(res?.summary || ''), reels: Array.isArray(res?.reels) ? res.reels : [] }
+}
+
+async function askCore(text: string, token: string | null | undefined) {
+  const parts = text.length > SPLIT_AT
+    ? [text.slice(0, Math.floor(text.length / 2)), text.slice(Math.floor(text.length / 2))]
+    : [text]
+  const summaries: string[] = []
+  const reels: Reel[] = []
+  for (const part of parts) {
+    let attempt = 0
+    for (;;) {
+      try {
+        const out = await askCoreOnce(part, token)
+        if (out.summary.trim()) summaries.push(out.summary.trim())
+        for (const reel of out.reels) if (!reels.some(item => item.title === reel.title)) reels.push(reel)
+        break
+      } catch (err) {
+        attempt += 1
+        const message = err instanceof Error ? err.message : ''
+        if (attempt < 2 && TRANSIENT.test(message)) { await sleep(RETRY_WAIT_MS); continue }
+        throw err instanceof Error ? err : new Error('تعذّر الوصول للمحرك')
+      }
+    }
+  }
+  return { summary: summaries.join('\n\n').trim(), reels: reels.slice(0, 8) }
+}
+
+// تابات النتيجة: التفريغ والملخص والأفكار جاهزين؛ التلاتة التانية بتتولّد بالطلب.
+const TABS: { id: 'transcript' | 'summary' | 'reels' | ShapeId; label: string; generated: boolean }[] = [
+  { id: 'transcript', label: 'التفريغ', generated: false },
+  { id: 'summary', label: 'الملخص', generated: false },
+  { id: 'reels', label: 'أفكار الريلز', generated: false },
+  ...SHAPES.map(shape => ({ id: shape.id as ShapeId, label: shape.label, generated: true })),
+]
 
 // مشغّل YouTube المخفي: بيدينا الطول من غير مفتاح ولا سكرابر.
 function loadYouTubeApi(): Promise<any> {
@@ -123,6 +171,16 @@ export function Transcribe() {
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  // التابات: التفريغ والملخص والأفكار جاهزين من التفريغ نفسه؛ الأشكال التلاتة
+  // التانية بتتولّد لما الشخص يطلبها بس (كل توليد مكالمة على حصته).
+  const [tab, setTab] = useState<'transcript' | 'summary' | 'reels' | ShapeId>('transcript')
+  const [derived, setDerived] = useState<Record<string, DerivedOutput>>({})
+  const [busyShape, setBusyShape] = useState<ShapeId | null>(null)
+  const [shapeError, setShapeError] = useState<Record<string, string>>({})
+  const [coreBusy, setCoreBusy] = useState(false)
+  const [coreError, setCoreError] = useState('')
+  const [allState, setAllState] = useState<{ running: boolean; done: number; total: number; current: string }>({ running: false, done: 0, total: 0, current: '' })
+  const brand = useBrandData()
   const [saveNote, setSaveNote] = useState('')
   const lastPayload = useRef<SavePayload | null>(null)
 
@@ -157,7 +215,10 @@ export function Transcribe() {
     try {
       const res = await saveTranscript(token, workspaceId, payload)
       writePending(null)
-      setActiveId(typeof res.id === 'string' ? res.id : null)
+      const savedId = typeof res.id === 'string' ? res.id : null
+      setActiveId(savedId)
+      // أشكال اتولدت قبل ما التفريغ يتحفظ: بتتربط برقمه أول ما ييجي.
+      if (savedId) for (const [shape, value] of Object.entries(derivedRef.current)) brand.saveDerived(savedId, shape, value as unknown as Record<string, unknown>)
       setSaveState('saved')
       void refresh()
     } catch (err) {
@@ -186,6 +247,10 @@ export function Transcribe() {
       setDuration(doc.duration)
       setLink(doc.url)
       setActiveId(doc.id)
+      setDerived((brand.derivedFor(doc.id) ?? {}) as Record<string, DerivedOutput>)
+      setCoreError(doc.summary ? '' : 'الملخص ناقص على التفريغ ده — اضغط «ولّد الملخص».')
+      setAllState({ running: false, done: 0, total: 0, current: '' })
+      setTab('transcript')
       setSaveState('saved')
       setSaveNote('')
       setPhase('done')
@@ -202,6 +267,7 @@ export function Transcribe() {
     if (!token || !workspaceId) return
     try {
       await deleteTranscript(token, workspaceId, id)
+      brand.dropDerived(id)
       if (activeId === id) { setActiveId(null); setResult(null); setPhase('idle'); setLink('') }
       void refresh()
     } catch {
@@ -278,13 +344,14 @@ export function Transcribe() {
     let summary = ''
     let reels: Reel[] = []
     try {
-      const res = await apiCall<{ summary?: string; reels?: Reel[] }>('/api/transcribe', { text: transcript.slice(0, 120000) }, { token: token ?? undefined, timeoutMs: 120000 })
-      summary = String(res?.summary || '')
-      reels = Array.isArray(res?.reels) ? res.reels : []
+      const core = await askCore(transcript, token)
+      summary = core.summary
+      reels = core.reels
+      if (!summary) setCoreError('الملخص رجع فاضي. النص محفوظ، وجرّب «أعد التوليد» من تاب الملخص.')
     } catch (err) {
-      summary = ''
-      reels = []
-      setError(`النص جاهز، لكن الملخص ما جاش: ${err instanceof Error ? err.message : 'خطأ غير متوقع'}`)
+      // التفريغ نفسه محفوظ ومظبوط: الفشل هنا في الملخص بس، والزر بيعيده من النص.
+      const reason = err instanceof Error && err.message ? err.message : 'خطأ غير متوقع'
+      setCoreError(`الملخص ما جاش: ${reason}`)
     }
     setResult({ transcript, summary, reels, chunks, duration: total })
     setPhase('done')
@@ -297,11 +364,107 @@ export function Transcribe() {
     } catch { /* private mode: the link still works */ }
   }
 
+  const derivedRef = useRef<Record<string, DerivedOutput>>({})
+  derivedRef.current = derived
+
+  // إعادة الملخص وأفكار الريلز من النص المحفوظ نفسه — مش من الفيديو.
+  const regenerateCore = async (): Promise<boolean> => {
+    const text = result?.transcript || ''
+    if (!text.trim()) { setCoreError('مفيش نص محفوظ يعاد عليه.'); return false }
+    setCoreBusy(true)
+    setCoreError('')
+    try {
+      const core = await askCore(text, token)
+      if (!core.summary && !core.reels.length) throw new Error('المحرك رجّع نتيجة فاضية')
+      setResult(current => current ? {
+        ...current,
+        summary: core.summary || current.summary,
+        reels: core.reels.length ? core.reels : current.reels,
+      } : current)
+      // الملخص بيتحفظ على نفس التفريغ المحفوظ، فما بيكلفش نداء تاني لما يفتحه.
+      if (activeId && token && workspaceId) {
+        const videoId = videoIdOf(link) ?? ''
+        try {
+          await saveTranscript(token, workspaceId, {
+            id: activeId,
+            url: link || `https://www.youtube.com/watch?v=${videoId}`,
+            videoId,
+            duration: result?.duration || duration,
+            transcript: text,
+            summary: core.summary || (result?.summary ?? ''),
+            reels: core.reels.length ? core.reels : (result?.reels ?? []),
+            failedChunks: 0,
+          })
+          void refresh()
+        } catch { /* الشاشة بتقول إنه محفوظ على الجهاز */ }
+      }
+      return true
+    } catch (err) {
+      setCoreError(err instanceof Error && err.message ? err.message : 'تعذّر توليد الملخص.')
+      return false
+    } finally {
+      setCoreBusy(false)
+    }
+  }
+
+  // «ولّد الكل»: الأجزاء الناقصة بالترتيب، وواحد بيفشل ما بيوقّفش الباقي.
+  const runAll = async () => {
+    const text = result?.transcript || ''
+    if (!text.trim()) return
+    const needsCore = !(result?.summary || '').trim() || !(result?.reels.length)
+    const missingShapes = SHAPES.filter(spec => !derived[spec.id])
+    const steps: { label: string; run: () => Promise<boolean> }[] = []
+    if (needsCore) steps.push({ label: 'الملخص وأفكار الريلز', run: regenerateCore })
+    for (const spec of missingShapes) steps.push({ label: spec.label, run: async () => { await runShape(spec.id); return true } })
+    if (!steps.length) return
+    setAllState({ running: true, done: 0, total: steps.length, current: steps[0].label })
+    let done = 0
+    for (const step of steps) {
+      setAllState({ running: true, done, total: steps.length, current: step.label })
+      try { await step.run() } catch { /* الفشل بيتسجّل على الجزء نفسه */ }
+      done += 1
+      setAllState({ running: true, done, total: steps.length, current: step.label })
+    }
+    setAllState({ running: false, done, total: steps.length, current: '' })
+  }
+
+  const runShape = async (shape: ShapeId) => {
+    const spec = shapeById(shape)
+    const text = result?.transcript || ''
+    setShapeError(current => ({ ...current, [shape]: '' }))
+    setBusyShape(shape)
+    try {
+      const res = await generateShape(brand.writeRequest, spec, text)
+      if (!res.ok) {
+        setShapeError(current => ({ ...current, [shape]: res.error }))
+        return
+      }
+      setDerived(current => ({ ...current, [shape]: res.output }))
+      if (activeId) brand.saveDerived(activeId, shape, res.output as unknown as Record<string, unknown>)
+      setTab(shape)
+    } finally {
+      setBusyShape(null)
+    }
+  }
+
+  // «ابدأ منه في الاستوديو»: نفس فكرة الريل، بس للنوع والشكل بتاع الشكل ده.
+  const sendShapeToStudio = (output: DerivedOutput) => {
+    const spec = shapeById(output.shape)
+    const brief = `اكتب ${spec.label} من الفكرة دي: ${output.title ? `${output.title}. ` : ''}${String(output.body || '').slice(0, 400).trim()}`
+    try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, brief })) } catch { /* private mode */ }
+  }
+
   const busy = phase === 'duration' || phase === 'running' || phase === 'summary'
   const pending = readPending()
   const deleting = deleteId ? saved.find(item => item.id === deleteId) : undefined
   const done = phase === 'done' && result
   const failedCount = (result?.chunks || chunks).filter(c => c.state === 'failed').length
+  // الأجزاء الناقصة: كل واحد ليه زراره، و«ولّد الكل» بيمشي عليهم بالترتيب.
+  const missingParts = [
+    ...((result?.summary || '').trim() ? [] : ['الملخص']),
+    ...(result?.reels.length ? [] : ['أفكار الريلز']),
+    ...SHAPES.filter(spec => !derived[spec.id]).map(spec => spec.label),
+  ]
 
   return <div className="tx-page">
     <header className="tx-head">
@@ -379,19 +542,54 @@ export function Transcribe() {
       </p>}
       {failedCount > 0 && <p className="tx-note">فيه {failedCount} مقطع فشل بعد محاولتين. النص المعروض ناقص الجزء ده، وباقي المقاطع مكتملة.</p>}
 
-      <section className="tx-card">
+      <div className="tx-genall">
+        <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runAll()} disabled={allState.running || coreBusy || busyShape !== null || !activeId}>
+          {allState.running ? `بيتولّد… ${allState.done}/${allState.total}` : 'ولّد الكل'}
+        </button>
+        <span className="tx-genall-note">
+          {allState.running
+            ? `دلوقتي: ${allState.current}`
+            : missingParts.length
+              ? `ناقص: ${missingParts.join('، ')}`
+              : 'كل الأجزاء موجودة'}
+        </span>
+      </div>
+
+      <div className="tx-tabs" role="tablist">
+        {TABS.map(item => <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={tab === item.id}
+          className={`tx-tab ${tab === item.id ? 'is-active' : ''}`}
+          onClick={() => setTab(item.id)}
+        >
+          {item.label}
+          {item.generated && derived[item.id] ? <span className="tx-tab-mark" aria-hidden="true">✓</span> : null}
+        </button>)}
+      </div>
+
+      {tab === 'transcript' && <section className="tx-card">
         <div className="tx-card-head"><h2>النص الكامل</h2><span>{result.transcript.length.toLocaleString('en-US')} حرف</span></div>
         <div className="tx-transcript" dir="rtl">{result.transcript}</div>
-      </section>
+      </section>}
 
-      <section className="tx-card">
-        <div className="tx-card-head"><h2>الملخص</h2></div>
-        {result.summary ? <p className="tx-summary">{result.summary}</p> : <p className="tx-empty">الملخص ما جاش. النص محفوظ وفوق.</p>}
-      </section>
+      {tab === 'summary' && <section className="tx-card">
+        <div className="tx-card-head"><h2>الملخص</h2><span className={result.summary ? '' : 'tx-missing'}>{result.summary ? 'جاهز' : 'ناقص'}</span></div>
+        {result.summary ? <p className="tx-summary">{result.summary}</p> : <p className="tx-empty">الملخص ما جاش. الزر تحت بيعيد النداء على النص المحفوظ — مش على الفيديو.</p>}
+        <div className="tx-derived-actions">
+          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void regenerateCore()} disabled={coreBusy || allState.running}>
+            {coreBusy ? 'بيتولّد…' : result.summary ? 'أعد التوليد' : 'ولّد الملخص'}
+          </button>
+        </div>
+        {coreError && <p className="tx-error">{coreError}</p>}
+        <p className="tx-hint">الملخص وأفكار الريلز بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.</p>
+      </section>}
 
-      <section className="tx-card">
-        <div className="tx-card-head"><h2>أفكار Reels</h2><span>{result.reels.length} فكرة</span></div>
-        {result.reels.length === 0 ? <p className="tx-empty">مفيش أفكار اتطلعت من النص ده.</p> : <ul className="tx-reels">
+      {tab === 'reels' && <section className="tx-card">
+        <div className="tx-card-head"><h2>أفكار Reels</h2><span className={result.reels.length ? '' : 'tx-missing'}>{result.reels.length ? `${result.reels.length} فكرة` : 'ناقصة'}</span></div>
+        {result.reels.length === 0 && <p className="tx-empty">مفيش أفكار من النص ده لسه. الزر تحت بيجيبها من النص المحفوظ.</p>}
+        {result.reels.length > 0 && <ul className="tx-reels">
           {result.reels.map((reel, i) => <li key={`${reel.title}-${i}`}>
             <div className="tx-reel-top">
               <b>{reel.title}</b>
@@ -405,7 +603,35 @@ export function Transcribe() {
             </div>
           </li>)}
         </ul>}
-      </section>
+        <div className="tx-derived-actions">
+          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void regenerateCore()} disabled={coreBusy || allState.running}>
+            {coreBusy ? 'بيتولّد…' : result.reels.length ? 'أعد التوليد' : 'ولّد الأفكار'}
+          </button>
+        </div>
+        {coreError && <p className="tx-error">{coreError}</p>}
+      </section>}
+
+      {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
+        <div className="tx-card-head"><h2>{spec.label}</h2><span className={derived[spec.id] ? '' : 'tx-missing'}>{derived[spec.id] ? 'جاهز' : 'ناقص'}</span></div>
+        {derived[spec.id] ? <>
+          <div className="tx-derived" dir="rtl">{shapeText(derived[spec.id])}</div>
+          <div className="tx-derived-actions">
+            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(derived[spec.id])) }}>نسخ</button>
+            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(derived[spec.id], spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
+            <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(derived[spec.id])}>ابدأ منه في الاستوديو</Link>
+            <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runShape(spec.id)} disabled={busyShape !== null || allState.running}>أعد التوليد</button>
+          </div>
+        </> : <>
+          <p className="tx-empty">{spec.hint}. كل توليد مكالمة على حصة المحرك، فبيشتغل لما تطلبه بس.</p>
+          {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والشكل بيتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
+          <div className="tx-derived-actions">
+            <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runShape(spec.id)} disabled={busyShape !== null || !activeId || allState.running}>
+              {busyShape === spec.id ? 'بيتولّد…' : `ولّد ${spec.label}`}
+            </button>
+          </div>
+          {shapeError[spec.id] && <p className="tx-error">{shapeError[spec.id]}</p>}
+        </>}
+      </section>)}
     </div>}
 
     {deleting && <Modal
