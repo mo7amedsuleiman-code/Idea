@@ -24,7 +24,7 @@ const PACE_MS = 60_000
 const MAX_SECONDS = 3 * 60 * 60
 
 type ChunkState = { index: number; start: number; end: number; state: 'wait' | 'run' | 'ok' | 'failed'; chars: number; error?: string }
-type Reel = { title: string; hook: string; angle: string; start: string; end: string }
+type Reel = { title: string; hook: string; angle: string; start: string; end: string; seconds?: number }
 type Result = { transcript: string; summary: string; reels: Reel[]; chunks: ChunkState[]; duration: number }
 
 const clock = (total: number) => {
@@ -614,7 +614,7 @@ export function Transcribe() {
           {result.reels.map((reel, i) => <li key={`${reel.title}-${i}`}>
             <div className="tx-reel-top">
               <b>{reel.title}</b>
-              <span className="tx-reel-time">{reel.start} – {reel.end}</span>
+              <span className="tx-reel-time">{reel.seconds ? `${reel.seconds} ث · ` : ''}{reel.start} – {reel.end}</span>
             </div>
             <p className="tx-reel-hook">{reel.hook}</p>
             <p className="tx-reel-angle">{reel.angle}</p>
