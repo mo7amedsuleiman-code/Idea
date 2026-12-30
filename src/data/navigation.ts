@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { LayoutDashboard, PenTool, Library, Captions, BrainCircuit, MessageSquareText, Languages, History, ClipboardList, ShieldCheck, CalendarDays, Users, Info } from 'lucide-react'
+import { LayoutDashboard, PenTool, Library, Captions, Images, BrainCircuit, MessageSquareText, Languages, History, ClipboardList, ShieldCheck, CalendarDays, Users, Info } from 'lucide-react'
 
 export type NavItem = { id: string; label: string; path: string; icon: LucideIcon; count?: number }
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] }
@@ -8,6 +8,7 @@ export const primaryItems: NavItem[] = [
   { id:'create', label:'إنشاء محتوى', path:'/content-studio', icon:PenTool },
   { id:'library', label:'مكتبة المحتوى', path:'/content-library', icon:Library },
   { id:'transcribe', label:'تفريغ فيديو', path:'/transcribe', icon:Captions },
+  { id:'images', label:'توليد صور', path:'/image-studio', icon:Images },
   { id:'tasks', label:'المهام المطلوبة', path:'/tasks', icon:ClipboardList },
   { id:'approvals', label:'المراجعات والاعتمادات', path:'/approvals', icon:ShieldCheck },
   { id:'calendar', label:'تقويم المحتوى', path:'/calendar', icon:CalendarDays },
