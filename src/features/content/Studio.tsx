@@ -744,12 +744,12 @@ export function Studio() {
   const execIncluded = execAllowances.some(allowance => allowance.limit !== null)
   const execOpen = execAllowances.some(allowance => allowance.canRequest)
   const firstOpenKind = (EXECUTION_OFFERED.find(type => store.executionLeft(type.id).canRequest)?.id ?? 'design')
-  const execExhaustedNote = `خلص حد طلبات التنفيذ في باقتك (${store.plan.label}) هذا الشهر. بيتجدد مع الشهر الجديد، أو رقّي الباقة من «الاشتراك والاستهلاك».`
+  const execExhaustedNote = 'خلص حد طلبات التنفيذ هذا الشهر. بيتجدد مع الشهر الجديد.'
   const chosenLeft = store.executionLeft(execType)
   // حد الباقة: السبب بيتقال عند الزر نفسه، مش جوه نتيجة مش موجودة.
   const usage = store.usage
   const capNote = usage.reached && usage.limit !== null
-    ? `وصلت حد باقة «${store.plan.label}»: ${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} منشور هذا الشهر، فالتوليد واقف لحد ما الباقة تتغير أو الشهر الجديد يبدأ.`
+    ? `حد المنشورات الشهري وقف التوليد: ${arabicDigits(usage.used)} منشور هذا الشهر. التوليد يرجع مع الشهر الجديد.`
     : ''
   // الحقول اللي بتتبعت أطول من سقفها: الشاشة بتقولها قبل الإرسال، بدل ما القص يحصل في السر.
   const trimmedFields = tooLongFields(store.fields)
@@ -1006,8 +1006,8 @@ export function Studio() {
           </button>
         </div>
         {capNote && <div className="inline-warn cap-note" role="status">
-          <strong><Clock size={13} /> حد الباقة الشهرية:</strong>
-          <span>{capNote} <Link to="/billing">اطلب باقة أكبر من «الاشتراك والاستهلاك»</Link></span>
+          <strong><Clock size={13} /> حد المنشورات الشهري:</strong>
+          <span>{capNote}</span>
         </div>}
         {needsDialect && <div className="inline-warn" role="alert">
           اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. «الخليجية» مش لهجة واحدة، فاختار الدولة. ومفيش توليد قبل ما تختار.
@@ -1322,7 +1322,7 @@ export function Studio() {
       <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
       <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
     </>}>
-      <p className="muted-note">يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ». الباقة الحالية: {store.plan.label}.</p>
+      <p className="muted-note">يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ».</p>
       <div className="field"><span>نوع التنفيذ</span>
         <div className="seg-control">
           {EXECUTION_OFFERED.map(t => {
@@ -1338,7 +1338,7 @@ export function Studio() {
           return <li key={t.id} className={left.canRequest ? '' : 'is-off'}>
             <span>{t.label}</span>
             <span>{left.limit === null
-              ? 'مش ضمن الباقة'
+              ? 'بيتظبط مع الفريق'
               : left.limit === 'open'
                 ? 'بلا حد'
                 : `متبقي ${arabicDigits(left.remaining ?? 0)} من ${arabicDigits(left.limit)} هذا الشهر`}</span>

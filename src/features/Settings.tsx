@@ -112,7 +112,7 @@ export function Settings() {
         <label className="field">
           <span>اسم المساحة</span>
           <input type="text" value={nameDraft} maxLength={80} onChange={e => setNameDraft(e.target.value)} placeholder="مساحة علامتي" />
-          <small className="field-note">حتى ٨٠ حرفًا. يظهر لفريق المنصة في طلبات الاشتراك والتنفيذ.</small>
+          <small className="field-note">اسم المساحة لحد ٨٠ حرفًا، وبيظهر لفريق المنصة في طلبات الاشتراك والتنفيذ.</small>
         </label>
         {/* الباقات اتشالت من واجهة العميل: سطر واحد مكان الصف، من غير سعر
             ولا اسم باقة ولا لينك لصفحة الاشتراك. */}

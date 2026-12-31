@@ -387,7 +387,6 @@ export function Library() {
       </>}
     >
       <p>هيتحذف «{deleting.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({deleting.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
-      {inThisMonth(deleting.createdAt) && <p>المنشور محسوب على باقة الشهر، فحذفه بيرجّع مكانه في العداد.</p>}
     </Modal>}
   </div>
 }
