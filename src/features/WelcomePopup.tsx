@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { arabicDigits } from '../data/brand'
 import { useSession } from '../lib/session'
 import { useBrandData } from './brand/store'
@@ -36,7 +35,6 @@ const ideasPhrase = (n: number, leading: boolean) => {
 export function WelcomePopup() {
   const store = useBrandData()
   const { user } = useSession()
-  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -84,13 +82,9 @@ export function WelcomePopup() {
     <div className="modal-card welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title" onClick={event => event.stopPropagation()}>
       <h2 className="welcome-title" id="welcome-title">{heading}</h2>
       <p className="welcome-line">{line}</p>
-      {/* زرار واحد ممتلئ بس: «مساحتي» بتقفل الرسالة وبتسيب الشخص في الرئيسية
-          زي ما هو. اللي عايز يكتب حاجة جديدة بيلاقي الطريق كلمة هادية تحتها. */}
-      <div className="welcome-actions">
-        <button className="button button-primary" onClick={close}>مساحتي</button>
-        <button className="button button-outline" onClick={close}>إغلاق</button>
-      </div>
-      <button type="button" className="welcome-quiet-link" onClick={() => { close(); navigate('/content-studio') }}>ابدأ محتوى جديد</button>
+      {/* مفيش زرار جوه الرسالة: الإغلاق هو X في الركن، أو Esc، أو دوسة بره.
+          الرسالة بتقول حالة، ومش بتدفع لحد ناحية. */}
+      <button type="button" className="welcome-x" onClick={close} aria-label="إغلاق" title="إغلاق">×</button>
     </div>
   </div>
 }

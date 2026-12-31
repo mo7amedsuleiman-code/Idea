@@ -556,6 +556,6 @@ a.task-row:hover{background:var(--surface-2)}
   .welcome-actions{flex-direction:column}
   .welcome-actions .button{width:100%}
 }
-.welcome-modal{display:flex;flex-direction:column}
-.welcome-quiet-link{align-self:flex-start;margin-top:14px;background:none;border:0;padding:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;font-family:inherit}
-.welcome-quiet-link:hover{color:var(--primary)}
+.welcome-modal{position:relative;display:block;padding-top:34px}
+.welcome-x{position:absolute;inset-inline-start:14px;top:12px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;font-family:inherit}
+.welcome-x:hover{background:rgba(15,23,42,.06);color:var(--primary)}
