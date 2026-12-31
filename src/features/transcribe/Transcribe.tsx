@@ -6,7 +6,7 @@ import { useBrandData } from '../brand/store'
 import { apiCall } from '../../lib/api'
 import { Modal } from '../brand/parts'
 import {
-  deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, writePending,
+  deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, titleFromTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
@@ -177,7 +177,7 @@ const when = (iso: string) => {
   return at.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
 
-type SavePayload = { url: string; videoId: string; duration: number; transcript: string; summary: string; reels: ReelIdea[]; failedChunks: number }
+type SavePayload = { url: string; videoId: string; duration: number; transcript: string; summary: string; reels: ReelIdea[]; failedChunks: number; title?: string }
 
 export function Transcribe() {
   const { token, activeWorkspace } = useSession()
@@ -257,7 +257,8 @@ export function Transcribe() {
     setSaveState('saving')
     setSaveNote('')
     try {
-      const res = await saveTranscript(token, workspaceId, payload)
+      // العنوان بيتحسب وقت الحفظ من التفريغ نفسه: أول سطر مفيد، مش لينك.
+      const res = await saveTranscript(token, workspaceId, { ...payload, title: payload.title || titleFromTranscript(payload.transcript) })
       writePending(null)
       const savedId = typeof res.id === 'string' ? res.id : null
       setActiveId(savedId)
@@ -679,6 +680,10 @@ export function Transcribe() {
       <ul className="tx-saved-list">
         {saved.map(item => <li key={item.id} className={`tx-saved-row ${activeId === item.id ? 'is-active' : ''}`}>
           <div className="tx-saved-main">
+            {/* العنوان هو رأس الكارت؛ اللينك بينزل سطر صغير تحته. */}
+            <button type="button" className="tx-saved-title" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
+              {item.title?.trim() || 'تفريغ محفوظ'}
+            </button>
             <a className="tx-saved-link" href={item.url} target="_blank" rel="noreferrer" dir="ltr">{item.url}</a>
             <span className="tx-saved-meta">
               {when(item.createdAt)}

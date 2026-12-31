@@ -8,6 +8,8 @@ export interface ReelIdea { title: string; hook: string; angle: string; start: s
 
 export interface TranscriptSummary {
   id: string
+  /** عنوان الفيديو أو أول سطر مفيد من التفريغ — بيتحفظ وقت الحفظ. */
+  title?: string
   url: string
   videoId: string
   duration: number
@@ -31,8 +33,22 @@ export const listTranscripts = (token: string, workspaceId: string) =>
 export const getTranscript = (token: string, workspaceId: string, id: string) =>
   apiCall<{ transcript?: SavedTranscript }>('/api/transcripts/get', { workspaceId, id }, { token, timeoutMs: 30000 })
 
+/** عنوان التفريغ: أول سطر مفيد، من غير التوقيت، ومقصوص عند آخر كلمة كاملة. */
+export function titleFromTranscript(text: string): string {
+  const lines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean)
+  for (const line of lines) {
+    const clean = line.replace(/^\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*/, '').replace(/\s+/g, ' ').trim()
+    if (clean.length < 12) continue
+    if (clean.length <= 70) return clean
+    const cut = clean.slice(0, 70)
+    return `${cut.replace(/\s+\S*$/, '') || cut}…`
+  }
+  return ''
+}
+
 export const saveTranscript = (token: string, workspaceId: string, input: {
   id?: string
+  title?: string
   url: string
   videoId: string
   duration: number
