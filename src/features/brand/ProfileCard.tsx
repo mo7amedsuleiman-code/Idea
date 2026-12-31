@@ -8,7 +8,9 @@ import { useRef, useState } from 'react'
 import { Facebook, Instagram, Linkedin, Image as ImageIcon, Trash2, Upload } from 'lucide-react'
 import { arabicDigits } from '../../data/brand'
 import { useBrandData } from './store'
-import { LOGO_MAX_PX, LANGUAGE_PURPOSES, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandKind, type BrandLanguage, type BrandLinkId, type BrandLinks } from './profile'
+import { LOGO_MAX_PX, LANGUAGE_PURPOSES, SOCIALS, UNNAMED_BRAND, compressLogo, normalizeLink, type BrandKind, type BrandLanguage, type BrandLinkId, type BrandLinks, type BrandReference } from './profile'
+import { compressForLibrary, deleteImage, saveImage } from '../../lib/images'
+import { useSession } from '../../lib/session'
 import { DIALECT_OPTIONS, PROFILE_LANGUAGES, type ProfileLanguage } from '../../data/brand'
 
 const ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin }
@@ -62,6 +64,54 @@ export function BrandProfileCard() {
     } finally {
       setBusy(false)
     }
+  }
+
+  // صور مرجعية للعلامة: منتجاتها، ناسها، أماكنها. الصورة بتتخزن في D1،
+  // ووصفها اللي بيكتبه الشخص هو اللي بيدخل بريف كل صورة بتتولد.
+  const session = useSession()
+  const token = session.token
+  const workspaceId = session.activeWorkspace?.id ?? null
+  const [refBusy, setRefBusy] = useState(false)
+  const [refNote, setRefNote] = useState('')
+  const references: BrandReference[] = profile.references ?? []
+
+  const addReferences = async (files?: FileList | null) => {
+    const list = Array.from(files || []).filter(file => file.type.startsWith('image/')).slice(0, 6)
+    if (!list.length) return
+    if (!token || !workspaceId) { setRefNote('سجّل الدخول الأول عشان الصور تتخزن.'); return }
+    setRefBusy(true)
+    setRefNote('')
+    try {
+      const added: BrandReference[] = []
+      for (const file of list) {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result || ''))
+          reader.onerror = () => reject(new Error('read'))
+          reader.readAsDataURL(file)
+        })
+        const packed = await compressForLibrary(dataUrl)
+        const saved = await saveImage(token, workspaceId, {
+          data: packed.data, title: file.name.slice(0, 80) || 'صورة مرجعية', shape: 'brand_ref', width: packed.width, height: packed.height,
+        })
+        if (saved?.id) added.push({ id: saved.id, title: file.name.slice(0, 80) || 'صورة مرجعية', caption: '' })
+      }
+      if (!added.length) { setRefNote('الصور ما اتحفظتش. جرّب تاني.'); return }
+      store.saveReferences([...references, ...added])
+      setRefNote(`اتضافت ${added.length} صورة. اكتب وصف كل صورة عشان تدخل بريف التوليد.`)
+    } catch (err) {
+      setRefNote(err instanceof Error && err.message ? err.message : 'الصور ما اتحفظتش.')
+    } finally {
+      setRefBusy(false)
+    }
+  }
+
+  const setCaption = (id: string, caption: string) =>
+    store.saveReferences(references.map(item => (item.id === id ? { ...item, caption } : item)))
+
+  const removeReference = async (id: string) => {
+    store.saveReferences(references.filter(item => item.id !== id))
+    if (token && workspaceId) { try { await deleteImage(token, workspaceId, id) } catch { /* الصورة اتشالت من البروفايل */ } }
   }
 
   const save = () => {
@@ -160,6 +210,22 @@ export function BrandProfileCard() {
           <textarea rows={3} value={imageStyle} onChange={event => setImageStyle(event.target.value)} placeholder="مثال: تصوير فوتوغرافي واقعي، إضاءة نهارية طبيعية، ألوان دافية" aria-label="ستايل الصور" />
           <small className="field-note">برومبت الستايل اللي بيتحط في كل صورة بتتولد من القطع. لو سايبه فاضي، بنستخدم ستايل افتراضي موحّد. النص العربي والألوان والمقاسات بتتحدد من الكود.</small>
         </label>
+      </div>
+
+      <div className="profile-edit-references">
+        <div className="bi-subhead"><h3>صور مرجعية للعلامة</h3><span>منتجاتك، ناسك، أماكنك — والوصف اللي بتكتبه بيدخل بريف كل صورة</span></div>
+        <div className="profile-edit-logo">
+          <label className="button button-outline button-small">
+            <Upload size={14} />{refBusy ? 'جارٍ الرفع…' : 'إضافة صور'}
+            <input type="file" accept="image/*" multiple hidden onChange={event => { void addReferences(event.target.files); event.target.value = '' }} />
+          </label>
+          <small className="field-note">{references.length ? `${references.length} صورة مرفوعة` : 'مفيش صور مرجعية بعد'}</small>
+        </div>
+        {refNote && <p className="muted-note">{refNote}</p>}
+        {references.map(item => <div className="brand-language-row" key={item.id}>
+          <input aria-label="وصف الصورة المرجعية" value={item.caption} placeholder="وصف قصير: إيه اللي في الصورة؟" onChange={event => setCaption(item.id, event.target.value)} />
+          <button className="icon-button" aria-label="حذف الصورة المرجعية" onClick={() => void removeReference(item.id)}><Trash2 size={15} /></button>
+        </div>)}
       </div>
 
       <div className="profile-edit-languages">
