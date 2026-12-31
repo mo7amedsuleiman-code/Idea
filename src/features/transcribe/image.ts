@@ -182,6 +182,58 @@ function layoutText(
   return { size, lines: wrap(ctx, text, maxWidth, maxLines) }
 }
 
+// أشرطة سوداء من محرك الصور: بنقيس صف/عمود الحافة، ولو أكتر من ٩٥% منه
+// غامق جدًا بنشيله. أقصى قص ١٢% من كل ناحية، عشان ما ناكلش صورة غامقة بطبيعتها.
+function trimDarkEdges(img: HTMLImageElement): { x: number; y: number; width: number; height: number } {
+  try {
+    const sample = document.createElement('canvas')
+    const sw = Math.min(160, img.width)
+    const sh = Math.max(1, Math.round(sw * (img.height / img.width)))
+    sample.width = sw
+    sample.height = sh
+    const sctx = sample.getContext('2d')
+    if (!sctx) return { x: 0, y: 0, width: img.width, height: img.height }
+    sctx.drawImage(img, 0, 0, sw, sh)
+    const data = sctx.getImageData(0, 0, sw, sh).data
+    const darkRow = (y: number) => {
+      let dark = 0
+      for (let x = 0; x < sw; x += 1) {
+        const i = (y * sw + x) * 4
+        if (data[i] + data[i + 1] + data[i + 2] < 36) dark += 1
+      }
+      return dark / sw > 0.95
+    }
+    const darkCol = (x: number) => {
+      let dark = 0
+      for (let y = 0; y < sh; y += 1) {
+        const i = (y * sw + x) * 4
+        if (data[i] + data[i + 1] + data[i + 2] < 36) dark += 1
+      }
+      return dark / sh > 0.95
+    }
+    const maxRow = Math.floor(sh * 0.12)
+    const maxCol = Math.floor(sw * 0.12)
+    let top = 0
+    while (top < maxRow && darkRow(top)) top += 1
+    let bottom = 0
+    while (bottom < maxRow && darkRow(sh - 1 - bottom)) bottom += 1
+    let left = 0
+    while (left < maxCol && darkCol(left)) left += 1
+    let right = 0
+    while (right < maxCol && darkCol(sw - 1 - right)) right += 1
+    if (!top && !bottom && !left && !right) return { x: 0, y: 0, width: img.width, height: img.height }
+    const sx = img.width / sw
+    const sy = img.height / sh
+    const x = Math.round(left * sx)
+    const y = Math.round(top * sy)
+    const width = Math.max(1, Math.round(img.width - (left + right) * sx))
+    const height = Math.max(1, Math.round(img.height - (top + bottom) * sy))
+    return { x, y, width, height }
+  } catch {
+    return { x: 0, y: 0, width: img.width, height: img.height }
+  }
+}
+
 export type ComposeInput = {
   heading: string
   line: string
@@ -204,11 +256,14 @@ export async function composeImage(photo: string, input: ComposeInput): Promise<
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('الكانفس مش متاح')
 
-  // الصورة بتتغطي بالكامل (cover) من غير تشويه.
-  const scale = Math.max(w / img.width, h / img.height)
-  const dw = img.width * scale
-  const dh = img.height * scale
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+  // الصورة بتتغطي بالكامل (cover) من غير تشويه — بس بعد ما نشيل أي شريط أسود
+  // جاي مع الصورة نفسها (محرك الصور بيرجّع ساعات صورة فيها بار فوق أو تحت)،
+  // لأنه لو اترسم زي ما هو بيطلع شريط أسود في الشريحة وفي ملف Word.
+  const trim = trimDarkEdges(img)
+  const scale = Math.max(w / trim.width, h / trim.height)
+  const dw = trim.width * scale
+  const dh = trim.height * scale
+  ctx.drawImage(img, trim.x, trim.y, trim.width, trim.height, (w - dw) / 2, (h - dh) / 2, dw, dh)
 
   const accent = cssVar('--primary', '#2C46E0')
   const margin = Math.round(w * 0.06)

@@ -864,7 +864,7 @@ export function Transcribe() {
                       {imgBusy === rowKey ? 'بيتصوّر…' : images[rowKey] ? 'صورة تانية' : 'صورة'}
                     </button>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
-                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName, images: spec.id === 'carousel' ? Object.fromEntries(Object.entries(images).filter(([key]) => key.startsWith(`${rowKey}#`)).map(([key, value]) => [Number(key.split('#')[1]), value.composed])) : (images[rowKey] ? { 0: images[rowKey].composed } : {}) }) }}>تنزيل Word</button>
                     <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
                       {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'أعد التوليد'}
