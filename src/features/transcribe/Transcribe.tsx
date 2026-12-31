@@ -9,6 +9,7 @@ import {
   deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, setTranscriptTitle, titleFromTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
+import { arabicDigits } from '../../data/brand'
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { parseScript } from '../content/script-docx'
@@ -102,10 +103,11 @@ async function askCore(text: string, token: string | null | undefined) {
 // تابات النتيجة: التفريغ والملخص والأفكار جاهزين؛ التلاتة التانية بتتولّد بالطلب.
 type ShapeEntry = { ideas?: Idea[]; pieces?: Record<string, DerivedOutput> }
 
-const TABS: { id: 'transcript' | 'summary' | 'reels' | ShapeId; label: string; generated: boolean }[] = [
+// تاب واحد للريل: الأفكار الغنية واللي بيتولد منها سكريبت. «أفكار الريلز»
+// القديم اتدمج هنا، والترتيب من الشكل الأول لآخر شكل.
+const TABS: { id: 'transcript' | 'summary' | ShapeId; label: string; generated: boolean }[] = [
   { id: 'transcript', label: 'التفريغ', generated: false },
   { id: 'summary', label: 'الملخص', generated: false },
-  { id: 'reels', label: 'أفكار الريلز', generated: false },
   ...SHAPES.map(shape => ({ id: shape.id as ShapeId, label: shape.label, generated: true })),
 ]
 
@@ -113,15 +115,15 @@ const TABS: { id: 'transcript' | 'summary' | 'reels' | ShapeId; label: string; g
 const pieceSummary = (piece: DerivedOutput) => {
   if (piece.shape === 'carousel') {
     const count = parseCarousel(piece.body).slides.length
-    return count ? `${count} شرائح` : 'كاروسيل'
+    return count ? `${arabicDigits(count)} شرائح` : 'كاروسيل'
   }
   if (piece.shape === 'posts') {
     const count = parsePosts(piece.body).length
-    return count > 1 ? `${count} بوستات` : count === 1 ? 'بوست واحد' : 'بوستات'
+    return count > 1 ? `${arabicDigits(count)} بوستات` : count === 1 ? 'بوست واحد' : 'بوستات'
   }
   if (piece.shape === 'reel') {
     const count = parseScript(shapeText(piece)).shots.length
-    return count ? `${count} لقطات` : 'سكريبت ريل'
+    return count ? `${arabicDigits(count)} لقطات` : 'سكريبت ريل'
   }
   return 'مقال'
 }
@@ -200,7 +202,7 @@ export function Transcribe() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
   // التابات: التفريغ والملخص والأفكار جاهزين من التفريغ نفسه؛ الأشكال التلاتة
   // التانية بتتولّد لما الشخص يطلبها بس (كل توليد مكالمة على حصته).
-  const [tab, setTab] = useState<'transcript' | 'summary' | 'reels' | ShapeId>('transcript')
+  const [tab, setTab] = useState<'transcript' | 'summary' | ShapeId>('transcript')
   // لكل شكل: قايمة أفكار، وتحت كل فكرة القطعة اللي اتولدت منها (مفتاحها رقم الفكرة).
   const [derived, setDerived] = useState<Record<string, ShapeEntry>>({})
   const [busyShape, setBusyShape] = useState<string | null>(null)
@@ -487,14 +489,38 @@ export function Transcribe() {
     }
   }
 
+  // تاب «ريل» بيقرا الأفكار من نفس قايمة التفريغ (reelIdeas المحفوظة أو اللي
+  // جت من آخر نداء): فكرة واحدة بشكلها الغني — عنوان، زاوية، Hook، الثواني،
+  // والمدى اللي اتقالت فيه. التحويل بيحصل مرة واحدة، وما بيمسحش أي قطعة اتولدت.
+  useEffect(() => {
+    if (derived.reel?.ideas?.length) return
+    const reels = result?.reels || []
+    if (!reels.length) return
+    const mapped = reels.map(reel => ({
+      title: reel.title || reel.hook || 'فكرة ريل',
+      angle: reel.angle || '',
+      hook: reel.hook || '',
+      seconds: reel.seconds,
+      start: reel.start,
+      end: reel.end,
+    }))
+    setDerived(current => {
+      if (current.reel?.ideas?.length) return current
+      const next = { ...current, reel: { ...(current.reel || {}), ideas: mapped } }
+      if (activeId) brand.saveDerived(activeId, 'reel', next.reel as unknown as Record<string, unknown>)
+      return next
+    })
+  }, [result, activeId, derived.reel?.ideas?.length, brand])
+
   // «ولّد الكل»: الأجزاء الناقصة بالترتيب، وواحد بيفشل ما بيوقّفش الباقي.
   const runAll = async () => {
     const text = result?.transcript || ''
     if (!text.trim()) return
     const needsCore = !(result?.summary || '').trim() || !(result?.reels.length)
-    const missingShapes = SHAPES.filter(spec => !derived[spec.id]?.ideas?.length)
+    // الريل مش نداء أفكار لوحده: أفكاره بتيجي مع الملخص في نفس النداء.
+    const missingShapes = SHAPES.filter(spec => spec.id !== 'reel' && !derived[spec.id]?.ideas?.length)
     const steps: { label: string; run: () => Promise<boolean> }[] = []
-    if (needsCore) steps.push({ label: 'الملخص وأفكار الريلز', run: regenerateCore })
+    if (needsCore) steps.push({ label: 'الملخص وأفكار الريل', run: regenerateCore })
     for (const spec of missingShapes) steps.push({ label: `أفكار ${spec.label}`, run: async () => { await runIdeas(spec.id); return true } })
     if (!steps.length) return
     setAllState({ running: true, done: 0, total: steps.length, current: steps[0].label })
@@ -511,6 +537,9 @@ export function Transcribe() {
   // «امسح اللي اتولد وابدأ من جديد»: القايمة كلها (والقطع اللي اتولدت منها)
   // بتروح، عشان يقدر يطلب قايمة تانية من غير ما يعمل تحديث للصفحة.
   const clearShape = (shape: ShapeId) => {
+    // أفكار الريل بقت جاية من قايمة التفريغ نفسها، فالمسح بيمسحها هي كمان
+    // وإلا اللي اتولد بيرجع تاني من نفسه.
+    if (shape === 'reel') setResult(current => current ? { ...current, reels: [] } : current)
     setDerived(current => {
       const next = { ...current, [shape]: {} }
       if (activeId) brand.saveDerived(activeId, shape, {} as Record<string, unknown>)
@@ -538,9 +567,6 @@ export function Transcribe() {
       return next
     })
   }
-
-  // «امسح أفكار الريلز»: نفس الفكرة لتاب الريلز.
-  const clearReels = () => setResult(current => current ? { ...current, reels: [] } : current)
 
   // حذف صورة واحدة من الشاشة، ومن مكتبة الصور لو كانت اتحفظت مع القطعة.
   const dropImage = (key: string) => {
@@ -680,8 +706,8 @@ export function Transcribe() {
   // الأجزاء الناقصة: كل واحد ليه زراره، و«ولّد الكل» بيمشي عليهم بالترتيب.
   const missingParts = [
     ...((result?.summary || '').trim() ? [] : ['الملخص']),
-    ...(result?.reels.length ? [] : ['أفكار الريلز']),
-    ...SHAPES.filter(spec => !derived[spec.id]?.ideas?.length).map(spec => `أفكار ${spec.label}`),
+    ...(result?.reels.length ? [] : ['أفكار ريل']),
+    ...SHAPES.filter(spec => spec.id !== 'reel' && !derived[spec.id]?.ideas?.length).map(spec => `أفكار ${spec.label}`),
   ]
 
   return <div className="tx-page">
@@ -843,38 +869,9 @@ export function Transcribe() {
         <p className="tx-hint">الملخص وأفكار الريلز بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.</p>
       </section>}
 
-      {tab === 'reels' && <section className="tx-card">
-        <div className="tx-card-head"><h2>أفكار Reels</h2>
-          <span className={result.reels.length ? '' : 'tx-missing'}>{result.reels.length ? `${result.reels.length} فكرة` : 'ناقصة'}</span>
-          {result.reels.length > 0 && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx('Reels', result.reels.map(reel => ({ idea: { title: reel.title || reel.hook || '', angle: reel.angle || '' } })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
-          {result.reels.length > 0 && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={clearReels} disabled={coreBusy}>امسح اللي اتولد وابدأ من جديد</button>}
-        </div>
-        {result.reels.length === 0 && <p className="tx-empty">مفيش أفكار من النص ده لسه. الزر تحت بيجيبها من النص المحفوظ.</p>}
-        {result.reels.length > 0 && <ul className="tx-reels">
-          {result.reels.map((reel, i) => <li key={`${reel.title}-${i}`}>
-            <div className="tx-reel-top">
-              <b>{reel.title}</b>
-              <span className="tx-reel-time">{reel.seconds ? `${reel.seconds} ث · ` : ''}{reel.start} – {reel.end}</span>
-            </div>
-            <p className="tx-reel-hook">{reel.hook}</p>
-            <p className="tx-reel-angle">{reel.angle}</p>
-            <div className="tx-reel-actions">
-              <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendToStudio(reel)}>ابدأ منها في الاستوديو</Link>
-              <button type="button" className="tx-btn tx-btn-quiet" onClick={() => { void navigator.clipboard?.writeText(`${reel.hook}\n${reel.angle}`) }}>نسخ الفكرة</button>
-            </div>
-          </li>)}
-        </ul>}
-        <div className="tx-derived-actions">
-          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void regenerateCore()} disabled={coreBusy || allState.running}>
-            {coreBusy ? 'بيتولّد…' : result.reels.length ? 'أعد التوليد' : 'ولّد الأفكار'}
-          </button>
-        </div>
-        {coreError && <p className="tx-error">{coreError}</p>}
-      </section>}
-
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
         <div className="tx-card-head"><h2>{spec.label}</h2>
-          <span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${derived[spec.id].ideas!.length} فكرة` : 'ناقص'}</span>
+          <span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${arabicDigits(derived[spec.id].ideas!.length)} فكرة` : 'ناقص'}</span>
           {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx(spec.label, derived[spec.id].ideas!.map((idea, index) => ({ idea, body: derived[spec.id]?.pieces?.[String(index)]?.body, cta: derived[spec.id]?.pieces?.[String(index)]?.cta })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
           {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>امسح اللي اتولد وابدأ من جديد</button>}
         </div>
@@ -882,8 +879,13 @@ export function Transcribe() {
           <p className="tx-empty">{spec.hint}. الأول بنجيب قايمة أفكار من التفريغ (نداء واحد)، وبعدها أنت تختار اللي يتولّد.</p>
           {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
           <div className="tx-derived-actions">
-            <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runIdeas(spec.id)} disabled={busyShape !== null || !activeId || allState.running}>
-              {busyShape === `${spec.id}:ideas` ? 'بيجيب أفكار…' : shapeError[spec.id] ? 'حاول مرة أخرى' : `هات أفكار ${spec.label}`}
+            {/* أفكار الريل بتيجي من نفس نداء الملخص: مكالمة واحدة، نفس التكلفة. */}
+            <button type="button" className="tx-btn tx-btn-primary"
+              onClick={() => void (spec.id === 'reel' ? regenerateCore() : runIdeas(spec.id))}
+              disabled={(spec.id === 'reel' ? coreBusy : busyShape !== null) || !activeId || allState.running}>
+              {spec.id === 'reel'
+                ? (coreBusy ? 'بيجيب أفكار…' : 'هات أفكار ريل')
+                : (busyShape === `${spec.id}:ideas` ? 'بيجيب أفكار…' : shapeError[spec.id] ? 'حاول مرة أخرى' : `هات أفكار ${spec.label}`)}
             </button>
           </div>
           {shapeError[spec.id] && <p className="tx-error">{shapeError[spec.id]}</p>}
@@ -902,10 +904,18 @@ export function Transcribe() {
                   <div className="tx-idea-main">
                     <b>{idea.title}</b>
                     {idea.angle && <span className="tx-idea-angle">{idea.angle}</span>}
+                    {idea.hook && <span className="tx-idea-hook">{idea.hook}</span>}
+                    {(idea.start || idea.end) && <span className="tx-idea-time">
+                      {idea.seconds ? `${idea.seconds} ث · ` : ''}{idea.start} – {idea.end}
+                    </span>}
                   </div>
-                  {!piece && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
-                    {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'ولّد'}
-                  </button>}
+                  <div className="tx-idea-btns">
+                    <button type="button" className="tx-btn tx-btn-quiet" onClick={() => { void navigator.clipboard?.writeText(`${idea.hook || idea.title}${idea.angle ? `\n${idea.angle}` : ''}`) }}>نسخ الفكرة</button>
+                    <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendToStudio({ title: idea.title, hook: idea.hook || '', angle: idea.angle || '', start: idea.start || '', end: idea.end || '', seconds: idea.seconds })}>ابدأ منها في الاستوديو</Link>
+                    {!piece && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
+                      {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'ولّد'}
+                    </button>}
+                  </div>
                 </div>
                 {failed && <p className="tx-error tx-idea-error">{failed}</p>}
                 {piece && <div className="tx-piece-row">
