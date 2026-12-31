@@ -284,7 +284,7 @@ interface BrandStore {
   saveDerived: (transcriptId: string, shape: string, value: Record<string, unknown>) => void
   dropDerived: (transcriptId: string) => void
   /** كتابة شكل واحد من نص جاهز (شاشة التفريغ): نفس مسار الكتابة، من غير ما تتسجّل قطعة. */
-  writeRequest: (input: { typeId: string; formatId: string; brief: string }) => Promise<import('../content/shelves').Journey | null>
+  writeRequest: (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string }) => Promise<import('../content/shelves').Journey | null>
   updatePiece: (id: string, patch: { title?: string; body?: string; cta?: string }) => void
   submitPiece: (id: string) => void
   requestExecution: (id: string, type: import('../../data/content').ExecutionType, note?: string) => void
@@ -1314,7 +1314,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // شاشة التفريغ بتطلب شكل واحد (كاروسيل/بوستات/مقال) من نص جاهز. الكتابة بتمشي
   // على نفس مسار الاستوديو بالحرف — هوية العلامة، لهجة سوقها، معجمها، والمراجعة —
   // بس من غير ما تتسجّل قطعة في المكتبة: دي مسودة على التفريغ، مش محتوى معتمد.
-  const writeRequest = async (input: { typeId: string; formatId: string; brief: string; dialect?: string }) => {
+  const writeRequest = async (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string }) => {
     const type = CONTENT_TYPES.find(t => t.id === input.typeId)
     if (!type) return null
     const format = type.formats.find(f => f.id === input.formatId) ?? type.formats[0]
@@ -1340,6 +1340,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       formatId: format?.id ?? '',
       objective,
       brief: input.brief,
+      ask: input.ask ?? '',
       notes: '',
       channelLabel: channel.label,
       objectiveLabel: objective.label,

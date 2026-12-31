@@ -38,7 +38,7 @@ export function parseIdeas(text: string): Idea[] {
 import type { Journey } from '../content/shelves'
 import { apiCall } from '../../lib/api'
 
-export type ShapeId = 'carousel' | 'posts' | 'article'
+export type ShapeId = 'carousel' | 'posts' | 'article' | 'reel'
 
 export interface DerivedOutput {
   shape: ShapeId
@@ -67,6 +67,20 @@ export interface ShapeSpec {
  *  بيمسك الفكرة كلها وبيسيب الطلب في حدود معقولة. */
 const MAX_SOURCE = 12_000
 
+// قواعد المصدر: النص اللي بيتولّد من تفريغ بيتكتب من الكلام اللي اتقال فعلًا،
+// مش من معلومات عامة عن الموضوع. دي بتتبعت مع كل شكل، لأن الطلب كله (بما فيه
+// النص) هو اللي بيوصل للمحرك — والنص اللي ممكن يتكتب من غير ما حد يتفرج على
+// الفيديو مالوش لازمة هنا.
+const SOURCE_RULES = `قواعد المصدر (إلزامية):
+- كل نقطة في النص لازم تكون من التفريغ نفسه. أي سطر ممكن يتكتب من غير ما حد يتفرج على الفيديو مش مكانه هنا.
+- اكتب بصوت العلامة العادي زي أي محتوى: ممنوع «وفقًا لما قال» و«بحسب اللي اتذكر» و«زي ما جه في الكلام» — النقل بصيغة التقارير للمقال بس، مش للكاروسيل ولا البوستات ولا الريل.
+- ممنوع رقم أو اسم أو ادعاء مش موجود في التفريغ، وممنوع تعميم من برّه الفيديو.
+- ممنوع تزود وصفًا أو حكمًا أو نتيجة من عندك على اللي اتقال. أمثلة على الزيادة الممنوعة: «أهم بكثير»، «إنجاز فعلاً»، «تقعد تماطل فيه»، «تلاحظ إنجازك»، «تضمن إنك تشوفه»، «بشكل أساسي»، «فعلاً». القاعدة: لو الجملة فيها صفة أو نتيجة أو سبب مش موجود في جملة المصدر، احذفها. انقل الفكرة بقدر ما قاله المصدر بالظبط، ولا كلمة زيادة.
+- لو بتكتب بلهجة سعودية، ممنوع المفردات المصرية: عشان، خلاص، كده، بتاع، إحنا، مش، خالص، أوي، عايز، حاجة، كمان (باللهجة المصرية). استخدم بدالها: مو، الحين، وش، كذا، عشان كذا (بالخليجي)، وخلّي المفردات من لهجة السوق اللي في الطلب.
+- النقطة لازم تتقري نضيفة زي الجملة اللي جت منها: لو صياغة المصدر مكسورة أو غامضة، أعد صياغتها بلغة سليمة من غير ما تزوّد أو تغيّر معنى. ممنوع تسيب كلمة مكسورة أو غلط في النص.
+- ما تجيبش عالم العلامة (منتجاتها، مكانها، أدواتها) في قطعة موضوعها حاجة تانية، إلا لو التفريغ نفسه قالها.
+- التزم بترتيب الأفكار في التفريغ، وبالأمثلة اللي اتقالت فيه، وما تسيبش نقطة اتقالت وانت بتكتب عنها.`
+
 export const SHAPES: ShapeSpec[] = [
   {
     id: 'carousel',
@@ -75,9 +89,10 @@ export const SHAPES: ShapeSpec[] = [
     typeId: 'social',
     formatId: 'carousel',
     fileLabel: 'كاروسيل',
-    instruction: `حوّل النص ده لكاروسيل من ٦ لـ ٨ شرائح.
-كل شريحة على سطرين: أول سطر عنوان الشريحة قصير، والتاني نصها في سطر أو سطرين.
-أول شريحة هي الـHook، وآخر شريحة فيها Call to Action واحد.
+    instruction: `حوّل الكلام اللي في التفريغ لكاروسيل من ٦ لـ ٨ شرائح.
+أول شريحة هي الـHook، ومسموح تكون بصوت العلامة: سؤال قصير أو جملة توقف السكرول.
+من الشريحة التانية لحد قبل الأخيرة: كل شريحة نقطة واحدة اتقالت في التفريغ — أول سطر عنوان من ٢ لـ٤ كلمات، والتاني نص من ١٢ لـ١٨ كلمة كحد أقصى، بصوت العلامة العادي ومن غير أي صيغة نقل. الشريحة بتسيب مكان لصورتها: الكلام الزيادة بيحوّلها لزحمة.
+آخر شريحة فيها Call to Action واحد.
 بعد الشرائح اكتب Caption في سطرين، وبعده ٣–٥ هاشتاجات على سطر واحد.`,
   },
   {
@@ -87,9 +102,9 @@ export const SHAPES: ShapeSpec[] = [
     typeId: 'social',
     formatId: 'post',
     fileLabel: 'بوستات',
-    instruction: `اكتب ٣ بوستات من النص ده، وكل بوست ياخد زاوية مختلفة عن التاني.
-كل بوست: سطر Hook، وبعده النص في ٣–٥ أسطر، وبعده Call to Action في سطر.
-افصل بين البوستات بسطر فيه --- بس.`,
+    instruction: `اكتب ٣ بوستات من التفريغ، وكل بوست من جزء مختلف منه.
+كل بوست: سطر Hook، وبعده ٢–٤ أسطر فيها نقطة أو نقطتين من التفريغ بصوت العلامة العادي من غير صيغة نقل، وبعده Call to Action في سطر.
+ممنوع بوست يكرر نقطة اتقالت في بوست تاني. افصل بين البوستات بسطر فيه --- بس.`,
   },
   {
     id: 'article',
@@ -98,9 +113,24 @@ export const SHAPES: ShapeSpec[] = [
     typeId: 'corporate',
     formatId: 'article',
     fileLabel: 'مقال',
-    instruction: `اكتب مقال من ٥٠٠ لـ ٨٠٠ كلمة من النص ده.
-ابدأ بعنوان، وبعده ٣–٥ عناوين فرعية، وتحت كل عنوان فقرة أو فقرتين قصيرتين.
-اختم بجملة ختام واحدة من غير Call to Action بيعي.`,
+    instruction: `اكتب مقال من ٥٠٠ لـ ٨٠٠ كلمة من التفريغ.
+المقدمة بس بصوت العلامة: ٣–٤ أسطر توضّح ليه الكلام ده يهم القارئ.
+بعدها ٣–٥ عناوين فرعية، وتحت كل عنوان فقرة أو فقرتين بتنقل نقطة من التفريغ بنفس ترتيبها فيه.
+قواعد النقل في المقال: المتن كله نقل عن اللي اتقال — «بيقول…»، «وفقًا للي اتقال…»، «زي ما اتذكر…»، «وبحسب اللي في الفيديو…» — ونوّع الصياغة، وما تكررش نفس التعبير في كل فقرة. لو التفريغ فيه أسماء متحدثين، انسب كل نقطة لصاحبها بالاسم. لو مفيش أسماء، انسبها للكلام نفسه («اتقال في الفيديو») وما تخترعش اسمًا.
+اختم بجملة واحدة من غير Call to Action بيعي.`,
+  },
+  {
+    id: 'reel',
+    label: 'ريل',
+    hint: 'سكريبت ريل بجدول مشاهد: الثواني، الكلام، اللي على الشاشة، اللقطة',
+    typeId: 'social',
+    formatId: 'reel',
+    fileLabel: 'ريل',
+    instruction: `اكتب سكريبت ريل من التفريغ: أول سطر عنوان الريل، وبعده المدة الكلية بالثواني.
+وبعدهم جدول بأربع خانات بالشكل ده بالحرف: «الثواني (من–لـ)» | «الكلام» | «اللي على الشاشة» | «اللقطة/الحركة». الكلام في الجدول بصوت العلامة العادي من غير صيغة نقل.
+كل صف لقطة واحدة، والمدد أرقام متصلة من غير فجوات ومن غير تداخل، وآخر صف هو الـCall to Action.
+وتحت الجدول: Caption، وبعده ٣–٥ هاشتاجات على سطر واحد.
+قواعد اللي على الشاشة: اللي على الشاشة حاجة تانية غير اللي بيتقال. سطر قصير يتقري في لمحة — ٥ كلمات كحد أقصى، وممنوع فقرة أو جملة طويلة. كل لقطة ليها نص واحد بس على الشاشة. النص اللي على الشاشة بيلخّص أو يبرز أهم كلمة في كلام نفس اللقطة — مش بيكرر الكلام بالحرف ومش بيضيف معلومة جديدة. أول لقطة بتشيل الـHook على الشاشة، وآخر لقطة بتشيل الـCall to Action. لو الكلام طويل، الشاشة بتشيل الكلمة المفتاحية بس.`,
   },
 ]
 
@@ -113,16 +143,19 @@ export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dial
     ? `الفكرة المختارة: ${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}\nالتزم بالفكرة دي وحدها.\n\n`
     : ''
   const dialect = dialectLabel ? `اكتب بلهجة ${dialectLabel} — نفس لهجة النص، مش لهجة تانية.\n\n` : ''
-  return `${picked}${dialect}${shape.instruction}\n\nالنص:\n${source}`
+  return `${picked}${dialect}${shape.instruction}\n\n${SOURCE_RULES}\n\nالنص:\n${source}`
 }
 
-type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string }) => Promise<Journey | null>
+type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string }) => Promise<Journey | null>
 
 export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; error: string; quota?: boolean }
 
 // عطلة لحظية من المزوّد (٥٠٣، ازدحام، مهلة): محاولة تانية بعد ٤ ثواني قبل ما
 // نقول للشخص إنها فشلت. حصة خلصت (429) مش عطلة — بتظهر على طول.
-const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر/i
+// «فشل التوطين» هي رسالة الوركر لما المزوّد بيرد 503 أو 500 مؤقت: الرسالة
+// نفسها مش بتقول 503، فبنعدّها عطلة لحظية ونحاول تاني بدل ما نقول للشخص إن
+// الشكل باظ.
+const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر|فشل التوطين|AI HTTP 5\d\d/i
 const RETRY_WAIT_MS = 4_000
 
 export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, dialectCode?: string): Promise<DeriveResult> {
@@ -131,7 +164,14 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
   let lastError = ''
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      journey = await write({ typeId: shape.typeId, formatId: shape.formatId, brief: briefFor(shape, transcript, idea, dialectLabel), dialect: dialectCode })
+      journey = await write({
+        typeId: shape.typeId,
+        formatId: shape.formatId,
+        brief: briefFor(shape, transcript, idea, dialectLabel),
+        dialect: dialectCode,
+        // طلب الشخص وحده: الفكرة اللي اختارها. تعليمات الشكل والتفريغ مش طلب.
+        ask: idea ? `${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}` : '',
+      })
       lastError = ''
     } catch (err) {
       journey = null
@@ -202,6 +242,21 @@ export function parseCarousel(body: string): { slides: Slide[]; caption: string[
     last = (match.index || 0) + match[0].length
   }
   if (last < main.length) segments.push(main.slice(last))
+  // الكابشن مش دايمًا مكتوب «Caption»: ساعات بييجي سطر عادي فيه هاشتاجات،
+  // وكان بيتحسب شريحة أخيرة. السطر اللي فيه هاشتاجين أو أكتر هو بداية الكابشن،
+  // واللي قبله بيفضل شريحة.
+  const tail = segments.length ? segments[segments.length - 1] : ''
+  if (tail) {
+    const lines = tail.split('\n')
+    const at = lines.findIndex(line => (line.match(/#[\u0600-\u06FF\w_]+/g) ?? []).length >= 2)
+    if (at > 0) {
+      segments[segments.length - 1] = lines.slice(0, at).join('\n')
+      lines.slice(at).forEach(line => { const clean = line.trim(); if (clean) caption.push(clean) })
+    } else if (at === 0) {
+      segments.pop()
+      lines.forEach(line => { const clean = line.trim(); if (clean) caption.push(clean) })
+    }
+  }
   const slides: Slide[] = []
   for (const segment of segments) {
     const lines = segment.split('\n').map(line => line.trim()).filter(Boolean)
@@ -227,7 +282,9 @@ export function parsePosts(body: string): PostBlock[] {
 }
 
 export function parseArticle(output: DerivedOutput): { title: string; blocks: ArticleBlock[] } {
-  const lines = String(output.body || '').split('\n').map(line => line.trim())
+  // المحرك بيكتب عناوين فرعية بعلامات ماركداون («### عنوان»). العلامة مش جزء
+  // من العنوان: بتتشال قبل القراءة، والعنوان بيفضل عنوان.
+  const lines = String(output.body || '').split('\n').map(line => line.trim().replace(/^#{1,6}\s*/, ''))
   const title = String(output.title || '').trim() || (lines[0] || '')
   const rest = String(output.title || '').trim() && lines[0] === String(output.title || '').trim() ? lines.slice(1) : lines
   const paragraphs: string[] = []
@@ -237,10 +294,16 @@ export function parseArticle(output: DerivedOutput): { title: string; blocks: Ar
     buffer.push(line)
   }
   if (buffer.length) paragraphs.push(buffer.join('\n'))
-  const blocks = paragraphs.map(text => {
+  // عنوان فرعي وبعده فقرته في نفس البلوك (من غير سطر فاضي بينهم): أول سطر
+  // قصير من غير علامة ترقيم هو العنوان، والباقي نصه. غير كده البلوك فقرة.
+  const looksHeading = (line: string) => line.length <= 70 && !/[.،؛:!؟]$/.test(line)
+  const blocks = paragraphs.flatMap(text => {
+    const lines = text.split('\n').map(line => line.trim()).filter(Boolean)
+    if (lines.length > 1 && looksHeading(lines[0])) {
+      return [{ heading: lines[0], text: lines.slice(1).join(' ') }, ...lines.slice(1).length ? [] : []]
+    }
     const flat = text.replace(/\n/g, ' ').trim()
-    const isHeading = flat.length <= 70 && !/[.،؛:!؟]$/.test(flat)
-    return isHeading ? { heading: flat, text: '' } : { heading: '', text }
+    return looksHeading(flat) ? [{ heading: flat, text: '' }] : [{ heading: '', text: flat }]
   })
   return { title, blocks }
 }
@@ -321,7 +384,7 @@ export function cleanIdeas(items: { title?: string; angle?: string }[] | undefin
   return fromText.length >= 2 ? fromText.slice(0, 8) : []
 }
 
-export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
+export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article' | 'reel', string> = {
   carousel: `اقترح ٦ أفكار كاروسيل من النص ده.
 الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
 ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
@@ -329,6 +392,9 @@ export const IDEA_PROMPTS: Record<'carousel' | 'posts' | 'article', string> = {
 الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
 ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
   article: `اقترح ٥ أفكار مقالات من النص ده.
+الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
+ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
+  reel: `اقترح ٦ أفكار ريلز من النص ده.
 الشكل إلزامي: كل فكرة سطر واحد يبدأ برقم ثم نقطة، وبعده عنوان قصير (٥ كلمات كحد أقصى)، ثم شرطة (—)، ثم زاوية الفكرة في سطر واحد.
 ممنوع فقرة، وممنوع نص طويل، وممنوع مقدمة أو خاتمة. القايمة بس.`,
 }

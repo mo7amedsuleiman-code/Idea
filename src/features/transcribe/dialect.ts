@@ -116,9 +116,12 @@ export type ResolvedDialect = { code: string | null; label: string; source: 'tra
 /** اللهجة اللي هتتستخدم فعلًا، ومصدرها — عشان الشاشة تقولها قبل التوليد. */
 export function resolveDialect(choice: DialectChoice, transcript: string, brandCode: string | null): ResolvedDialect {
   const guess = detectDialect(transcript)
+  // لهجة العلامة (لهجة سوقها) هي اللي بتحكم الكتابة، والتفريغ مصدر للمحتوى
+  // مش للهجة: فيديو مصري لعلامة سعودية بيتكتب سعودي، والمفردات المصرية تفضل
+  // في النص المصدر بس. كشف لهجة التفريغ بديل لما العلامة نفسها من غير سوق.
   if (choice === 'auto') {
-    if (guess) return { code: guess.code, label: guess.label, source: 'transcript' }
     if (brandCode) return { code: brandCode, label: labelOf(brandCode), source: 'brand' }
+    if (guess) return { code: guess.code, label: guess.label, source: 'transcript' }
     return { code: null, label: 'غير محددة', source: 'unknown' }
   }
   if (choice === 'brand') {
@@ -130,7 +133,7 @@ export function resolveDialect(choice: DialectChoice, transcript: string, brandC
 
 export const sourceNote = (dialect: ResolvedDialect) => {
   if (dialect.source === 'transcript') return `هيتولّد بلهجة التفريغ: ${dialect.label}`
-  if (dialect.source === 'brand') return `مش لاقي لهجة واضحة في التفريغ، فهيتمشي على لهجة العلامة: ${dialect.label}`
+  if (dialect.source === 'brand') return `هيتولّد بلهجة العلامة: ${dialect.label} — لهجة السوق هي اللي بتحكم، والتفريغ مصدر للكلام مش للهجة`
   if (dialect.source === 'manual') return `هيتولّد باللهجة اللي اخترتها: ${dialect.label}`
   return 'اللهجة مش محددة — اختار واحدة قبل التوليد.'
 }

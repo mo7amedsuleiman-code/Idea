@@ -1,8 +1,9 @@
 // عرض الأشكال المولّدة: كل شكل بشكله، مش نص واحد بلوك واحد.
 // الكاروسيل شرائح، البوستات بوستات، والمقال عنوان وعناوين فرعية وفقرات.
 
-import { parseArticle, parseCarousel, parsePosts, type DerivedOutput } from './derive'
+import { parseArticle, parseCarousel, parsePosts, shapeText, type DerivedOutput } from './derive'
 import { downloadImage } from './image'
+import { ScriptTable } from '../content/ScriptTable'
 
 type SlideImageProps = {
   /** صور الشرائح المركّبة، مفتاحها رقم الشريحة (يبدأ من صفر). */
@@ -43,6 +44,13 @@ export function ShapeView({ output, slideImages, slideBusy, onSlideImage, onSlid
           : <p key={i}>{line}</p>)}
       </div>}
       {output.cta && <p className="shape-cta-line">{output.cta}</p>}
+    </div>
+  }
+
+  // الريل سكريبت مش نص: جدول مشاهد، وعمود «اللي على الشاشة» جنب الكلام.
+  if (output.shape === 'reel') {
+    return <div className="shape-reel">
+      <ScriptTable text={shapeText(output)} title={output.title} />
     </div>
   }
 

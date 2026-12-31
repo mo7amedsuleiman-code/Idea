@@ -13,8 +13,9 @@ export interface Finding {
   match: string
   why: string
   suggestion: string
-  /** 'number' = فحص الأرقام: بيتعرض في شاشة المراجعة، مش في القواعد. */
-  kind?: 'number'
+  /** 'number' = فحص الأرقام، و'screen' = نص على الشاشة أطول من لمحة:
+   *  الاتنين بيتعرضوا في شاشة المراجعة، مش في القواعد. */
+  kind?: 'number' | 'screen' | 'slide'
 }
 
 // ---- الأرقام: فحص حتمي، من غير أي نداء للمحرك ----
@@ -83,6 +84,74 @@ const numberFindings = (text: string, request: string, facts: string[], styleExa
       severity: 'medium', kind: 'number', match: token.raw,
       why: 'الرقم اللي في الطلب مش موجود في النص.',
       suggestion: 'رجّع الرقم زي ما هو، أو اكتبه بنفس الصيغة.',
+    })
+  })
+  return findings
+}
+
+// ---- طول الشريحة في الكاروسيل ----
+// الشريحة بتتقرأ في لمحة وبتسيب مكان لصورتها: عنوان قصير ونص محدود. العدّ
+// بالكلمات (مش بالحروف) لأنه اللي الشخص بيحسّه، والحد ١٨ كلمة — فوق كده
+// الشريحة بتبقى زحمة. العدّ حتمي، من غير أي نداء للمحرك.
+export const SLIDE_WORDS_MAX = 18
+export const SLIDE_HEAD_WORDS_MAX = 6
+
+const wordsIn = (text: string) => String(text || '').replace(/[#*_|]/g, ' ').split(/\s+/).filter(Boolean).length
+
+const slideFindings = (text: string): Finding[] => {
+  const findings: Finding[] = []
+  const body = String(text || '')
+  // الكابشن والهاشتاجات بعد الشرائح مش شريحة: بنقطع عند «Caption» أو عند أول
+  // سطر فيه هاشتاجين، لأن الكابشن ساعات بييجي من غير أي علامة.
+  const marker = body.search(/\n\s*(?:الكابشن|كابشن|Caption)\s*[:：]?/i)
+  const tagLine = body.split('\n').findIndex(line => (line.match(/#[\u0600-\u06FF\w_]+/g) ?? []).length >= 2)
+  const cutAt = [marker, tagLine >= 0 ? body.split('\n').slice(0, tagLine).join('\n').length : -1].filter(at => at >= 0)
+  const main = cutAt.length ? body.slice(0, Math.min(...cutAt)) : body
+  const parts = main.split(/(?:^|\n)\s*الشريحة\s*[^\n:：]{0,20}[:：]?\s*/).map(part => part.trim()).filter(Boolean)
+  if (parts.length < 2) return findings
+  parts.forEach((part, index) => {
+    const lines = part.split('\n').map(line => line.trim()).filter(Boolean)
+    if (!lines.length) return
+    // شريحة من سطر واحد (زي شريحة الـHook أو شريحة الـCall to Action) كلامها
+    // هو السطر نفسه، مش عنوان طويل: بنقيسها كنص ومش بنعلّم على عنوانها.
+    const single = lines.length === 1
+    const heading = single ? '' : lines[0]
+    const rest = single ? lines[0] : lines.slice(1).join(' ')
+    const headWords = wordsIn(heading)
+    if (heading && headWords > SLIDE_HEAD_WORDS_MAX) findings.push({
+      severity: 'low', kind: 'slide', match: `شريحة ${index + 1} · العنوان ${headWords} كلمة`,
+      why: `عنوان الشريحة أطول من ${SLIDE_HEAD_WORDS_MAX} كلمات، والعين محتاجة تلقطه في نص ثانية.`,
+      suggestion: 'سيبه ٢–٤ كلمات، وسيب الشرح للنص تحته.',
+    })
+    if (!rest) return
+    const bodyWords = wordsIn(rest)
+    if (bodyWords > SLIDE_WORDS_MAX) findings.push({
+      severity: 'low', kind: 'slide', match: `شريحة ${index + 1} · ${bodyWords} كلمة`,
+      why: `${bodyWords} كلمة على الشريحة، والحد ${SLIDE_WORDS_MAX} — الشريحة بتسيب مكان لصورتها.`,
+      suggestion: 'اقصص لجملة واحدة من ١٢ لـ١٨ كلمة، وانقل الباقي لشريحة تانية أو للكابشن.',
+    })
+  })
+  return findings
+}
+
+// ---- اللي على الشاشة في سكريبت الريل ----
+// عمود «اللي على الشاشة» بيتقرأ في لمحة واحدة: سطر قصير، مش فقرة. السكريبت
+// بييجي جدول بخطوط فيها |، فالسيل التالت هو اللي على الشاشة (بعد الثواني
+// والكلام). صف العناوين بيتخطى، والسيل الفاضي مش خطأ.
+const SCREEN_MAX = 45
+const screenFindings = (text: string): Finding[] => {
+  const findings: Finding[] = []
+  const rows = String(text || '').split('\n').map(line => line.trim()).filter(line => line.startsWith('|'))
+  rows.forEach(line => {
+    const cells = line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim())
+    if (cells.length < 3) return
+    const screen = cells[2]
+    if (!screen || /^(اللي )?على الشاشة$/.test(screen)) return
+    if (screen.length <= SCREEN_MAX) return
+    findings.push({
+      severity: 'low', kind: 'screen', match: `${screen.slice(0, 36)}…`,
+      why: `${screen.length} حرفًا على الشاشة — القارئ بيلحق كلمتين تلاتة في اللقطة، والباقي بيروح.`,
+      suggestion: 'سيبه ٥ كلمات كحد أقصى، وسيب التفصيل للكلام.',
     })
   })
   return findings
@@ -239,6 +308,12 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
     why: 'التعجب المتكرر يقرأ كإعلان رخيص.',
     suggestion: 'اترك واحدة أو لا شيء.',
   })
+
+  // سكريبت الريل: النص اللي على الشاشة بيتقاس بطول اللمحة.
+  findings.push(...screenFindings(body))
+
+  // الكاروسيل: طول الشريحة وعنوانها بيتقاسوا بالكلمات.
+  findings.push(...slideFindings(body))
 
   // فحص الأرقام بيشتغل على النص النهائي، بغض النظر عن اللهجة.
   if (options.request || (options.facts && options.facts.length)) {

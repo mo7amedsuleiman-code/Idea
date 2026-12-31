@@ -11,6 +11,7 @@ import {
 } from '../../lib/transcripts'
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
+import { parseScript } from '../content/script-docx'
 import { downloadIdeasDocx } from './ideas-docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
@@ -116,6 +117,10 @@ const pieceSummary = (piece: DerivedOutput) => {
   if (piece.shape === 'posts') {
     const count = parsePosts(piece.body).length
     return count > 1 ? `${count} بوستات` : count === 1 ? 'بوست واحد' : 'بوستات'
+  }
+  if (piece.shape === 'reel') {
+    const count = parseScript(shapeText(piece)).shots.length
+    return count ? `${count} لقطات` : 'سكريبت ريل'
   }
   return 'مقال'
 }
@@ -841,9 +846,10 @@ export function Transcribe() {
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => setOpenPiece(current => ({ ...current, [rowKey]: !current[rowKey] }))} aria-expanded={open}>
                       {open ? 'إخفاء' : 'عرض'}
                     </button>
-                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index, spec.id === 'carousel' ? 0 : undefined)} disabled={imgBusy !== null || allState.running}>
+                    {/* الريل سكريبت مالوش صورة: اللقطات بتتصوّر بكاميرا، مش بصورة مولّدة من نص. */}
+                    {spec.id !== 'reel' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index, spec.id === 'carousel' ? 0 : undefined)} disabled={imgBusy !== null || allState.running}>
                       {imgBusy === `${rowKey}${spec.id === 'carousel' ? '#0' : ''}` ? 'بيتصوّر…' : images[`${rowKey}${spec.id === 'carousel' ? '#0' : ''}`] ? 'صورة تانية' : spec.id === 'carousel' ? 'صورة الغلاف' : 'صورة'}
-                    </button>
+                    </button>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>
                     <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
@@ -869,7 +875,7 @@ export function Transcribe() {
                     onSlideImage={spec.id === 'carousel' ? (slide: number) => void runImage(spec.id, index, slide) : undefined}
                     onSlideRemove={spec.id === 'carousel' ? (slide: number) => dropImage(`${rowKey}#${slide}`) : undefined}
                   />
-                  {spec.id !== 'carousel' && images[rowKey] && <figure className="tx-image">
+                  {spec.id !== 'carousel' && spec.id !== 'reel' && images[rowKey] && <figure className="tx-image">
                     <img src={images[rowKey].composed} alt={`صورة ${spec.label}`} />
                     <figcaption>
                       <span>{aspectFor(spec.id).label} · {spec.label}</span>

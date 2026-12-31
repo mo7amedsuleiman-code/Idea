@@ -326,6 +326,10 @@ export interface JourneyInput extends AssembleInput {
   mode?: 'brief' | 'retouch'
   /** النص الجاهز اللي بيتظبط (وضع التظبيط بس). */
   draft?: string
+  /** طلب الشخص وحده — الفكرة المختارة في مسار التفريغ. أرقامه هي أرقام الطلب،
+   *  وتعليمات الشكل ونص التفريغ مش طلب: أرقامهم (١٢ لـ١٨ كلمة، توقيتات)
+   *  ما تتحسبش أرقام ساقطة. */
+  ask?: string
 }
 
 /** شريحة واحدة في المعاينة، زي ما الوركر رجّعها. */
@@ -700,6 +704,18 @@ const splitPost = (text: string) => {
   return { hook, body, cta, lines }
 }
 
+// المحرك بيكرر أحيانًا وسم البيانات اللي حوالين الطلب («بيانات») في أول النص
+// أو آخره. الوسم ده مش نص: بيتشال قبل أي عرض أو حفظ، في كل المسارات.
+export const stripDataMarkers = (raw: string) =>
+  String(raw || '')
+    .split('\n')
+    .filter(line => !/^\s*(?:<<<\s*)?بيانات\s*(?:>>>)?\s*$/.test(line))
+    .join('\n')
+    .replace(/^\s*(?:<<<\s*)?بيانات\s+(?=\S)/, '')
+    .replace(/\s*بيانات\s*$/, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
 const missingFieldNotes = (warnings: string[]) => warnings.filter(w => /لا يوجد|فارغ/.test(w))
 
 export async function runJourney(input: JourneyInput): Promise<Journey> {
@@ -862,7 +878,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     }
     const call = await callModel(payload as unknown as Parameters<typeof callModel>[0], { token: input.token })
     if (call.ok && call.reply) {
-      text = call.reply.text
+      text = stripDataMarkers(call.reply.text)
       engine = 'model'
       engineNote = 'كتبه المحرك من مواد علامتك، وفحصته قواعدك ومعجم سوقك.'
       modelWarnings = call.reply.warnings
@@ -930,7 +946,7 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     // فحص الأرقام: طلب الشخص ونصه الجاهز (في وضع التظبيط) هما مرجع الأرقام —
     // مش غلاف الطلب كله، لأن الغلاف فيه أعداد بتاعة الشكل نفسه. وحقول الهوية
     // المعتمدة هي حقائق العلامة.
-    request: [input.brief ?? '', input.draft ?? ''].filter(Boolean).join('\n'),
+    request: [input.ask || input.brief || '', input.draft ?? ''].filter(Boolean).join('\n'),
     facts: input.fields.filter(field => field.value.trim()).map(field => `${field.label}: ${field.value}`),
     // أرقام أمثلة النمط مش جزء من الطلب: بتتساب على جنب في فحص الأرقام.
     styleExample: (profile.examples || []).map(example => example.text).join('\n'),

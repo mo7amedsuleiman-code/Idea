@@ -74,7 +74,7 @@ export const CONTENT_TYPES: ContentType[] = [
   { id: 'social', label: 'منشور سوشيال', hint: 'Hook، ثلاثة أسطر، Call to Action', workerType: 'social', shape: 'Hook · متن قصير · Call to Action', maxChars: 620, ctaExpected: true, formats: [
     { id: 'post', label: 'Image Post', shape: 'نص واحد متماسك — بدون شرائح' },
     { id: 'carousel', label: 'Carousel', shape: 'شرائح مرقّمة، أول شريحة هي الـHook' },
-    { id: 'reel', label: 'Reel', shape: 'أول سطر Hook، وبعده مشاهد/لقطات مرقّمة' },
+    { id: 'reel', label: 'Reel', shape: 'أول سطر Hook، وبعده جدول مشاهد: الثواني | الكلام | اللي على الشاشة | اللقطة، وآخر صف Call to Action. اللي على الشاشة سطر قصير يتقري في لمحة (٥ كلمات كحد أقصى)، غير اللي بيتقال، وبيلخّص أهم كلمة في اللقطة بدل ما يكرر الكلام' },
     { id: 'story', label: 'Story', shape: 'سطر أو سطرين — بدون مقدمات' },
   ], formatHint: 'Reel بيبدأ بهوك ومشاهد مرقّمة، وCarousel بيتقسّم شرائح أولها الـHook، وStory سطر أو سطرين، وImage Post نص واحد متماسك.' },
   { id: 'ad', label: 'إعلان قصير', hint: 'فايدة واحدة، Call to Action', workerType: 'ads', shape: 'وعد محدد · دليل · خطوة', maxChars: 280, ctaExpected: true, formats: [

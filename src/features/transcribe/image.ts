@@ -18,6 +18,8 @@ export const ASPECTS: Record<ShapeId | 'story', Aspect> = {
   posts: { w: 1024, h: 1024, label: '1:1' },
   article: { w: 1280, h: 720, label: '16:9' },
   story: { w: 720, h: 1280, label: '9:16' },
+  // الريل سكريبت مالوش صورة مولّدة؛ المقاس هنا بس عشان النوع يبقى كامل.
+  reel: { w: 720, h: 1280, label: '9:16' },
 }
 
 export const aspectFor = (shape: ShapeId): Aspect => ASPECTS[shape] ?? ASPECTS.posts
