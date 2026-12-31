@@ -172,7 +172,7 @@ export function Calendar() {
         <table className="cal-table">
           <thead>
             <tr>
-              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور أو الفيديو المصاحب</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
+              <th>الأسبوع</th><th>التاريخ</th><th>اليوم</th><th>المنصات</th><th>نوع المحتوى</th><th>المحتوى</th><th>الصور / الفيديو</th><th>بريف المصمم</th><th>الحالة</th><th>انشر</th>
             </tr>
           </thead>
           <tbody>
