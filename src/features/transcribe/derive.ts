@@ -36,6 +36,7 @@ export function parseIdeas(text: string): Idea[] {
 // الشكل بيرجع فاضي، والشاشة بتقول السبب. مفيش تأليف من عندنا.
 
 import type { Journey } from '../content/shelves'
+import { lastQuotaSentenceText } from '../content/model'
 import { apiCall } from '../../lib/api'
 
 export type ShapeId = 'carousel' | 'posts' | 'article' | 'reel'
@@ -194,7 +195,7 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
     return {
       ok: false,
       quota: journey.quota === true,
-      error: journey.quota ? 'حصة المحرك خلصت لهذا اليوم.' : (journey.failure || 'المحرك ما كتبش الشكل ده. جرّب تاني.'),
+      error: journey.quota ? lastQuotaSentenceText() : (journey.failure || 'المحرك ما كتبش الشكل ده. جرّب تاني.'),
     }
   }
   return {

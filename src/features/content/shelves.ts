@@ -17,6 +17,7 @@ export { OMIT_KEYS }
 export type { LayerOverrides }
 import { apiCall } from '../../lib/api'
 import { callModel, type ModelEntry } from './model'
+import { lastQuotaSentenceText } from './model'
 import { CTA_WORDS, reviewText } from './review'
 import { foreignLineSnippet, foreignProseLines, isForeignProse } from './language'
 
@@ -895,7 +896,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       // المحرك ما كتبش: النص اللي المُجمِّع حسبه في الأول هو اللي بيتسلّم،
       // ومكتوب عليه إنه من قواعد التطبيق مش من المحرك. البديل بيتحسب أصلًا،
       // فرميه كان معناه إن المستخدم يطلع من غير أي نص.
-      const engineText = call.quota ? 'حصة المحرك خلصت' : `المحرك رجّع خطأ (${call.error ?? 'غير معروف'})`
+      // نفس جملة الـAPI بالحرف، من غير نقطة في الآخر عشان الجملة تكمل.
+      const engineText = call.quota ? lastQuotaSentenceText().replace(/\.$/, '') : `المحرك رجّع خطأ (${call.error ?? 'غير معروف'})`
       engineNote = `${engineText}، فالنص ده اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك. راجعه قبل الاعتماد، وأعد التوليد لما المحرك يرجع.` +
         (requestLanguage === 'en' ? ' والنص البديل اللي بيبنيه التطبيق عربي؛ الإنجليزي بيتكتب من المحرك بس.' : '')
       quota = call.quota === true

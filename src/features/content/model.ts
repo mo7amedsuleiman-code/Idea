@@ -92,7 +92,7 @@ export interface ModelCall {
 const shortError = (message: string) => {
   const flat = message.replace(/\s+/g, ' ').trim()
   if (/UNAVAILABLE|high demand|overloaded|503/i.test(flat)) return 'المحرك مشغول الآن (٥٠٣ من المزوّد)'
-  if (/quota|RESOURCE_EXHAUSTED|429/i.test(flat)) return 'حصة المحرك انتهت لهذا اليوم'
+  if (/quota|RESOURCE_EXHAUSTED|429/i.test(flat)) return quotaMessage()
   return flat.length > 110 ? `${flat.slice(0, 107)}…` : flat
 }
 
@@ -148,12 +148,16 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
     const raw = await res.text()
     if (!res.ok) {
       let message = `HTTP ${res.status}`
+      let gate = ''
       try {
         const parsed = JSON.parse(raw)
         if (parsed?.error) message = `${parsed.error}${parsed.details ? ` — ${parsed.details}` : ''}`
+        if (typeof parsed?.gate === 'string') gate = parsed.gate
+        if (typeof parsed?.message === 'string' && parsed.message.trim()) message = `${message} — ${parsed.message}`
       } catch { /* keep the status line */ }
       const quota = res.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(message)
-      return { ok: false, error: shortError(message), quota, status: res.status, ms: Date.now() - started, request }
+      if (quota) lastQuotaSentence = gate === 'ip_hourly' ? brakeMessage() : quotaMessage()
+      return { ok: false, error: quota ? lastQuotaSentence : shortError(message), quota, status: res.status, ms: Date.now() - started, request }
     }
     let data: Record<string, unknown>
     try { data = JSON.parse(raw) } catch { return { ok: false, error: 'رد غير مقروء من المحرك', status: res.status, ms: Date.now() - started, request } }
@@ -161,7 +165,8 @@ export async function callModel(request: ModelRequest, options: CallOptions = {}
     // That is a failure here: a recorded text is never shown as a result.
     const meta = (data.meta ?? {}) as Record<string, unknown>
     if (meta.provider === 'recorded') {
-      return { ok: false, quota: true, error: 'حصة المحرك انتهت لهذا اليوم', status: res.status, ms: Date.now() - started, request }
+      lastQuotaSentence = quotaMessage()
+      return { ok: false, quota: true, error: lastQuotaSentence, status: res.status, ms: Date.now() - started, request }
     }
     const text = typeof data.text === 'string' ? data.text.trim() : ''
     if (!text) return { ok: false, error: 'المحرك رجع نصًا فارغًا', status: res.status, ms: Date.now() - started, request }
@@ -220,9 +225,41 @@ export function quotaResetAt(now: Date = new Date()): Date {
 /** «١٠:٠٠ صباحًا» — the reset hour in the reader's own timezone. */
 export function quotaResetLabel(now: Date = new Date()): string {
   const at = quotaResetAt(now)
-  const parts = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at)
+  const parts = new Intl.DateTimeFormat('ar-EG', { timeZone: QUOTA_MESSAGE_TZ, hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at)
   const hour = parts.find(part => part.type === 'hour')?.value ?? ''
   const minute = parts.find(part => part.type === 'minute')?.value ?? ''
-  const localHour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false }).format(at))
+  const localHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: QUOTA_MESSAGE_TZ, hour: '2-digit', hour12: false }).format(at))
   return `${hour}:${minute} ${localHour < 12 ? 'صباحًا' : 'مساءً'}`
 }
+
+/**
+ * توقيت جملة الكوتة. الوركر بيحسب بنفس التوقيت ده بالظبط، فالرد والشاشة
+ * بيقولوا نفس الجملة. لو السوق الأساسي اتغيّر، الرقم بيتغيّر في الاتنين مع بعض.
+ */
+export const QUOTA_MESSAGE_TZ = 'Africa/Cairo'
+
+const arabicNumber = (value: number) => String(value).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+
+/** «حصة المحرك خلصت. بترجع الساعة ١٠:٠٠ صباحًا.» — الوقت محسوب، مش مكتوب. */
+export function quotaMessage(now: Date = new Date()): string {
+  return `حصة المحرك خلصت. بترجع الساعة ${quotaResetLabel(now)}.`
+}
+
+/**
+ * «الحد ساعة، ويرجع بعد ٢٣ دقيقة.» — فرامل الـIP بتتصفّر مع الساعة، فالباقي
+ * بيتحسب من الساعة الحالية. أقل من دقيقة بتتقال «دقيقة»، مش «٠ دقيقة».
+ */
+export function brakeMessage(now: Date = new Date()): string {
+  const left = 60 - now.getUTCMinutes()
+  if (left <= 1) return 'الحد ساعة، ويرجع بعد دقيقة.'
+  if (left === 2) return 'الحد ساعة، ويرجع بعد دقيقتين.'
+  if (left <= 10) return `الحد ساعة، ويرجع بعد ${arabicNumber(left)} دقائق.`
+  return `الحد ساعة، ويرجع بعد ${arabicNumber(left)} دقيقة.`
+}
+
+/**
+ * آخر جملة كوتة قالها الرد نفسه (كوتة المحرك أو فرامل الـIP). الشاشة بتعرضها
+ * زي ما هي، فاللي في الـAPI واللي على الشاشة جملة واحدة.
+ */
+let lastQuotaSentence = ''
+export const lastQuotaSentenceText = (): string => lastQuotaSentence || quotaMessage()

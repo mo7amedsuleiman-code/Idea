@@ -18,7 +18,7 @@ import { ENGINE_DIALECTS, EXAMPLES_CHARS, EXAMPLES_MAX, EXAMPLES_MIN, exampleTex
 import { foreignLineSnippet, foreignProseLines, isForeignProse } from './language'
 import { applyOverrides, buildLayers, OMIT_KEYS } from './layers'
 import { RequestPanel } from './RequestPanel'
-import { quotaResetLabel } from './model'
+import { lastQuotaSentenceText } from './model'
 import { FILLED_LABELS, fillRequestFromSentence, speechSupported, startDictation } from './agent'
 
 type Edit = { title: string; body: string; cta: string }
@@ -162,7 +162,7 @@ export function Studio() {
   // The keys of the fields that are still empty, so the screen can point at them.
   const [missing, setMissing] = useState<string[]>([])
   // The hour the engine's quota returns, when it is the reason nothing came out.
-  const [quotaHour, setQuotaHour] = useState<string | null>(null)
+  const [quotaText, setQuotaText] = useState<string | null>(null)
   // The engine's own message when it failed. No piece is built then, and no
   // substitute text stands in for the engine's answer.
   const [failure, setFailure] = useState<string | null>(null)
@@ -691,7 +691,7 @@ export function Studio() {
       const result = await store.createPiece({ ...form, formatId: chosenFormat?.id ?? '', exampleIds: pendingExampleIds ?? undefined, omit: currentOmit, overrides: currentOverrides, mode: form.mode, draft: form.draft })
       // المحرك فشل أو حصته خلصت: النص البديل بيتعرض، والرسالة بتقوله جنبه.
       // القفلة قبل كده كانت بترمي نص كامل المستخدم مستني يوصله.
-      setQuotaHour(result.quota ? quotaResetLabel() : null)
+      setQuotaText(result.quota ? lastQuotaSentenceText() : null)
       setFailure(result.failure ?? null)
       // السبب بيتعرض حتى لو مفيش منشور: قبل كده التحذير كان بيتبلّع لما التوليد
       // يقف قبل المحرك، فالزر كان بيبان ميت من غير كلمة. وحد الباقة ليه سطره
@@ -716,7 +716,7 @@ export function Studio() {
     setBusy(true)
     try {
       const result = await store.regeneratePiece(piece.id, frameworkId ?? null)
-      setQuotaHour(result.quota ? quotaResetLabel() : null)
+      setQuotaText(result.quota ? lastQuotaSentenceText() : null)
       setFailure(result.failure ?? null)
       setWarnings(result.warnings ?? [])
     } finally {
@@ -1037,10 +1037,9 @@ export function Studio() {
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
           </button>}
         </div>}
-        {quotaHour && <div className="quota-block" role="alert">
+        {quotaText && <div className="quota-block" role="alert">
           <Clock size={22} />
-          <strong>حصة المحرك خلصت لهذا اليوم</strong>
-          <span>تعود الساعة {quotaHour} بتوقيتك.</span>
+          <strong>{quotaText}</strong>
           <small>{piece
             ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
             : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
