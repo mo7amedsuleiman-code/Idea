@@ -556,3 +556,6 @@ a.task-row:hover{background:var(--surface-2)}
   .welcome-actions{flex-direction:column}
   .welcome-actions .button{width:100%}
 }
+.welcome-modal{display:flex;flex-direction:column}
+.welcome-quiet-link{align-self:flex-start;margin-top:14px;background:none;border:0;padding:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;font-family:inherit}
+.welcome-quiet-link:hover{color:var(--primary)}

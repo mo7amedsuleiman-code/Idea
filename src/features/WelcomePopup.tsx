@@ -84,10 +84,13 @@ export function WelcomePopup() {
     <div className="modal-card welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title" onClick={event => event.stopPropagation()}>
       <h2 className="welcome-title" id="welcome-title">{heading}</h2>
       <p className="welcome-line">{line}</p>
+      {/* زرار واحد ممتلئ بس: «مساحتي» بتقفل الرسالة وبتسيب الشخص في الرئيسية
+          زي ما هو. اللي عايز يكتب حاجة جديدة بيلاقي الطريق كلمة هادية تحتها. */}
       <div className="welcome-actions">
-        <button className="button button-primary" onClick={() => { close(); navigate('/content-studio') }}>ابدأ محتوى جديد</button>
+        <button className="button button-primary" onClick={close}>مساحتي</button>
         <button className="button button-outline" onClick={close}>إغلاق</button>
       </div>
+      <button type="button" className="welcome-quiet-link" onClick={() => { close(); navigate('/content-studio') }}>ابدأ محتوى جديد</button>
     </div>
   </div>
 }
