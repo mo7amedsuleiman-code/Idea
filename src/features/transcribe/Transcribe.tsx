@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useSession } from '../../lib/session'
 import { useBrandData } from '../brand/store'
 import { apiCall } from '../../lib/api'
 import { Modal } from '../brand/parts'
 import {
-  deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, titleFromTranscript, writePending,
+  deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, setTranscriptTitle, titleFromTranscript, writePending,
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
 import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
@@ -246,6 +246,41 @@ export function Transcribe() {
 
   // الحفظ على السيرفر. لو فشل، النص بيفضل على الجهاز ومعاه «حفظ تاني» —
   // الشغل ما يضيعش، واللي بيحصل على الشاشة بيقول الحقيقة.
+  // تعديل عنوان تفريغ محفوظ: حقل جوه الكارت، Enter بيحفظ وEscape بيرجّع.
+  const [editingTitle, setEditingTitle] = useState<string | null>(null)
+  const [titleDraft, setTitleDraft] = useState('')
+  const [titleBusy, setTitleBusy] = useState(false)
+  const [titleError, setTitleError] = useState<Record<string, string>>({})
+
+  const startTitleEdit = (item: TranscriptSummary) => {
+    setEditingTitle(item.id)
+    setTitleDraft(item.title || '')
+    setTitleError(current => { const next = { ...current }; delete next[item.id]; return next })
+  }
+
+  const cancelTitleEdit = () => { setEditingTitle(null); setTitleDraft('') }
+
+  const saveTitle = async (item: TranscriptSummary) => {
+    const value = titleDraft.replace(/\s+/g, ' ').trim()
+    if (!value) { setTitleError(current => ({ ...current, [item.id]: 'العنوان ما ينفعش يبقى فاضي.' })); return }
+    if (!token || !workspaceId) { setTitleError(current => ({ ...current, [item.id]: 'مفيش جلسة شغالة، فالتعديل ما اتحفظش.' })); return }
+    setTitleBusy(true)
+    setTitleError(current => { const next = { ...current }; delete next[item.id]; return next })
+    try {
+      const res = await setTranscriptTitle(token, workspaceId, item.id, value)
+      const saved = String(res?.title || value)
+      setSaved(current => current.map(row => (row.id === item.id ? { ...row, title: saved, titleSrc: 'manual' } : row)))
+      setEditingTitle(null)
+      setTitleDraft('')
+    } catch (err) {
+      // فشل الحفظ: العنوان القديم بيرجع زي ما كان، والسبب بيتقال على الكارت.
+      setTitleError(current => ({ ...current, [item.id]: err instanceof Error && err.message ? err.message : 'التعديل ما اتحفظش. جرّب تاني.' }))
+      setTitleDraft(item.title || '')
+    } finally {
+      setTitleBusy(false)
+    }
+  }
+
   const persist = useCallback(async (payload: SavePayload) => {
     lastPayload.current = payload
     writePending({ ...payload, at: Date.now() })
@@ -681,9 +716,31 @@ export function Transcribe() {
         {saved.map(item => <li key={item.id} className={`tx-saved-row ${activeId === item.id ? 'is-active' : ''}`}>
           <div className="tx-saved-main">
             {/* العنوان هو رأس الكارت؛ اللينك بينزل سطر صغير تحته. */}
-            <button type="button" className="tx-saved-title" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
-              {item.title?.trim() || 'تفريغ محفوظ'}
-            </button>
+            {editingTitle === item.id
+              ? <div className="tx-title-edit">
+                  <input
+                    autoFocus
+                    value={titleDraft}
+                    onChange={event => setTitleDraft(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') { event.preventDefault(); void saveTitle(item) }
+                      if (event.key === 'Escape') { event.preventDefault(); cancelTitleEdit() }
+                    }}
+                    aria-label="عنوان التفريغ"
+                    maxLength={140}
+                  />
+                  <button type="button" className="tx-btn tx-btn-primary" onClick={() => void saveTitle(item)} disabled={titleBusy}>{titleBusy ? 'بيتحفظ…' : 'حفظ'}</button>
+                  <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTitleEdit} disabled={titleBusy}>إلغاء</button>
+                </div>
+              : <div className="tx-title-row">
+                  <button type="button" className="tx-saved-title" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
+                    {item.title?.trim() || 'تفريغ محفوظ'}
+                  </button>
+                  <button type="button" className="tx-title-edit-btn" aria-label={`تعديل عنوان ${item.title || 'التفريغ'}`} title="تعديل العنوان" onClick={() => startTitleEdit(item)} disabled={busy}>
+                    <Pencil size={13} />
+                  </button>
+                </div>}
+            {titleError[item.id] && <p className="tx-title-error">{titleError[item.id]}</p>}
             <a className="tx-saved-link" href={item.url} target="_blank" rel="noreferrer" dir="ltr">{item.url}</a>
             <span className="tx-saved-meta">
               {when(item.createdAt)}

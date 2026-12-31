@@ -71,6 +71,12 @@
 .tx-saved-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .tx-saved-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fff;flex-wrap:wrap}
 .tx-saved-title{font-size:13.5px;font-weight:700;color:var(--text);text-align:right;line-height:1.5;display:block;max-width:100%}
+.tx-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+.tx-title-edit-btn{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--subtle);flex-shrink:0}
+.tx-title-edit-btn:hover{background:var(--surface-2);color:var(--primary)}
+.tx-title-edit{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tx-title-edit input{flex:1;min-width:180px;border:1px solid var(--primary);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;outline:0}
+.tx-title-error{font-size:11px;color:var(--danger);margin:2px 0 0}
 .tx-saved-title:hover{color:var(--primary)}
 .tx-saved-row.is-active{border-color:var(--primary);background:var(--accent-tint)}
 .tx-saved-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}

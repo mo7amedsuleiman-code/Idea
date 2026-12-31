@@ -18,6 +18,8 @@ export interface TranscriptSummary {
   createdAt: string
   createdBy: string
   hasSummary: boolean
+  /** مصدر العنوان: manual / platform / transcript. */
+  titleSrc?: string
   reels: number
 }
 
@@ -57,6 +59,9 @@ export const saveTranscript = (token: string, workspaceId: string, input: {
   reels: ReelIdea[]
   failedChunks: number
 }) => apiCall<{ ok?: boolean; id?: string; createdAt?: string }>('/api/transcripts/save', { workspaceId, transcript: input }, { token, timeoutMs: 45000 })
+
+export const setTranscriptTitle = (token: string, workspaceId: string, id: string, title: string) =>
+  apiCall<{ ok?: boolean; id?: string; title?: string }>('/api/transcripts/title', { workspaceId, id, title }, { token, timeoutMs: 20000 })
 
 export const deleteTranscript = (token: string, workspaceId: string, id: string) =>
   apiCall<{ ok?: boolean }>('/api/transcripts/delete', { workspaceId, id }, { token, timeoutMs: 20000 })
