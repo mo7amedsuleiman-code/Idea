@@ -200,6 +200,8 @@ interface BrandStore {
   workspaceMarketId: string
   setWorkspaceMarket: (id: string) => void
   setLogo: (logo: string | undefined) => void
+  /** صور العلامة المرجعية (منتجات/ناس/أماكن) بوصفها. */
+  saveReferences: (list: import('./profile').BrandReference[]) => void
   saveProfileDetails: (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[]; imageStyle?: string }) => void
   setPlan: (id: string) => void
   fields: DnaField[]
@@ -1183,6 +1185,11 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     notify(logo ? 'تم حفظ صورة العلامة.' : 'حُذفت صورة العلامة.')
   }
 
+  const saveReferences = (list: import('./profile').BrandReference[]) => {
+    setBrandProfile(current => ({ ...current, references: list }))
+    notify(list.length ? `اتحفظ ${list.length} صورة مرجعية للعلامة.` : 'اتشالت الصور المرجعية.')
+  }
+
   const saveProfileDetails = (details: { name: string; about: string; links: BrandLinks; kind?: import('./profile').BrandKind; languages?: import('./profile').BrandLanguage[]; imageStyle?: string }) => {
     const name = details.name.trim()
     const about = details.about.trim()
@@ -1662,7 +1669,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
     plan, planAssigned, usage, setPlan: changePlan, executionLeft: (kind: ExecutionKind) => executionLeft(plan, pieces, kind),
     marketingExpert, setMarketingExpert,
-    profile: brandProfile, workspaceMarketId, setWorkspaceMarket, setLogo, saveProfileDetails,
+    profile: brandProfile, workspaceMarketId, setWorkspaceMarket, setLogo, saveReferences, saveProfileDetails,
     fields, versions, audit, profiles, markets, questions, docs, extracts, pieces, notice,
     completion, activeVersion, pendingFields,
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,

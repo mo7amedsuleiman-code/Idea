@@ -1,6 +1,5 @@
 // العالم البصري للسوق: الصورة لازم تشبه البلد اللي المحتوى بيتكتب لها، مش
-// ستوك عام. السطور دي بتتبعت مع بريف الصورة كستايل، فالمحرك بيوصف المكان
-// والضوء واللبس والتفاصيل اللي بتتقري كسوق معيّن.
+// ستوك عام — بس بشروط، لأن السوق مش صح على كل صورة.
 //
 // القاعدة: المكان واللبس والضوء والأدوات — مش أوصاف لبشر ولا كليشيهات
 // (جمل في الصحرا، رقص شعبي، خيام) إلا لو الموضوع نفسه عن كده.
@@ -12,12 +11,36 @@ const LOOKS: Record<string, string> = {
   jo: 'Jordan: Amman stone houses and hillside streets, olive trees, cool clear daylight, everyday Levantine clothing, coffee cups and courtyard scenes',
 }
 
-/** سطر العالم البصري للسوق، أو فاضي لو السوق مش معروف. */
-export const marketLook = (marketId?: string | null): string => LOOKS[String(marketId || '').trim()] || ''
+/** كلمات معناها إن الصورة مش مشهد: منتج على خلفية، رسم، جدول، واجهة. */
+const NOT_A_SCENE = /منتج|منتجات|عبوة|عبوات|كيس|أكياس|كرتون|علبة|سعر|أسعار|خصم|عرض خاص|لوجو|شعار|أيقونة|مخطط|رسم بياني|جدول|واجهة|شاشة|سكرين|تطبيق|خلفية سادة|استوديو|package|product|flat lay|diagram|chart|ui|screenshot/i
 
-/** الستايل اللي بيتبعت للمحرك: عالم السوق، وستايل العلامة لو ليها واحد،
- *  وجودة تصوير ثابتة — كلهم في سطر واحد. مفيش حروف ولا لوجو في الصورة. */
-export const imageStyleFor = (marketId: string | null | undefined, brandStyle?: string | null): string =>
-  [marketLook(marketId), String(brandStyle || '').trim(), 'editorial photography, natural daylight, shallow depth of field, high detail, no text, no letters, no logo']
+/**
+ * عالم السوق البصري — بشروط:
+ * 1. على المشاهد بس: مكان، ناس، أكل، شوارع، تفاصيل من البلد. مش على صورة
+ *    منتج أو خلفية سادة أو رسم أو جدول أو واجهة.
+ * 2. ستايل العلامة وموضوع الشريحة بيغلبوه: لو العلامة ليها ستايل، السوق ما
+ *    بيتحطش خالص — مش بيتخلط معاه.
+ * 3. السوق سوق العلامة (سوق المساحة)، مش سوق المستخدم ولا التفريغ.
+ * 4. لما يتشال، بيتشال كله: مفيش جزء منه بيفضل في الطلب.
+ */
+export const marketLookFor = (input: { text?: string; marketId?: string | null; brandStyle?: string | null }): string => {
+  const look = LOOKS[String(input.marketId || '').trim()] || ''
+  if (!look) return ''
+  if (String(input.brandStyle || '').trim()) return ''
+  if (NOT_A_SCENE.test(String(input.text || ''))) return ''
+  return look
+}
+
+/** الستايل اللي بيتبعت للمحرك: عالم السوق لما ينطبق، وستايل العلامة لو ليه
+ *  ستايل، وجودة تصوير ثابتة. مفيش حروف ولا لوجو في الصورة. */
+export const imageStyleFor = (input: { text?: string; marketId?: string | null; brandStyle?: string | null }): string =>
+  [marketLookFor(input), String(input.brandStyle || '').trim(), 'editorial photography, natural daylight, shallow depth of field, high detail, no text, no letters, no logo']
     .filter(Boolean)
     .join(', ')
+
+/** وصف الصور المرجعية اللي رفعها صاحب العلامة، كسطر واحد يدخل بريف الصورة:
+ *  المكان والمنتج والناس اللي العلامة عايزة تتشبه بيهم. */
+export const referencesLine = (references?: { caption?: string }[] | null): string => {
+  const lines = (references || []).map(item => String(item?.caption || '').trim()).filter(Boolean).slice(0, 6)
+  return lines.length ? `match the brand's own reference photos: ${lines.join('; ')}` : ''
+}

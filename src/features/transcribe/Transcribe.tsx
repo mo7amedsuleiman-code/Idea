@@ -15,7 +15,7 @@ import { parseScript } from '../content/script-docx'
 import { downloadIdeasDocx } from './ideas-docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
-import { imageStyleFor } from './market-look'
+import { imageStyleFor, marketLookFor, referencesLine } from './market-look'
 import { compressForLibrary, saveImage } from '../../lib/images'
 import { detectDialect, dialectOptions, resolveDialect, sourceNote, type DialectChoice } from './dialect'
 import { dialectName } from '../../data/brand'
@@ -574,9 +574,13 @@ export function Transcribe() {
         line: text.line || text.heading,
         shape,
         aspect,
-        // الصورة بتاخد عالم السوق اللي المحتوى بيتكتب له، مش ستوك عام.
-        style: imageStyleFor(brand.workspaceMarketId, brand.profile?.imageStyle),
+        // الستايل: عالم السوق لما الصورة مشهد بس، وستايل العلامة بيغلب عليه،
+        // ووصف الصور المرجعية لو العلامة رفعت صور.
+        style: [imageStyleFor({ text: `${text.heading} ${text.line}`, marketId: brand.workspaceMarketId, brandStyle: brand.profile?.imageStyle }), referencesLine(brand.profile?.references)]
+          .filter(Boolean)
+          .join(', '),
         market: brand.workspaceMarketId,
+        look: marketLookFor({ text: `${text.heading} ${text.line}`, marketId: brand.workspaceMarketId, brandStyle: brand.profile?.imageStyle }),
       })
       if (!res.ok) { setImgError(current => ({ ...current, [key]: res.error })); return }
       const composed = await composeImage(res.photo, {
@@ -584,6 +588,8 @@ export function Transcribe() {
         line: text.line,
         aspect,
         brandName: brand.brandName,
+        // اللوجو المرفوع بيترسم على الصورة، مش اسم العلامة.
+        logo: brand.profile?.logo,
       })
       setImages(current => ({ ...current, [key]: { photo: res.photo, composed, prompt: res.prompt } }))
       // الصورة بتتحفظ على السيرفر مع القطعة أول ما تتولد: مفيش ضغطة زيادة،

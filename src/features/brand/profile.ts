@@ -44,7 +44,12 @@ export type BrandProfile = {
   /** «ستايل الصور»: برومبت الستايل اللي بيدخل خانة style/mode في كل صورة.
    *  فاضي = الستايل الافتراضي المدمج في الكود. */
   imageStyle?: string
+  /** صور العلامة المرجعية: منتجاتها، ناسها، أماكنها. الوصف اللي بيكتبه الشخص
+   *  هو اللي بيدخل بريف الصورة — الصورة نفسها متخزنة في D1 ومعاها المعرّف. */
+  references?: BrandReference[]
 }
+
+export type BrandReference = { id: string; title: string; caption: string }
 
 export const EMPTY_PROFILE: BrandProfile = { links: {}, kind: 'marketing', languages: [] }
 

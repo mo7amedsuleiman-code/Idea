@@ -72,6 +72,8 @@ type Ask = {
   style?: string
   /** كود السوق: بيتبعت لوحده كمان للوركر اللي بيعرف يقراه. */
   market?: string | null
+  /** سطر عالم السوق لما ينطبق بس؛ فاضي معناه إنه اتشال بالكامل. */
+  look?: string
 }
 
 /** نداء واحد للصورة: المحرك بيكتب الست خانات، والوركر يبعتهم لـflux ويرجّعها. */
@@ -86,6 +88,7 @@ export async function generateImage(ask: Ask): Promise<ImageResult> {
         aspect: { w: ask.aspect.w, h: ask.aspect.h },
         style: String(ask.style || '').trim(),
         market: String(ask.market || '').trim(),
+        look: String(ask.look || '').trim(),
       },
       { token: ask.token ?? undefined, timeoutMs: 150000 },
     )
@@ -179,7 +182,14 @@ function layoutText(
   return { size, lines: wrap(ctx, text, maxWidth, maxLines) }
 }
 
-export type ComposeInput = { heading: string; line: string; aspect: Aspect; brandName?: string }
+export type ComposeInput = {
+  heading: string
+  line: string
+  aspect: Aspect
+  brandName?: string
+  /** لوجو العلامة كملف (data URL): بيترسم على الصورة نفسها، مش اسم مكتوب. */
+  logo?: string
+}
 
 /**
  * الصورة المركّبة: الصورة زي ما هي، وتحت تدرّج غامق، وفوقه النص العربي في
@@ -247,8 +257,39 @@ export async function composeImage(photo: string, input: ComposeInput): Promise<
     y -= Math.round(headUsed * 0.55)
   }
 
-  // اسم العلامة: أصغر سطر فوق الكل، ولو المساحة ليها اسم.
-  if (input.brandName) {
+  // اللوجو: الملف نفسه بيتحط في الركن، مش اسم العلامة مكتوب. لو مفيش لوجو،
+  // الاسم بيفضل سطر صغير زي الأول.
+  let drewLogo = false
+  if (input.logo) {
+    try {
+      const logo = await loadImage(input.logo)
+      const maxW = Math.round(w * 0.22)
+      const maxH = Math.round(h * 0.1)
+      const scale = Math.min(maxW / logo.width, maxH / logo.height, 1)
+      const lw = Math.max(1, Math.round(logo.width * scale))
+      const lh = Math.max(1, Math.round(logo.height * scale))
+      const pad = margin
+      const lx = w - pad - lw
+      const ly = pad
+      const box = 10
+      ctx.save()
+      ctx.globalAlpha = 0.32
+      ctx.fillStyle = '#0C0E14'
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath()
+        ctx.roundRect(lx - box, ly - box, lw + box * 2, lh + box * 2, Math.min(lw, lh) * 0.2)
+        ctx.fill()
+      } else {
+        ctx.fillRect(lx - box, ly - box, lw + box * 2, lh + box * 2)
+      }
+      ctx.restore()
+      ctx.drawImage(logo, lx, ly, lw, lh)
+      drewLogo = true
+    } catch { drewLogo = false }
+  }
+
+  // اسم العلامة: أصغر سطر فوق الكل، ولو المساحة ليها اسم ومفيش لوجو.
+  if (input.brandName && !drewLogo) {
     ctx.font = `600 ${Math.round(lineSize * 0.8)}px Cairo, system-ui, sans-serif`
     ctx.fillStyle = 'rgba(255,255,255,0.78)'
     ctx.fillText(input.brandName, x, y)
