@@ -21,6 +21,7 @@ import {
   withSeedGlossary,
   writingProfiles as seedProfiles,
   EGYPT_PROFILE,
+  SAUDI_PROFILE,
   EXTRACT_FIELDS,
   type AuditEntry,
   type DiscoveryDoc,
@@ -44,6 +45,21 @@ import { useSession } from '../../lib/session'
 import { useWorkspaceSync, type SyncInfo } from '../../lib/sync'
 import { ALL_PLANS, DEFAULT_PLAN_ID, executionLeft, planById, usageOf, type AppPlan, type ExecutionKind, type ExecutionLeft, type PlanUsage } from '../plan'
 import { EMPTY_PROFILE, UNNAMED_BRAND, announceProfile, type BrandLinks, type BrandProfile } from './profile'
+
+// بذور الأنماط: النمط المصري لمساحة جديدة أو مساحة سوقها مصر (زي الأول)،
+// والنمط السعودي لأي مساحة مالهاش نمط باللهجة السعودية — عشان طلب سعودي ما
+// يركبش على نمط مصري ويسرّب كلماته. بتتنادى على النسخة الجاية من السيرفر كمان،
+// مش على الحالة الأولية بس، وإلا مساحة قديمة ما كانتش هتشوف النمط الجديد.
+const withSeededProfiles = (list: WritingProfile[], marketId: string): WritingProfile[] => {
+  let next = list
+  if (!marketId || marketId === 'eg') {
+    const hasEgypt = next.some(p => p.status === 'approved' && p.dialect === 'eg')
+    if (!hasEgypt && !next.some(p => p.id === EGYPT_PROFILE.id)) next = [...next, EGYPT_PROFILE]
+  }
+  const hasSaudi = next.some(p => p.id === SAUDI_PROFILE.id) || next.some(p => speechOf(p).dialect === 'sa')
+  if (!hasSaudi) next = [...next, SAUDI_PROFILE]
+  return next
+}
 
 type FieldValues = Record<string, string>
 
@@ -325,13 +341,8 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // أنماطها. لو عندها نمط مصري معتمد أصلاً، ما بنضيفش حاجة.
   const [profiles, setProfiles] = useState<WritingProfile[]>(() => {
     const base = persisted?.profiles ?? seedProfiles
-    // النمط المصري الافتراضي بيتضاف لمساحة جديدة أو لمساحة سوقها مصر. مساحة
-    // سوقها السعودية ما بتاخدش نمط مصري زيادة: الاستوديو كان بيلقطه ويهدي لهجة
-    // غلط من غير ما حد يطلب.
     const marketId = persisted?.marketId ?? (persisted ? deriveMarketId(persisted) : '')
-    if (marketId && marketId !== 'eg') return base
-    const hasEgypt = base.some(p => p.status === 'approved' && p.dialect === 'eg')
-    return hasEgypt || base.some(p => p.id === EGYPT_PROFILE.id) ? base : [...base, EGYPT_PROFILE]
+    return withSeededProfiles(base, marketId)
   })
   const [markets, setMarkets] = useState<Market[]>(withSeedGlossary(persisted?.markets ?? seedMarkets))
   const [questions, setQuestions] = useState<DiscoveryQuestion[]>(() => mergeQuestions(persisted?.questions ?? seedQuestions))
@@ -388,7 +399,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setBaseline(next.baseline)
     setVersions(next.versions)
     setAudit(next.audit)
-    setProfiles(next.profiles)
+    setProfiles(withSeededProfiles(next.profiles, next.marketId ?? ''))
     setMarkets(next.markets)
     setQuestions(next.questions)
     setDocs(next.docs)

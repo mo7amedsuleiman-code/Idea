@@ -59,16 +59,18 @@ export const numbersIn = (text: string): NumberToken[] => {
   return tokens
 }
 
-const numberFindings = (text: string, request: string, facts: string[]): Finding[] => {
+const numberFindings = (text: string, request: string, facts: string[], styleExample = ''): Finding[] => {
   const inText = numbersIn(text)
   const inRequest = numbersIn(request)
   const inFacts = numbersIn(facts.join('\n'))
   const textKeys = new Set(inText.map(token => token.key))
   const requestKeys = new Set(inRequest.map(token => token.key))
   const factKeys = new Set(inFacts.map(token => token.key))
+  // أرقام مثال النمط بتتساب على جنب: مش طلب ومش حقيقة علامة.
+  const styleKeys = new Set(numbersIn(styleExample).map(token => token.key))
   const findings: Finding[] = []
   inText.forEach(token => {
-    if (requestKeys.has(token.key) || factKeys.has(token.key)) return
+    if (requestKeys.has(token.key) || factKeys.has(token.key) || styleKeys.has(token.key)) return
     findings.push({
       severity: 'high', kind: 'number', match: token.raw,
       why: 'الرقم ده مش في الطلب ولا في حقائق العلامة — ممكن يكون مُختَلَق.',
@@ -76,7 +78,7 @@ const numberFindings = (text: string, request: string, facts: string[]): Finding
     })
   })
   inRequest.forEach(token => {
-    if (textKeys.has(token.key)) return
+    if (textKeys.has(token.key) || styleKeys.has(token.key)) return
     findings.push({
       severity: 'medium', kind: 'number', match: token.raw,
       why: 'الرقم اللي في الطلب مش موجود في النص.',
@@ -136,6 +138,9 @@ export interface ReviewOptions {
   request?: string
   /** حقائق العلامة المعتمدة: رقم موجود فيها مش مُختَلَق. */
   facts?: string[]
+  /** أمثلة نمط الكتابة: أرقامها مش جزء من الطلب ولا من حقائق العلامة، فما
+   *  تتحسبش لا ساقطة ولا مُختَلَقة. المقارنة بين طلب الشخص والنص بس. */
+  styleExample?: string
 }
 
 export interface ReviewResult {
@@ -237,7 +242,7 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
 
   // فحص الأرقام بيشتغل على النص النهائي، بغض النظر عن اللهجة.
   if (options.request || (options.facts && options.facts.length)) {
-    findings.push(...numberFindings(body, options.request ?? '', options.facts ?? []))
+    findings.push(...numberFindings(body, options.request ?? '', options.facts ?? [], options.styleExample ?? ''))
   }
 
   const counts = {

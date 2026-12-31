@@ -932,6 +932,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     // المعتمدة هي حقائق العلامة.
     request: [input.brief ?? '', input.draft ?? ''].filter(Boolean).join('\n'),
     facts: input.fields.filter(field => field.value.trim()).map(field => `${field.label}: ${field.value}`),
+    // أرقام أمثلة النمط مش جزء من الطلب: بتتساب على جنب في فحص الأرقام.
+    styleExample: (profile.examples || []).map(example => example.text).join('\n'),
   })
 
   // ملاحظات الأرقام بتروح لشاشة المراجعة، مش لشاشة القواعد.

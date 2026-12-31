@@ -581,7 +581,7 @@ export const EGYPT_PROFILE: WritingProfile = {
   ],
   rules: [
     { id: 'p-eg-r-1', kind: 'do', text: 'إيموجي من ١ لـ٢ في نهاية الجملة أو الـCall to Action بس، مش في كل سطر.' },
-    { id: 'p-eg-r-2', kind: 'do', text: 'هاشتاقات من ٢ لـ٤ بالمصري ومن غير مسافات (#تسويق_رقمي #براندات_مصرية).' },
+    { id: 'p-eg-r-2', kind: 'do', text: 'هاشتاقات من ٢ لـ٤ بالمصري ومن غير مسافات — الهاشتاق بيتحسب من موضوع المنشور، مش من النمط.' },
     { id: 'p-eg-r-3', kind: 'do', text: 'الـHook سؤال حاد أو مشهد يومي مألوف أو جملة خبر قصيرة، ٨ كلمات كحد أقصى.' },
     { id: 'p-eg-r-4', kind: 'do', text: 'الـCall to Action دعوة واضحة وودّية: «اطلب دلوقتي»، «احجز مكانك»، «قولنا رأيك في الكومنتات».' },
     { id: 'p-eg-r-5', kind: 'do', text: 'جملة قصيرة إلى متوسطة (١٠–١٦ كلمة)، واضحة ومباشرة.' },
@@ -600,7 +600,55 @@ export const EGYPT_PROFILE: WritingProfile = {
   },
 }
 
-export const writingProfiles: WritingProfile[] = [EGYPT_PROFILE]
+// النمط السعودي: بذرة بنفس شكل نمط مصر — نفس الحقول، وكلام سوق حقيقي مش فصحى
+// محطوط فيها كلمات سعودية. لسه «مسودة»: محمد ما راجعهوش، فما بياخدش وضع
+// «معتمد» من نفسه، وشاشة المراجعة بتقول كده لحد ما يعتمده.
+export const SAUDI_PROFILE_ID = 'p-sa-default'
+
+export const SAUDI_PROFILE: WritingProfile = {
+  id: SAUDI_PROFILE_ID,
+  name: 'عربي / سعودي، واضح وقريب',
+  marketId: 'sa',
+  language: 'ar',
+  dialect: 'sa',
+  // سعودي مفهوم: كلام ناس بيتكلموا عادي، مش فصحى إعلانية ومش عامية تقيلة.
+  formality: 'medium',
+  tone: 'واضح ومباشر، كلام واحد من البلد بيكلمك، من غير مبالغة ولا فصحى إعلانية',
+  audienceId: '',
+  status: 'draft',
+  updatedAt: '٣١ ديسمبر ٢٠٢٦',
+  owner: 'بذرة من التطبيق — محتاجة مراجعتك',
+  examples: [
+    {
+      id: 'p-sa-ex-1',
+      text: 'تبدأ يومك بخطوة صغيرة، ولا بخطوات كثيرة ما تخلص؟\n\nعندنا طريقة أبسط توفّر عليك وقتك، وتقدر تجربها الحين من غير التزام.\n\nجرّب الحين وقل لنا وش رايك.',
+      note: 'مثال بالنمط نفسه بس من غير مجال ولا منتج: سؤال قصير في البداية، بعده معلومة واحدة واضحة، وآخر سطر Call to Action سعودي. المجال بييجي من قطاع العلامة، مش من النمط.',
+    },
+  ],
+  rules: [
+    { id: 'p-sa-r-1', kind: 'do', text: 'الـHook سؤال قصير أو جملة خبر من كلام الناس، ٨ كلمات كحد أقصى: «وش رايك…»، «عندك…»، «تعرف إن…».' },
+    { id: 'p-sa-r-2', kind: 'do', text: 'كلمات البلد: الحين، عندنا، تقدر، غير كذا، بس، يوصلك، جرّب. ومن غير «دلوقتي» ولا «خالص» ولا «أوي».' },
+    { id: 'p-sa-r-3', kind: 'do', text: 'جملة قصيرة (٨–١٤ كلمة)، والمعلومة قبل الوصف: السعر، المدة، الشرط.' },
+    { id: 'p-sa-r-4', kind: 'do', text: 'Call to Action واحد واضح: «اطلب الحين»، «احجز موعدك»، «كلّمنا على الواتساب».' },
+    { id: 'p-sa-r-5', kind: 'do', text: 'إيموجي واحد أو اثنين في الآخر بس، مش في كل سطر.' },
+    { id: 'p-sa-r-6', kind: 'do', text: 'هاشتاقات من ٢ لـ٤، بلهجة البلد ومن غير مسافات — الهاشتاق بيتحسب من موضوع المنشور، مش من النمط.' },
+    { id: 'p-sa-r-7', kind: 'dont', text: 'مفردات مصرية أو شامية: دلوقتي، خالص، أوي، بتاع، عايز، مش، هلق، منيح، كتير.' },
+    { id: 'p-sa-r-8', kind: 'dont', text: 'فصحى إعلانية: نقدم لكم، يسرنا، نحرص على، بالإضافة إلى، يمكنكم.' },
+    { id: 'p-sa-r-9', kind: 'dont', text: 'مبالغات: «الأقوى»، «الأول والوحيد»، «عرض لا يفوتك».' },
+  ],
+  banned: ['دلوقتي', 'خالص', 'أوي', 'بتاع', 'عايز', 'هلق', 'منيح', 'كتير', 'نقدم لكم', 'يسرنا', 'يمكنكم'],
+  style: {
+    opener: 'question',
+    sentence: 'short',
+    formality: 'plain',
+    address: 'singular',
+    closer: 'invitation',
+    order: 'audience-first',
+    depth: 'tight',
+  },
+}
+
+export const writingProfiles: WritingProfile[] = [EGYPT_PROFILE, SAUDI_PROFILE]
 
 const marketSeeds: Omit<Market, 'phrases' | 'avoid'>[] = [
   // The four markets the app speaks are listed by name and dialect only.
