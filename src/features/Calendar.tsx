@@ -221,7 +221,7 @@ export function Calendar() {
                       </>}
                     </PickerMenu>
                   </td>
-                  <td data-label="الصور أو الفيديو المصاحب" className="cal-muted">—</td>
+                  <td data-label="الصور / الفيديو" className="cal-muted">—</td>
                   <td data-label="بريف المصمم" className="cal-muted">—</td>
                   <td data-label="الحالة" className="cal-muted">—</td>
                   <td data-label="انشر"><button className="cal-publish" disabled title="يُفتح عند تفعيل النشر على المنصات"><Send size={12} /> انشر</button></td>
@@ -279,7 +279,7 @@ export function Calendar() {
                       </PickerMenu>
                     </div>
                   </td>
-                  <td data-label="الصور أو الفيديو المصاحب">
+                  <td data-label="الصور / الفيديو">
                     <div className="cal-media">
                       {(() => {
                         const ids = piece.imageIds?.length ? piece.imageIds : (piece.imageId ? [piece.imageId] : [])
