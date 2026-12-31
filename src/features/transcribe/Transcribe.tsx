@@ -866,7 +866,7 @@ export function Transcribe() {
           </button>
         </div>
         {coreError && <p className="tx-error">{coreError}</p>}
-        <p className="tx-hint">الملخص وأفكار الريلز بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.</p>
+        <p className="tx-hint">الملخص وأفكار ريل بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.</p>
       </section>}
 
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
