@@ -1233,7 +1233,7 @@ export function Studio() {
                 the plan decides whether it is offered and how much is left. */}
             {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
               ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
-              : <span className="muted-note piece-execution">طلبات التنفيذ جزء من باقة «المنصة + تنفيذ كامل». <Link to="/billing">اعرف الباقات</Link></span>)}
+              : <span className="muted-note piece-execution">طلبات التنفيذ بتتظبط مع الفريق.</span>)}
             {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
             {piece.execution && <>
               <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>

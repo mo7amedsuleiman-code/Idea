@@ -118,9 +118,9 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
         <div className="plan-type-row"><Badge tone={plan.managed ? 'success' : 'neutral'}>{plan.managed ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge><span>{plan.price}</span></div>
         {plan.managed && <p className="managed-note">{MANAGED_BADGE_NOTE}</p>}
         <ul className="plan-limits">
-          <li><span>منشورات شهريًا</span><strong>{plan.limit === null ? 'بلا حد أعلى' : `${arabicDigits(plan.limit)} منشور`}</strong></li>
-          <li><span>طلبات تصميم</span><strong>{designLeft.limit === null ? 'مش ضمن الباقة' : `${arabicDigits(designLeft.used)} من ${arabicDigits(designLeft.limit as number)} هذا الشهر`}</strong></li>
-          <li><span>مونتاج Reels</span><strong>{motionLeft.limit === null ? 'مش ضمن الباقة' : `${arabicDigits(motionLeft.used)} من ${arabicDigits(motionLeft.limit as number)} هذا الشهر`}</strong></li>
+          <li><span>منشورات شهريًا</span><strong>بلا حد أعلى</strong></li>
+          <li><span>طلبات تصميم</span><strong>{designLeft.limit === null ? 'مش ضمن الباقة' : designLeft.limit === 'open' ? 'بلا حد' : `${arabicDigits(designLeft.used)} من ${arabicDigits(designLeft.limit)} هذا الشهر`}</strong></li>
+          <li><span>مونتاج Reels</span><strong>{motionLeft.limit === null ? 'مش ضمن الباقة' : motionLeft.limit === 'open' ? 'بلا حد' : `${arabicDigits(motionLeft.used)} من ${arabicDigits(motionLeft.limit)} هذا الشهر`}</strong></li>
           <li><span>النشر مع الفريق</span><strong>{plan.execution.publish === 'open' ? 'بلا حد' : 'مش ضمن الباقة'}</strong></li>
         </ul>
       </div>
@@ -152,7 +152,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
       : <section className="panel"><SectionTitle title="تغيير الباقة" subtitle="الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية." />
         <div className="plan-choices">{APP_PLANS.map(p => <div className="plan-choice" key={p.id}>
           <strong>{p.label}</strong>
-          <span>{p.limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(p.limit)} منشور شهريًا`}</span>
+          <span>بلا حد أعلى للمنشورات</span>
           <span>{p.price}</span>
           <button className="button button-outline button-small" disabled={requestBusy || planLocked || p.id === plan.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{p.id === plan.id ? 'باقتك الحالية' : 'اطلب'}</button>
           <small className="plan-choice-note">{p.id === plan.id ? 'الباقة اللي إنت عليها دلوقتي.' : 'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
@@ -165,7 +165,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
         {MANAGED_PLANS.map(p => <div className="plan-choice" key={p.id}>
           <strong>{p.label}</strong>
           <span>{p.execution.design
-            ? `${arabicDigits(p.execution.design)} طلب تصميم${p.execution.motion ? ` · ${arabicDigits(p.execution.motion)} مونتاج` : ' · من غير مونتاج'}`
+            ? `طلب تصميم${p.execution.motion ? ' · مونتاج' : ' · من غير مونتاج'} بلا حد شهري`
             : 'نشر وإدارة مع الفريق · من غير تصميم أو مونتاج'}</span>
           <span>{p.price}</span>
           <button className="button button-outline button-small" disabled={requestBusy || planLocked || plan.id === p.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{plan.id === p.id ? 'باقتك الحالية' : 'اطلب'}</button>

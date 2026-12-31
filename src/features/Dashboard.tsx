@@ -7,6 +7,7 @@ import { arabicDigits, dialectLabel } from '../data/brand'
 import { formatWhen, executionLabel, executionStateText, isApproved } from '../data/content'
 import { useBrandData } from './brand/store'
 import { BrandProfileCard } from './brand/ProfileCard'
+import { WelcomePopup } from './WelcomePopup'
 
 const count = (n: number) => (n === 0 ? '—' : arabicDigits(n))
 
@@ -25,6 +26,8 @@ const fieldValue = (fields: { id: string; tab: string; label: string; value: str
 }
 
 export function Dashboard() {
+  // رسالة الترحيب بتظهر مرة واحدة في الجلسة، فوق الشاشة، من غير ما توقف الشغل.
+
   const store = useBrandData()
   const plan = store.plan
   // الباقة المفعّلة بتيجي من السيرفر. من غيرها الكارت بيقول الحقيقة بدل ما
@@ -101,6 +104,7 @@ export function Dashboard() {
     : 'مفيش حاجة في انتظارك.'
 
   return <div className="dashboard-page">
+    <WelcomePopup />
     <div className="home-head">
       <div>
         <div className="eyebrow"> مساحة عملك</div>
@@ -190,30 +194,17 @@ export function Dashboard() {
           </>}
       </section>
 
+      {/* الباقات اتشالت من واجهة العميل بقرار المالك لحد ما تتحدد الصيغة
+          الجديدة. السطر ده واخد مكان الكارت: مفيش سعر، مفيش اسم باقة، ومفيش
+          وعد بميعاد. الشغل نفسه شغال، ومفيش حد على عدد المنشورات. */}
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>الباقة والاستهلاك</h3>
-            <p>{planAssigned
-              ? `${plan.label} · ${limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(limit)} منشور شهريًا`}`
-              : 'مفيش باقة مفعّلة على الحساب'}</p>
+            <h3>الباقات</h3>
+            <p>الباقات قيد التحديث</p>
           </div>
-          <Link className="text-button" to="/billing">{planAssigned ? 'تغيير الباقة' : 'اختار باقة'} <ArrowDownLeft size={15} /></Link>
         </div>
-        <div className="chart-summary">
-          <strong>{arabicDigits(usage.used)}</strong>
-          <small>{planAssigned && limit !== null ? `من ${arabicDigits(limit)} منشور هذا الشهر` : 'منشور هذا الشهر'}</small>
-        </div>
-        {planAssigned && limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
-        <p className="muted-note">
-          {!planAssigned
-            ? 'الحساب شغال من غير حد منشورات لحد ما الفريق يفعّل باقة. اختار الباقة اللي تناسبك من صفحة الاشتراك.'
-            : usage.reached
-              ? `وصلت إلى حد ${plan.label}. غيّر الباقة من صفحة الاشتراك لتكمل الشهر.`
-              : limit === null
-                ? 'باقتك بلا حد أعلى: كل منشور يُنشأ يُحسب في هذا الشهر.'
-                : `متاح ${arabicDigits(usage.percentAvailable)}٪ · يتبقى ${arabicDigits(usage.remaining ?? 0)} منشور حتى نهاية الشهر.`}
-        </p>
+        <p className="muted-note">الباقات القديمة اتشالت وبنجهّز صيغة جديدة، وترجع هنا لما تتحدد. الشغل في مساحتك شغال زي ما هو، ومفيش حد على عدد المنشورات.</p>
       </section>
     </div>
 

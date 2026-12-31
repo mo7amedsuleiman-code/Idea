@@ -651,7 +651,9 @@ export function Admin() {
                 // حد الباقة نفسه (مش الاستثناء): بيتقال في الخانة عشان الأدمن
                 // يعرف «مخصص» يعني إيه، ومن غير ما يفتح الكتالوج.
                 const planLimit = planName(account.plan) ? planById(account.plan).limit : null
-                const effectiveLimit = account.postsLimit ?? planLimit
+                // الحدود فتحت بقرار المالك: الحد المخصص لسه بيتسجل في القاعدة،
+                // لكنه مش بيوقف حد، والخانة بتقول الحقيقة دلوقتي: بلا حد.
+                const effectiveLimit = null
                 return <Fragment key={account.workspaceId}><tr>
                   <td>
                     <div className="table-name">
@@ -738,7 +740,7 @@ export function Admin() {
                         <strong>حد المنشورات الشهري لـ «{account.workspaceName}»</strong>
                         <span className="muted-note">
                           {effectiveLimit === null
-                            ? 'الباقة بلا حد، ومساحة من غير استثناء.'
+                            ? 'الحدود مفتوحة على كل الحسابات: التوليد والإضافة اليدوية ما بيتوقفوش على عدد. الحد المخصص بيتسجل هنا لكنه مش بيحبس حد، والحد الوحيد الباقي هو كوتة المحرك.'
                             : `الباقة نفسها ${planLimit === null ? 'بلا حد' : `${arabicDigits(planLimit)} منشور`}${account.postsLimit != null ? `، والمخصص ${arabicDigits(account.postsLimit)}` : ''}.`}
                         </span>
                       </div>

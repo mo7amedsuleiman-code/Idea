@@ -541,3 +541,18 @@ a.task-row:hover{background:var(--surface-2)}
   .cal-media-note{font-size:9px;line-height:1.4}
   .cal-platforms .mark{width:16px;height:16px}
 }
+/* رسالة الترحيب: بتقعد في نص الشاشة على الديسكتوب، وبتاخد العرض كله على
+   الموبايل من غير ما تغطيه. الأزرار سطر واحد على الديسكتوب وتحت بعضها على
+   الموبايل، والحد الأقصى للارتفاع بيسيب وراها الشاشة ظاهرة. */
+.welcome-modal{max-width:440px;max-height:calc(100vh - 40px);overflow:auto;text-align:start}
+.welcome-title{font-size:22px;margin:2px 0 10px;line-height:1.5}
+.modal-card .welcome-line{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 20px}
+.welcome-actions{display:flex;gap:10px;flex-wrap:wrap}
+.welcome-actions .button{width:auto;flex:1 1 auto;min-height:42px}
+@media(max-width:520px){
+  .welcome-backdrop{padding:14px}
+  .welcome-modal{max-width:100%;padding:20px 18px}
+  .welcome-title{font-size:19px}
+  .welcome-actions{flex-direction:column}
+  .welcome-actions .button{width:100%}
+}

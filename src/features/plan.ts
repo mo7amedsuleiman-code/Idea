@@ -17,7 +17,7 @@ export type ExecutionKind = 'design' | 'motion' | 'publish' | 'edit'
  *  - 'open': included with no monthly cap,
  *  - null: not part of this plan, so the request is not offered at all.
  */
-export type ExecutionAllowance = { design: number | null; motion: number | null; publish: 'open' | null; edit: 'open' | null }
+export type ExecutionAllowance = { design: number | 'open' | null; motion: number | 'open' | null; publish: 'open' | null; edit: 'open' | null }
 
 export type AppPlan = {
   id: string
@@ -40,8 +40,10 @@ const PRICED_IN = 'eg' as const
 // سطر التنفيذ في الباقة: عدد التصميمات، عدد المونتاج، والنشر.
 // النشر جزء من باقات «تنفيذ كامل» بلا حد، ومش ضمن باقات المنصة.
 const executionOf = (plan: Plan, tab: PlanTabId): ExecutionAllowance => ({
-  design: typeof plan.features.designs === 'number' ? plan.features.designs : null,
-  motion: typeof plan.features.reels === 'number' ? plan.features.reels : null,
+  // الحدود فتحت بقرار المالك: التصميم والمونتاج موجودين في الباقة اللي فيها
+  // سطرهم، ومن غير سقف شهري. الكوتة الوحيدة اللي بتوقف الشغل هي كوتة المحرك.
+  design: plan.features.designs != null ? 'open' : null,
+  motion: plan.features.reels != null ? 'open' : null,
   publish: tab === 'managed' ? 'open' : null,
   // طلب التعديل مفتوح لكل الباقات: هو الطريق اللي العميل بيقول منه «عايز حد
   // يظبط لي ده»، وتقييده كان هيمنع الطلب نفسه.
@@ -53,7 +55,10 @@ const toAppPlan = (plan: Plan, tab: PlanTabId): AppPlan => {
   return {
     id: plan.id,
     label: plan.label,
-    limit: typeof posts === 'number' ? posts : null,
+    // الحد الأعلى للمنشورات اتفتح: مفيش سقف على أي باقة، والسقف الوحيد هو
+    // كوتة المحرك نفسها. الكتالوج لسه بيقول رقمه في صفحة الأسعار، والرقم ده
+    // بقى وصف للباقة مش حد بيتفرض.
+    limit: null,
     volume: typeof posts === 'number' ? `${posts}` : String(posts),
     price: formatMarketPrice(plan.prices[PRICED_IN], PRICED_IN),
     tab,

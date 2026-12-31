@@ -169,6 +169,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Local first: the token is gone from this browser before the network call,
   // so a failed logout can never leave someone signed in by accident.
   const signOut = useCallback(async () => {
+    // رسالة الترحيب مرة واحدة في الجلسة: الدخول الجديد يرحّب تاني، والتحديث لأ.
+    try { sessionStorage.removeItem('siyaq.welcome.seen.v1') } catch { /* storage blocked */ }
     const token = session?.token ?? null
     writeSession(null)
     setSession(null)

@@ -283,6 +283,8 @@ interface BrandStore {
   regeneratePiece: (id: string, frameworkId?: string | null) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
   /** أشكال مولّدة من تفريغ بعينه (كاروسيل/بوستات/مقال). */
   derivedFor: (transcriptId: string) => Record<string, unknown>
+  /** كل الأشكال المولّدة، مفتاحها معرّف التفريغ: شاشة الترحيب بتعدّ منها الأفكار اللي لسه ما اتكتبتش. */
+  derivedAll: Record<string, Record<string, unknown>>
   saveDerived: (transcriptId: string, shape: string, value: Record<string, unknown>) => void
   dropDerived: (transcriptId: string) => void
   /** كتابة شكل واحد من نص جاهز (شاشة التفريغ): نفس مسار الكتابة، من غير ما تتسجّل قطعة. */
@@ -1175,7 +1177,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   const plan = planById(planAssigned && serverPlanId ? serverPlanId : planId)
   // الحد الأعلى رقم بيخص باقة مفعّلة. حساب من غير باقة مفعّلة مفيش عليه حد،
   // فما ينفعش نطبّق عليه حد باقة البداية كأنه باقته.
-  const usage = usageOf(pieces, planAssigned ? plan : { ...plan, limit: null }, { limit: postLimit, resetAt: postResetAt })
+  const usage = usageOf(pieces, { ...plan, limit: null }, { limit: null, resetAt: postResetAt })
 
   // The logo and the links are workspace state like anything else: they save
   // with the document and sync to the server. The header lives outside this
@@ -1308,6 +1310,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
   // أشكال التفريغ: القراءة والكتابة والحذف. مربوطة برقم التفريغ في السيرفر،
   // فحذف التفريغ بيشيل أشكاله معاه.
   const derivedFor = (transcriptId: string) => (derived[transcriptId] ?? {}) as Record<string, unknown>
+  const derivedAll = derived
   const saveDerived = (transcriptId: string, shape: string, value: Record<string, unknown>) =>
     setDerived(current => ({ ...current, [transcriptId]: { ...(current[transcriptId] ?? {}), [shape]: value } }))
   const dropDerived = (transcriptId: string) =>
@@ -1675,7 +1678,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    writeRequest, derivedFor, saveDerived, dropDerived, createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    writeRequest, derivedFor, derivedAll, saveDerived, dropDerived, createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     switchBrand, createBrand,
     sync: sync.info,
     syncRetry: sync.retry,

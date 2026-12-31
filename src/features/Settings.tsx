@@ -114,14 +114,12 @@ export function Settings() {
           <input type="text" value={nameDraft} maxLength={80} onChange={e => setNameDraft(e.target.value)} placeholder="مساحة علامتي" />
           <small className="field-note">حتى ٨٠ حرفًا. يظهر لفريق المنصة في طلبات الاشتراك والتنفيذ.</small>
         </label>
-        <label className="field">
+        {/* الباقات اتشالت من واجهة العميل: سطر واحد مكان الصف، من غير سعر
+            ولا اسم باقة ولا لينك لصفحة الاشتراك. */}
+        <div className="field">
           <span>الباقة</span>
-          <div className="settings-static">
-            <Badge tone={store.plan.managed && store.planAssigned ? 'success' : 'neutral'}>{store.planAssigned ? `${store.plan.label} · ${store.plan.managed ? 'منصة + تنفيذ' : 'منصة فقط'}` : 'مفيش باقة مفعّلة'}</Badge>
-            <Link className="text-button" to="/billing">إدارة الاشتراك</Link>
-          </div>
-          <small className="field-note">{!store.planAssigned ? 'اختار باقة من صفحة الاشتراك، والفريق بيفعّلها على الحساب.' : `${store.plan.limit === null ? 'بلا حد أعلى للمنشورات' : `${arabicDigits(store.plan.limit)} منشور شهريًا`} · تغيير الباقة بيروح طلب للأدمن.`}</small>
-        </label>
+          <small className="field-note">الباقات قيد التحديث. بنجهّز صيغة جديدة، وترجع هنا لما تتحدد. الشغل في مساحتك شغال زي ما هو.</small>
+        </div>
       </div>
       <div className="form-actions">
         <span className="muted-note">{nameNote}</span>
