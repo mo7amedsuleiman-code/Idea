@@ -11,7 +11,6 @@ import { PRODUCT, productTitle } from '../../data/product'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldAlert } from 'lucide-react'
-import { BrandMark } from '../../components/BrandMark'
 import { ApiError, apiCall, toApiError } from '../../lib/api'
 import { deriveSecret, hasWebCrypto, normalizeEmail } from '../../lib/secret'
 import { useSession } from '../../lib/session'
@@ -198,7 +197,6 @@ export function AuthPage() {
     <div className="pub-form-side">
       <div className="pub-mobile-top">
         <Link className="pub-mobile-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
-          <span className="pub-logo"><BrandMark size={32} stroke={2.4} arm={8} /></span>
           <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
         </Link>
       </div>
@@ -351,7 +349,6 @@ export function AuthPage() {
 
     <aside className="pub-aside">
       <Link className="pub-aside-brand" to="/" aria-label={`${PRODUCT.name} — الصفحة الرئيسية`}>
-        <span className="pub-logo"><BrandMark size={34} stroke={2.4} arm={8} /></span>
         <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong><small>{PRODUCT.tagline}</small></span>
       </Link>
 

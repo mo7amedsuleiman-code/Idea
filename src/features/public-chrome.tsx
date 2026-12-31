@@ -2,7 +2,6 @@ import { PRODUCT } from '../data/product'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import { BrandMark } from '../components/BrandMark'
 import { useSession } from '../lib/session'
 
 // The home page keeps its in-page anchors; رؤيتنا and فريق العمل are real routes,
@@ -20,7 +19,6 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
   return <header className="pub-nav">
     <div className="pub-wrap pub-nav-inner">
       <Link className={intro ? 'pub-brand is-intro' : 'pub-brand'} to="/" aria-label={PRODUCT.name}>
-        <span className="pub-brand-slot"><BrandMark size={26} stroke={2.6} arm={9} /></span>
         <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
       </Link>
       <nav className="pub-nav-links">
@@ -56,7 +54,6 @@ export function PublicFooter() {
   return <footer className="pub-footer">
     <div className="pub-wrap pub-footer-inner">
       <span className="pub-footer-brand">
-        <span className="pub-logo"><BrandMark size={20} stroke={2.2} arm={7} /></span>
         {PRODUCT.name}: منصة كتابة العلامة وصناعة المحتوى
       </span>
       <span>© ٢٠٢٦ {PRODUCT.name}. جميع الحقوق محفوظة.</span>
