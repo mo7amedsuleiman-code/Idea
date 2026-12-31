@@ -15,7 +15,7 @@ export interface Finding {
   suggestion: string
   /** 'number' = فحص الأرقام، و'screen' = نص على الشاشة أطول من لمحة:
    *  الاتنين بيتعرضوا في شاشة المراجعة، مش في القواعد. */
-  kind?: 'number' | 'screen' | 'slide'
+  kind?: 'number' | 'screen' | 'slide' | 'add'
 }
 
 // ---- الأرقام: فحص حتمي، من غير أي نداء للمحرك ----
@@ -87,6 +87,28 @@ const numberFindings = (text: string, request: string, facts: string[], styleExa
     })
   })
   return findings
+}
+
+// ---- زيادات على المصدر ----
+// لما النص بيتكتب من تفريغ، الصفة أو التوكيد اللي مش في المصدر بيتحوّل حكمًا
+// من عند الكاتب: «أهم بكثير» بدل «أهم»، «إنجاز فعلاً» بدل «حاجة». الفحص ده
+// حتمي: قايمة كلمات توكيد/حكم، وأي واحدة في النص ومش في المصدر بتتعلّم.
+const ADDITIONS = [
+  'بكثير', 'كثيراً', 'كثيرا', 'فعلاً', 'فعلا', 'أساسي', 'أساسياً', 'أساسيا',
+  'ملموس', 'ملموسة', 'فعلي', 'فعلية', 'حقيقي', 'حقيقية', 'تماماً', 'تماما',
+  'بالتأكيد', 'مذهل', 'مذهلة', 'الأفضل', 'أقوى', 'ضخم', 'ضخمة',
+]
+
+const additionFindings = (text: string, source?: string): Finding[] => {
+  if (!source || !String(source).trim()) return []
+  const body = String(text || '')
+  return ADDITIONS
+    .filter(word => body.includes(word) && !String(source).includes(word))
+    .map(word => ({
+      severity: 'medium' as const, kind: 'add' as const, match: word,
+      why: `«${word}» توكيد أو حكم مش موجود في المصدر — زيادة من عند الكاتب على اللي اتقال.`,
+      suggestion: 'احذفها وسيب الجملة بمعنى المصدر بالظبط.',
+    }))
 }
 
 // ---- طول الشريحة في الكاروسيل ----
@@ -210,6 +232,9 @@ export interface ReviewOptions {
   /** أمثلة نمط الكتابة: أرقامها مش جزء من الطلب ولا من حقائق العلامة، فما
    *  تتحسبش لا ساقطة ولا مُختَلَقة. المقارنة بين طلب الشخص والنص بس. */
   styleExample?: string
+  /** نص المصدر (التفريغ) لما القطعة مكتوبة منه: أي توكيد أو صفة في النص مش
+   *  موجودة في المصدر بتتعلّم عليها كزيادة. */
+  source?: string
 }
 
 export interface ReviewResult {
@@ -314,6 +339,9 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
 
   // الكاروسيل: طول الشريحة وعنوانها بيتقاسوا بالكلمات.
   findings.push(...slideFindings(body))
+
+  // التفريغ: الزيادات على المصدر.
+  findings.push(...additionFindings(body, options.source))
 
   // فحص الأرقام بيشتغل على النص النهائي، بغض النظر عن اللهجة.
   if (options.request || (options.facts && options.facts.length)) {

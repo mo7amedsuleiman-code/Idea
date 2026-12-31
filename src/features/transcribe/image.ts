@@ -68,8 +68,10 @@ type Ask = {
   line: string
   shape: ShapeId
   aspect: Aspect
-  /** «ستايل الصور» من بروفايل العلامة: لو موجود بيستبدل خانة الستايل. */
+  /** سطر الستايل الكامل: عالم السوق + ستايل العلامة + جودة التصوير. */
   style?: string
+  /** كود السوق: بيتبعت لوحده كمان للوركر اللي بيعرف يقراه. */
+  market?: string | null
 }
 
 /** نداء واحد للصورة: المحرك بيكتب الست خانات، والوركر يبعتهم لـflux ويرجّعها. */
@@ -83,6 +85,7 @@ export async function generateImage(ask: Ask): Promise<ImageResult> {
         shape: ask.shape,
         aspect: { w: ask.aspect.w, h: ask.aspect.h },
         style: String(ask.style || '').trim(),
+        market: String(ask.market || '').trim(),
       },
       { token: ask.token ?? undefined, timeoutMs: 150000 },
     )

@@ -75,6 +75,7 @@ const SOURCE_RULES = `قواعد المصدر (إلزامية):
 - كل نقطة في النص لازم تكون من التفريغ نفسه. أي سطر ممكن يتكتب من غير ما حد يتفرج على الفيديو مش مكانه هنا.
 - اكتب بصوت العلامة العادي زي أي محتوى: ممنوع «وفقًا لما قال» و«بحسب اللي اتذكر» و«زي ما جه في الكلام» — النقل بصيغة التقارير للمقال بس، مش للكاروسيل ولا البوستات ولا الريل.
 - ممنوع رقم أو اسم أو ادعاء مش موجود في التفريغ، وممنوع تعميم من برّه الفيديو.
+- في المقال، أي توكيد أو صفة مش في المصدر بتتحذف: «بكثير»، «فعلاً»، «أساسي»، «ملموس»، «فعلي»، «حقيقي». الجملة اللي مش ممكن تتكتب من غير كلمة منهم، تتكتب من غيرها.
 - ممنوع تزود وصفًا أو حكمًا أو نتيجة من عندك على اللي اتقال. أمثلة على الزيادة الممنوعة: «أهم بكثير»، «إنجاز فعلاً»، «تقعد تماطل فيه»، «تلاحظ إنجازك»، «تضمن إنك تشوفه»، «بشكل أساسي»، «فعلاً». القاعدة: لو الجملة فيها صفة أو نتيجة أو سبب مش موجود في جملة المصدر، احذفها. انقل الفكرة بقدر ما قاله المصدر بالظبط، ولا كلمة زيادة.
 - لو بتكتب بلهجة سعودية، ممنوع المفردات المصرية: عشان، خلاص، كده، بتاع، إحنا، مش، خالص، أوي، عايز، حاجة، كمان (باللهجة المصرية). استخدم بدالها: مو، الحين، وش، كذا، عشان كذا (بالخليجي)، وخلّي المفردات من لهجة السوق اللي في الطلب.
 - النقطة لازم تتقري نضيفة زي الجملة اللي جت منها: لو صياغة المصدر مكسورة أو غامضة، أعد صياغتها بلغة سليمة من غير ما تزوّد أو تغيّر معنى. ممنوع تسيب كلمة مكسورة أو غلط في النص.
@@ -146,7 +147,7 @@ export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dial
   return `${picked}${dialect}${shape.instruction}\n\n${SOURCE_RULES}\n\nالنص:\n${source}`
 }
 
-type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string }) => Promise<Journey | null>
+type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string; source?: string }) => Promise<Journey | null>
 
 export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; error: string; quota?: boolean }
 
@@ -171,6 +172,8 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
         dialect: dialectCode,
         // طلب الشخص وحده: الفكرة اللي اختارها. تعليمات الشكل والتفريغ مش طلب.
         ask: idea ? `${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}` : '',
+        // التفريغ نفسه: مرجع فحص الزيادات على المصدر.
+        source: String(transcript || '').slice(0, MAX_SOURCE),
       })
       lastError = ''
     } catch (err) {
@@ -235,13 +238,30 @@ export function parseCarousel(body: string): { slides: Slide[]; caption: string[
       if (clean) caption.push(clean)
     }
   }
-  const segments: string[] = []
-  let last = 0
-  for (const match of main.matchAll(SLIDE_MARK)) {
-    if (match.index && match.index > last) segments.push(main.slice(last, match.index))
-    last = (match.index || 0) + match[0].length
+  const splitOn = (source: string, mark: RegExp): string[] => {
+    const parts: string[] = []
+    let from = 0
+    for (const match of source.matchAll(mark)) {
+      if (match.index && match.index > from) parts.push(source.slice(from, match.index))
+      from = (match.index || 0) + match[0].length
+    }
+    if (from < source.length) parts.push(source.slice(from))
+    return parts.map(part => part.trim()).filter(Boolean)
   }
-  if (last < main.length) segments.push(main.slice(last))
+  // المحرك بيكتب الشرائح بثلاث طرق: «الشريحة ٢:»، أو «٢. عنوان»، أو «### عنوان».
+  // القارئ كان بيعرف الأولى بس، فكاروسيل بشرائح مرقّمة كان بيتقري شريحة واحدة
+  // — وده اللي كان بيخلي صورة واحدة تطلع لكاروسيل من خمس شرائح.
+  let segments = splitOn(main, SLIDE_MARK)
+  if (segments.length < 2) {
+    const numbered = splitOn(main, /(?:^|\n)\s*[٠-٩0-9]+\s*[).\-]\s*/g)
+    if (numbered.length >= 2) segments = numbered
+  }
+  if (segments.length < 2) {
+    const headed = splitOn(main, /(?:^|\n)\s*#{2,6}\s*/g)
+    if (headed.length >= 2) segments = headed
+  }
+  // علامة الماركداون مش جزء من العنوان لو الشريحة اتقسمت بعلامة «###».
+  segments = segments.map(part => part.replace(/^\s*#{1,6}\s*/, '').trim())
   // الكابشن مش دايمًا مكتوب «Caption»: ساعات بييجي سطر عادي فيه هاشتاجات،
   // وكان بيتحسب شريحة أخيرة. السطر اللي فيه هاشتاجين أو أكتر هو بداية الكابشن،
   // واللي قبله بيفضل شريحة.

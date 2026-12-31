@@ -15,6 +15,7 @@ import { parseScript } from '../content/script-docx'
 import { downloadIdeasDocx } from './ideas-docx'
 import { ShapeView } from './ShapeView'
 import { aspectFor, composeImage, downloadImage, generateImage, imageTextFor, slideCount, type Aspect } from './image'
+import { imageStyleFor } from './market-look'
 import { compressForLibrary, saveImage } from '../../lib/images'
 import { detectDialect, dialectOptions, resolveDialect, sourceNote, type DialectChoice } from './dialect'
 import { dialectName } from '../../data/brand'
@@ -573,7 +574,9 @@ export function Transcribe() {
         line: text.line || text.heading,
         shape,
         aspect,
-        style: brand.profile?.imageStyle,
+        // الصورة بتاخد عالم السوق اللي المحتوى بيتكتب له، مش ستوك عام.
+        style: imageStyleFor(brand.workspaceMarketId, brand.profile?.imageStyle),
+        market: brand.workspaceMarketId,
       })
       if (!res.ok) { setImgError(current => ({ ...current, [key]: res.error })); return }
       const composed = await composeImage(res.photo, {
@@ -847,8 +850,12 @@ export function Transcribe() {
                       {open ? 'إخفاء' : 'عرض'}
                     </button>
                     {/* الريل سكريبت مالوش صورة: اللقطات بتتصوّر بكاميرا، مش بصورة مولّدة من نص. */}
-                    {spec.id !== 'reel' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index, spec.id === 'carousel' ? 0 : undefined)} disabled={imgBusy !== null || allState.running}>
-                      {imgBusy === `${rowKey}${spec.id === 'carousel' ? '#0' : ''}` ? 'بيتصوّر…' : images[`${rowKey}${spec.id === 'carousel' ? '#0' : ''}`] ? 'صورة تانية' : spec.id === 'carousel' ? 'صورة الغلاف' : 'صورة'}
+                    {/* الكاروسيل بيتصوّر كله: صورة لكل شريحة، مش غلاف واحد. */}
+                    {spec.id === 'carousel' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runAllSlides(spec.id, index)} disabled={imgBusy !== null || allState.running}>
+                      {imgBusy && imgBusy.startsWith(`${rowKey}#`) ? 'بيتصوّر…' : slideCount(piece) > 1 ? `صور الشرائح (${slideCount(piece)})` : 'صورة'}
+                    </button>}
+                    {spec.id !== 'reel' && spec.id !== 'carousel' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index)} disabled={imgBusy !== null || allState.running}>
+                      {imgBusy === rowKey ? 'بيتصوّر…' : images[rowKey] ? 'صورة تانية' : 'صورة'}
                     </button>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName }) }}>تنزيل Word</button>

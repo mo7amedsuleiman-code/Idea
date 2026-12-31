@@ -326,6 +326,8 @@ export interface JourneyInput extends AssembleInput {
   mode?: 'brief' | 'retouch'
   /** النص الجاهز اللي بيتظبط (وضع التظبيط بس). */
   draft?: string
+  /** نص التفريغ اللي القطعة اتكتبت منه: مرجع فحص الزيادات. */
+  source?: string
   /** طلب الشخص وحده — الفكرة المختارة في مسار التفريغ. أرقامه هي أرقام الطلب،
    *  وتعليمات الشكل ونص التفريغ مش طلب: أرقامهم (١٢ لـ١٨ كلمة، توقيتات)
    *  ما تتحسبش أرقام ساقطة. */
@@ -950,6 +952,8 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
     facts: input.fields.filter(field => field.value.trim()).map(field => `${field.label}: ${field.value}`),
     // أرقام أمثلة النمط مش جزء من الطلب: بتتساب على جنب في فحص الأرقام.
     styleExample: (profile.examples || []).map(example => example.text).join('\n'),
+    // نص التفريغ: أي توكيد في القطعة مش فيه بيتعلّم كزيادة.
+    source: input.source ?? '',
   })
 
   // ملاحظات الأرقام بتروح لشاشة المراجعة، مش لشاشة القواعد.
