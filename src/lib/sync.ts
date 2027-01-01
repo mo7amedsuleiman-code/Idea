@@ -131,6 +131,10 @@ export const pushWorkspace = (
 
 export type BootDecision =
   | { kind: 'remote'; shape: StoredShape; rev: number; savedAt: string | null; updatedBy: string | null }
+  /** السيرفر عنده هوية والجهاز مالوش: بنفتح نسخة السيرفر مهما كان رقم الإصدار. */
+  | { kind: 'remote-rescue'; shape: StoredShape; rev: number; savedAt: string | null; updatedBy: string | null; serverFields: number }
+  /** نسخة الجهاز أغنى فعلًا: بنسأل صاحبها، مفيش استبدال صامت. */
+  | { kind: 'choose'; rev: number; savedAt: string | null; updatedBy: string | null }
   | { kind: 'cached'; rev: number }
   | { kind: 'empty'; rev: number }
   | { kind: 'import'; shape: StoredShape; rev: number; savedAt: string | null; pieces: number }
@@ -142,6 +146,61 @@ export type BootDecision =
 // rule can be read on its own: the server copy wins unless this device holds
 // work the server has never seen, and work from before the account is offered,
 // never taken.
+/** عدد حقول الهوية اللي ليها قيمة فعلية. صفر = مستند بلا هوية. */
+export function identityFields(data: unknown): number {
+  const shape = (data ?? null) as { fields?: unknown } | null
+  const fields = shape && Array.isArray(shape.fields) ? shape.fields : []
+  return fields.filter(field => {
+    const value = (field as { value?: unknown } | null)?.value
+    return value != null && String(value).trim() !== ''
+  }).length
+}
+
+/** كل حاجة في المستند بتتعدّ: المقارنة بين النسختين بتحصل بالأرقام دي مش بالإصدار. */
+export interface DocCounts {
+  identity: number
+  pieces: number
+  versions: number
+  styles: number
+  markets: number
+  ideas: number
+  shapes: number
+  docs: number
+  extracts: number
+  questions: number
+}
+
+export function docCounts(data: unknown): DocCounts {
+  const doc = (data ?? {}) as Record<string, unknown>
+  const count = (key: string) => (Array.isArray(doc[key]) ? (doc[key] as unknown[]).length : 0)
+  const derived = doc.derived && typeof doc.derived === 'object' ? Object.keys(doc.derived as object).length : 0
+  return {
+    identity: identityFields(doc),
+    pieces: count('pieces'),
+    versions: count('versions'),
+    styles: count('profiles'),
+    markets: count('markets'),
+    ideas: count('segmentIdeas'),
+    shapes: derived,
+    docs: count('docs'),
+    extracts: count('extracts'),
+    questions: count('questions'),
+  }
+}
+
+// المقارنة على الشغل بتاع الشخص بس: الأسواق والأسئلة بتتزرع مع المستند نفسه
+// (٤ أسواق و٧ أسئلة افتراضية)، فمقارنتهم بتخلّي أي نسخة محلية ناقصة التزرّيع
+// تبان أفقر وهي مش كده.
+export const COUNT_KEYS: (keyof DocCounts)[] = ['identity', 'pieces', 'versions', 'styles', 'ideas', 'shapes', 'docs', 'extracts']
+
+/** أغنى في حاجة واحدة على الأقل، ومش أفقر في أي حاجة. */
+export const strictlyRicher = (a: DocCounts, b: DocCounts): boolean =>
+  COUNT_KEYS.some(key => a[key] > b[key]) && COUNT_KEYS.every(key => a[key] >= b[key])
+
+/** أفقر في حاجة، ومش أغنى في أي حاجة. */
+export const strictlyPoorer = (a: DocCounts, b: DocCounts): boolean =>
+  COUNT_KEYS.some(key => a[key] < b[key]) && COUNT_KEYS.every(key => a[key] <= b[key])
+
 export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Envelope | null, owner: string | null = null): BootDecision {
   const rev = Number(remote.rev) || 1
   const mine = local && hasUserWork(local.data) ? local : null
@@ -163,16 +222,38 @@ export function decideBoot(remote: RemoteDoc, meta: SyncMeta | null, local: Enve
   const shape = shapeFromEnvelope(remote.data)
   if (!shape) return { kind: 'blocked', rev }
 
-  if (meta && meta.dirty && owned) return { kind: 'push-local', rev }
+  // الهوية أهم من رقم الإصدار: مستند على الجهاز بلا هوية ما يفضلش فوق مستند
+  // على السيرفر فيه هوية، حتى لو رقم إصداره أعلى أو كان معلّم «عليه تغييرات».
+  // الحالة دي بتفتح نسخة السيرفر، والنسخة المحلية بتتحفظ قبلها زي شريط التعارض.
+  // نسخة مساحة تانية ما بتتعاملش هنا: ليها مسارها اللي بيعمل باك أب ويفتح
+  // السيرفر برضه، والرسالة بتاعتها مش رسالة «هوية ناقصة».
+  const serverFields = identityFields(shape)
+  const ours = !owner || owner === remote.workspaceId
+  if (local && ours) {
+    const serverCounts = docCounts(shape)
+    const localCounts = docCounts(local.data)
+    // ١. هوية السيرفر موجودة وهوية الجهاز مالهاش ولا حقل بقيمة: السيرفر بيفتح،
+    //    مهما كان رقم الإصدار ومهما كان الجهاز معلّم «عليه تغييرات».
+    if (serverFields > 0 && localCounts.identity === 0) {
+      return { kind: 'remote-rescue', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy, serverFields }
+    }
+    // ٢. نسخة الجهاز أغنى في حاجة ومش أفقر في أي حاجة: بنسأل صاحبها بدل ما
+    //    نستبدلها. ولو جهازه معلّم إن عليه تغييرات والأرقام متساوية، برضه بنسأل:
+    //    الأرقام مش شايفة تعديل نص جوه حقل موجود.
+    const richer = strictlyRicher(localCounts, serverCounts)
+    const tieWithPending = !strictlyPoorer(localCounts, serverCounts) && !!meta && meta.dirty
+    if (richer || tieWithPending) {
+      return { kind: 'choose', rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
+    }
+  }
+
   // Someone else's copy on this device is never kept over the account's own
   // copy: the screen opens on the server's shape either way.
   if (mine && !owned) {
     return { kind: 'remote', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
   }
-  if (!meta || Number(meta.rev) < rev) {
-    return { kind: 'remote', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
-  }
-  return { kind: 'cached', rev }
+  // ومفيش مقارنة أرقام إصدار هنا: القرار كله من اللي في المستند نفسه.
+  return { kind: 'remote', shape, rev, savedAt: remote.savedAt, updatedBy: remote.updatedBy }
 }
 
 // آخر حفظ معلّق: بيترفع قبل تبديل البراند. الهيدر بره مزوّد البيانات، فبيسأل
@@ -351,10 +432,44 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       baseRev.current = Number(remote.rev) || 1
       const decision = decideBoot(remote, meta, local, readOwner())
 
-      if (decision.kind === 'remote') {
-        // Replacing a copy that belongs to another workspace: keep it aside
-        // first, so nothing of it is lost by opening this account.
-        if (local && hasUserWork(local.data) && readOwner() !== workspaceId) backupLocalRaw()
+      // نسخة الجهاز بتتحفظ قبل أي استبدال، وبس لو فيها شغل مختلف فعلًا عن اللي
+      // هنفتحه. الحفظ بيتكتب في نفس مكان باك أب ما قبل الحساب.
+      const keepAside = (shape: StoredShape | null) => {
+        if (!local || !hasUserWork(local.data)) return
+        if (shape && JSON.stringify(local.data) === JSON.stringify(shape)) return
+        backupLocalRaw()
+      }
+
+      if (decision.kind === 'choose') {
+        // نسخة الجهاز أغنى أو عليها تغييرات مش ظاهرة في الأرقام: بنسأل.
+        writeOwner(workspaceId)
+        baseRev.current = decision.rev
+        pushable.current = false
+        setInfo(current => ({
+          ...current,
+          status: 'conflict',
+          message: null,
+          conflict: { rev: decision.rev, savedAt: decision.savedAt, updatedBy: decision.updatedBy, data: remote.data },
+        }))
+        setBooted(true)
+        return
+      }
+
+      if (decision.kind === 'remote-rescue') {
+        // نسخة الجهاز بلا هوية والسيرفر عنده: بنفتح السيرفر، ونسخة الجهاز
+        // بتتحفظ قبل ما تتستبدل، عشان ما يتضيعش أي شغل محلي.
+        keepAside(null)
+        applyRef.current(decision.shape, remote.savedAt)
+        writeOwner(workspaceId)
+        settle(decision.rev, remote.savedAt)
+        pushable.current = true
+        setInfo(current => ({ ...current, flash: 'هوية العلامة كانت ناقصة على هذا الجهاز، ففتحنا نسخة السيرفر. نسختك السابقة محفوظة على هذا الجهاز.' }))
+        window.setTimeout(() => setInfo(current => ({ ...current, flash: null })), 9000)
+      } else if (decision.kind === 'remote') {
+        // Replacing a copy that belongs to another workspace, or a local copy
+        // that is not richer than the server's: keep it aside first, so nothing
+        // of it is lost by opening this account.
+        keepAside(decision.shape)
         applyRef.current(decision.shape, remote.savedAt)
         writeOwner(workspaceId)
         settle(decision.rev, remote.savedAt)
@@ -484,7 +599,8 @@ export function useWorkspaceSync(options: SyncOptions): SyncApi {
       .then(remote => {
         baseRev.current = Number(remote.rev) || 1
         const decision = decideBoot(remote, readMeta(workspaceId), envelope.current)
-        if (decision.kind === 'remote') applyRef.current(decision.shape, remote.savedAt)
+        if (decision.kind === 'remote-rescue') backupLocalRaw()
+        if (decision.kind === 'remote' || decision.kind === 'remote-rescue') applyRef.current(decision.shape, remote.savedAt)
         settle(decision.rev, remote.savedAt)
         pushable.current = true
       })
