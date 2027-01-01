@@ -1,10 +1,10 @@
-import { parseScript } from './script-docx'
+import { clockOf, parseScript } from './script-docx'
 
 // سكريبت الريل على الشاشة: عنوان ومدة، وبعده جدول مشاهد حقيقي بدل النص اللي
 // فيه خطوط |. آخر صف هو الـCall to Action وبيبان مختلف. تحت الجدول Caption
 // والهاشتاجات. على الموبايل الصف بيتحوّل بلوك بعناوين، فالقراءة تفضل واضحة.
-export function ScriptTable({ text, title }: { text: string; title?: string }) {
-  const { title: parsedTitle, duration, shots, tail } = parseScript(text)
+export function ScriptTable({ text, title, targetSeconds }: { text: string; title?: string; targetSeconds?: number }) {
+  const { title: parsedTitle, duration, shots, tail, totalSeconds } = parseScript(text)
   const hasTable = shots.length > 0
   // آخر صف هو اللي بيقفل الفيديو. بنعلّمه Call to Action بس لو كلامه فعلًا
   // بيطلب حركة من المتفرج، عشان ما نسميش لقطة عادية CTA.
@@ -14,11 +14,22 @@ export function ScriptTable({ text, title }: { text: string; title?: string }) {
   // الاستوديو بيعرض عنوان القطعة فوق الكارت أصلًا: بنشيله هنا بدل ما يتكرر،
   // والمدة تفضل ظاهرة.
   const parsed = title === undefined || parsedTitle.trim() !== title.trim()
+  // الرقم المعروض محسوب من صفوف الجدول. جملة المحرك عن المدة بتتعرض بس لو
+  // المدى مش مقروء، وبتتكتب صريحة إنها من المحرك.
+  const shown = totalSeconds > 0 ? clockOf(totalSeconds) : ''
+  const drift = targetSeconds && totalSeconds > 0 ? Math.abs(totalSeconds - targetSeconds) : 0
+  const drifted = !!targetSeconds && totalSeconds > 0 && drift > Math.max(10, Math.round(targetSeconds * 0.2))
   return <div className="script-card">
     <div className={`script-head ${parsed ? '' : 'is-duration-only'}`}>
       {parsed && <b>{parsedTitle || 'سكريبت ريل'}</b>}
-      {duration && <span className="script-duration">{duration}</span>}
+      {shown
+        ? <span className="script-duration">{shown}{shots.length ? ` · ${shots.length} لقطات` : ''}</span>
+        : duration && <span className="script-duration">{duration} (من المحرك)</span>}
+      {drifted && <span className="script-drift">المستهدف {clockOf(targetSeconds!)}</span>}
     </div>
+    {drifted && <p className="script-warn">
+      المدة المحسوبة {clockOf(totalSeconds)} والمستهدف {clockOf(targetSeconds!)} — أعد التوليد أو قسّم اللقطات على الطول المستهدف.
+    </p>}
     {hasTable && <div className="script-table-wrap">
       <table className="script-table">
         <thead>

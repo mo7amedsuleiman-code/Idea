@@ -30,7 +30,34 @@ const table = (shots: Shot[]) => `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/
 
 // بنقرا النص اللي رجع من المحرك: أول سطر عنوان، اللي بعده المدة، وأي سطر
 // بيبدأ بـ| هو صف في جدول المشاهد. الباقي فقرات (Caption والهاشتاجات).
-export function parseScript(text: string): { title: string; duration: string; shots: Shot[]; tail: string[] } {
+/** ثواني من مدى زي «0:00–0:12» أو «00:00 – 01:05» أو «1:02:03–1:02:30». */
+export const rangeSeconds = (range: string): { start: number; end: number } | null => {
+  const norm = String(range || '').replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+  const times = [...norm.matchAll(/(\d{1,2}):(\d{2})(?::(\d{2}))?/g)]
+    .map(m => (m[3] ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : Number(m[1]) * 60 + Number(m[2])))
+  if (times.length < 2) return null
+  const start = Math.min(times[0], times[1])
+  const end = Math.max(times[0], times[1])
+  return end > start ? { start, end } : null
+}
+
+/** المدة المحسوبة من صفوف الجدول: آخر نهاية ناقص أول بداية. صفر = المدى مش مقروء. */
+export const shotsTotalSeconds = (shots: { range: string }[]): number => {
+  const spans = shots.map(shot => rangeSeconds(shot.range)).filter((span): span is { start: number; end: number } => !!span)
+  if (!spans.length) return 0
+  const start = Math.min(...spans.map(span => span.start))
+  const end = Math.max(...spans.map(span => span.end))
+  return end > start ? end - start : 0
+}
+
+export const clockOf = (seconds: number): string => {
+  const total = Math.max(0, Math.round(seconds))
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+export function parseScript(text: string): { title: string; duration: string; shots: Shot[]; tail: string[]; totalSeconds: number } {
   const lines = String(text || '').split('\n').map(line => line.trim())
   const table: string[][] = []
   const plain: string[] = []
@@ -54,15 +81,16 @@ export function parseScript(text: string): { title: string; duration: string; sh
     screen: cells[2] || '',
     shot: cells[3] || '',
   }))
-  return { title, duration, shots, tail: plain }
+  // الرقم اللي بيتعرض هو المحسوب من اللقطات، مش جملة المحرك.
+  return { title, duration, shots, tail: plain, totalSeconds: shotsTotalSeconds(shots) }
 }
 
 export async function buildScriptDocx(text: string, meta: { brand?: string; at?: Date } = {}): Promise<Blob> {
   const { default: JSZip } = await import('jszip')
-  const { title, duration, shots, tail } = parseScript(text)
+  const { title, duration, shots, tail, totalSeconds } = parseScript(text)
   const body = [
     para(title || 'سكريبت ريل', { bold: true, size: 32 }),
-    duration ? para(`المدة: ${duration}`, { size: 22 }) : '',
+    totalSeconds > 0 ? para(`المدة: ${clockOf(totalSeconds)}`, { size: 22 }) : duration ? para(`المدة: ${duration}`, { size: 22 }) : '',
     meta.brand ? para(`العلامة: ${meta.brand}`, { size: 20 }) : '',
     para(''),
     shots.length ? table(shots) : '',

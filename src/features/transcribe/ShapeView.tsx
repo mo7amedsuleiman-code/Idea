@@ -50,7 +50,7 @@ export function ShapeView({ output, slideImages, slideBusy, onSlideImage, onSlid
   // الريل سكريبت مش نص: جدول مشاهد، وعمود «اللي على الشاشة» جنب الكلام.
   if (output.shape === 'reel') {
     return <div className="shape-reel">
-      <ScriptTable text={shapeText(output)} title={output.title} />
+      <ScriptTable text={shapeText(output)} title={output.title} targetSeconds={output.targetSeconds} />
     </div>
   }
 

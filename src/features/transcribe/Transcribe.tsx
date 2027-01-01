@@ -14,7 +14,7 @@ import {
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
 import { arabicDigits } from '../../data/brand'
-import { generateIdeas, generateShape, parseCarousel, parsePosts, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
+import { generateIdeas, generateShape, parseCarousel, parsePosts, reelTargetFor, REEL_TARGETS, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { parseScript } from '../content/script-docx'
 import { downloadIdeasDocx } from './ideas-docx'
@@ -209,6 +209,8 @@ export function Transcribe() {
   const [phase, setPhase] = useState<'idle' | 'duration' | 'running' | 'summary' | 'done'>('idle')
   const [chunks, setChunks] = useState<ChunkState[]>([])
   const [duration, setDuration] = useState(0)
+  // طول الريل المستهدف: اختياره هو لو اختار، وإلا رقم محسوب من المصدر.
+  const [reelTarget, setReelTarget] = useState<number | null>(null)
   const [waitLeft, setWaitLeft] = useState(0)
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
@@ -797,7 +799,13 @@ export function Transcribe() {
     setShapeError(current => ({ ...current, [shape]: '' }))
     setBusyShape(`${shape}:${index}`)
     try {
-      const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea, resolvedDialect.label, resolvedDialect.code || undefined)
+      // طول الفكرة المختارة بيبقى الافتراضي، والرقم الظاهر على الشاشة بيتظبط
+      // عليه قبل النداء — فاللي بيتبعت هو اللي الشخص شايفه.
+      const derivedTarget = reelTargetFor(result?.duration || 0, (result?.transcript || '').length).seconds
+      const ideaSeconds = Number(idea?.seconds) > 0 ? Number(idea?.seconds) : 0
+      const target = spec.id === 'reel' ? (reelTarget ?? (ideaSeconds || derivedTarget)) : undefined
+      if (spec.id === 'reel' && reelTarget == null && ideaSeconds) setReelTarget(ideaSeconds)
+      const res = await generateShape(brand.writeRequest, spec, result?.transcript || '', idea, resolvedDialect.label, resolvedDialect.code || undefined, target)
       if (!res.ok) { setPieceError(current => ({ ...current, [`${shape}:${index}`]: res.error })); return }
       setPieceError(current => { const next = { ...current }; delete next[`${shape}:${index}`]; return next })
       setDerived(current => {
@@ -1123,6 +1131,22 @@ export function Transcribe() {
           {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx(spec.label, derived[spec.id].ideas!.map((idea, index) => ({ idea, body: derived[spec.id]?.pieces?.[String(index)]?.body, cta: derived[spec.id]?.pieces?.[String(index)]?.cta })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
           {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>امسح اللي اتولد وابدأ من جديد</button>}
         </div>
+        {spec.id === 'reel' && (() => {
+          const base = reelTargetFor(result?.duration || 0, (result?.transcript || '').length)
+          const value = reelTarget ?? base.seconds
+          const basis = reelTarget != null
+            ? 'اختيارك'
+            : base.basis === 'duration'
+              ? `افتراضي مقتبس من مدة الفيديو ${clock(result?.duration || 0)}`
+              : 'افتراضي مقتبس من طول النص'
+          return <div className="tx-reel-target">
+            <label htmlFor="tx-reel-target">طول الريل المستهدف</label>
+            <select id="tx-reel-target" value={value} onChange={event => setReelTarget(Number(event.target.value))}>
+              {REEL_TARGETS.map(seconds => <option key={seconds} value={seconds}>{arabicDigits(seconds)} ثانية</option>)}
+            </select>
+            <span className="tx-reel-basis">{basis}</span>
+          </div>
+        })()}
         {!(derived[spec.id]?.ideas?.length) ? <>
           <p className="tx-empty">{spec.hint}. الأول بنجيب قايمة أفكار من التفريغ (نداء واحد)، وبعدها أنت تختار اللي يتولّد.</p>
           {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}

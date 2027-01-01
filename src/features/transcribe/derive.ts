@@ -50,6 +50,8 @@ export interface DerivedOutput {
   score: number
   notes: string[]
   at: string
+  /** طول الريل المستهدف اللي الطلب اتبنى عليه (ثواني). بيتعرض جنب المدة المحسوبة. */
+  targetSeconds?: number
 }
 
 export interface ShapeSpec {
@@ -138,8 +140,22 @@ export const SHAPES: ShapeSpec[] = [
 
 export const shapeById = (id: ShapeId) => SHAPES.find(shape => shape.id === id) ?? SHAPES[0]
 
+/** أطوال الريل اللي الشخص يقدر يختارها على الشاشة. */
+export const REEL_TARGETS = [30, 45, 60, 90, 120, 180] as const
+
+/** الطول المستهدف للريل لما مفيش فكرة مختارة بطولها.
+ *  مصدره مدة الفيديو نفسها (عُشرها)، وإلا طول النص؛ مقرّب لأقرب ٥ ثواني
+ *  ومحصور بين ٣٠ و١٨٠ — نفس حدود تعليمة الشكل، فالرقم اللي بيتبعت للمحرك
+ *  والرقم اللي بيتقاس عليه الناتج واحد. */
+export const reelTargetFor = (sourceSeconds: number, transcriptChars: number): { seconds: number; basis: 'duration' | 'text' } => {
+  const real = Number(sourceSeconds) > 0
+  const fromSource = real ? Number(sourceSeconds) : Math.round(Number(transcriptChars || 0) / 14)
+  const rounded = Math.round(fromSource / 10 / 5) * 5
+  return { seconds: Math.min(180, Math.max(30, rounded || 30)), basis: real ? 'duration' : 'text' }
+}
+
 /** طلب الكتابة: تعليمات الشكل، وتحتها نص التفريغ نفسه. */
-export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string) {
+export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, targetSeconds?: number) {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
   const picked = idea && (idea.title || idea.angle)
     ? `الفكرة المختارة: ${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}\n`
@@ -147,7 +163,14 @@ export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dial
       + 'التزم بالفكرة دي وحدها.\n\n'
     : ''
   const dialect = dialectLabel ? `اكتب بلهجة ${dialectLabel} — نفس لهجة النص، مش لهجة تانية.\n\n` : ''
-  return `${picked}${dialect}${shape.instruction}\n\n${SOURCE_RULES}\n\nالنص:\n${source}`
+  // طول الريل قرار مش افتراضي: طول الفكرة المختارة لو موجود، وإلا الطول
+  // المستهدف اللي الشاشة حسبته من المصدر. التعليمة بتقول «المدة الكلية تتبع
+  // الطول ده بالحرف»، والرقم لازم يكون في الطلب عشان تبقى حقيقية.
+  // الرقم الظاهر على الشاشة هو اللي بيتبعت. لو مفيش رقم على الشاشة، طول
+  // الفكرة المختارة هو الافتراضي.
+  const wanted = shape.id === 'reel' ? (Number(targetSeconds) > 0 ? Number(targetSeconds) : Number(idea?.seconds) > 0 ? Number(idea?.seconds) : 0) : 0
+  const length = wanted ? `طول الريل المطلوب: ${wanted} ثانية. المدة الكلية تتبع الرقم ده بالحرف.\n\n` : ''
+  return `${picked}${dialect}${length}${shape.instruction}\n\n${SOURCE_RULES}\n\nالنص:\n${source}`
 }
 
 type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string; source?: string }) => Promise<Journey | null>
@@ -162,7 +185,7 @@ export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; er
 const TRANSIENT = /503|UNAVAILABLE|high demand|overload|overloaded|timeout|aborted|مشغول|تأخر|فشل التوطين|AI HTTP 5\d\d/i
 const RETRY_WAIT_MS = 4_000
 
-export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, dialectCode?: string): Promise<DeriveResult> {
+export async function generateShape(write: Writer, shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, dialectCode?: string, targetSeconds?: number): Promise<DeriveResult> {
   if (!String(transcript || '').trim()) return { ok: false, error: 'مفيش نص في التفريغ ده.' }
   let journey: Journey | null = null
   let lastError = ''
@@ -171,7 +194,7 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
       journey = await write({
         typeId: shape.typeId,
         formatId: shape.formatId,
-        brief: briefFor(shape, transcript, idea, dialectLabel),
+        brief: briefFor(shape, transcript, idea, dialectLabel, targetSeconds),
         dialect: dialectCode,
         // طلب الشخص وحده: الفكرة اللي اختارها. تعليمات الشكل والتفريغ مش طلب.
         ask: idea ? `${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}` : '',
@@ -210,6 +233,7 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
       score: journey.score || 0,
       notes: (journey.notes || []).slice(0, 5),
       at: new Date().toISOString(),
+      targetSeconds: shape.id === 'reel' ? (Number(targetSeconds) > 0 ? Number(targetSeconds) : Number(idea?.seconds) > 0 ? Number(idea?.seconds) : undefined) : undefined,
     },
   }
 }
