@@ -320,6 +320,8 @@ export interface JourneyInput extends AssembleInput {
   examples?: string[]
   /** شكل النص المختار (ريل، كاروسيل…). فاضي = مفيش حقل في الطلب خالص. */
   formatId?: string
+  /** طول الريل المطلوب بالثواني. حقل مستقل، والوركر بيحوّله تعليمة في بلوك الشكل. */
+  targetSeconds?: number
   /** طبقات مقفولة بشرايط الاستوديو: بتتشال من الطلب خالص. فاضية = كل حاجة شغالة. */
   omit?: string[]
   /** تعديلات على قيم الطبقات للطلب ده وحده، مش على هوية العلامة. */
@@ -807,6 +809,9 @@ export async function runJourney(input: JourneyInput): Promise<Journey> {
       ...(draftText && input.mode === 'retouch' ? { mode: 'retouch', draft: draftText } : {}),
       // الشكل حقل لوحده، مش جوه البريف: الوركر بيدي كل شكل تعليمة تشكيل خاصة.
       ...(input.formatId ? { format: input.formatId } : {}),
+      // طول الريل المطلوب حقل مستقل، مش سطر جوه البريف: البريف بيتغلف كبيانات
+      // والشغل الحسابي بيتقرا مادة، فالتعليمة لازم توصل في قناة التعليمات.
+      ...(Number(input.targetSeconds) > 0 ? { targetSeconds: Math.round(Number(input.targetSeconds)) } : {}),
       // The person's own goal, or nothing at all: «تلقائي» leaves the choice
       // to the writer rather than guessing one for it.
       goal: workerGoalFor(input.objective.id),

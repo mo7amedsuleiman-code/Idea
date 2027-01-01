@@ -179,7 +179,7 @@ export const reelTargetFor = (sourceSeconds: number, transcriptChars: number): {
   return { seconds, basis: real ? 'duration' : 'text' }
 }
 
-export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, targetSeconds?: number) {
+export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string) {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
   const picked = idea && (idea.title || idea.angle)
     ? `الفكرة المختارة: ${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}\n`
@@ -187,17 +187,13 @@ export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dial
       + 'التزم بالفكرة دي وحدها.\n\n'
     : ''
   const dialect = dialectLabel ? `اكتب بلهجة ${dialectLabel} — نفس لهجة النص، مش لهجة تانية.\n\n` : ''
-  // طول الريل قرار مش افتراضي: طول الفكرة المختارة لو موجود، وإلا الطول
-  // المستهدف اللي الشاشة حسبته من المصدر. التعليمة بتقول «المدة الكلية تتبع
-  // الطول ده بالحرف»، والرقم لازم يكون في الطلب عشان تبقى حقيقية.
-  // الرقم الظاهر على الشاشة هو اللي بيتبعت. لو مفيش رقم على الشاشة، طول
-  // الفكرة المختارة هو الافتراضي.
-  const wanted = shape.id === 'reel' ? (Number(targetSeconds) > 0 ? Number(targetSeconds) : Number(idea?.seconds) > 0 ? Number(idea?.seconds) : 0) : 0
-  const length = wanted ? `طول الريل المطلوب: ${wanted} ثانية. المدة الكلية تتبع الرقم ده بالحرف.\n\n` : ''
-  return `${picked}${dialect}${length}${shape.instruction}\n\n${SOURCE_RULES}\n\nالنص:\n${source}`
+  // الطول مش سطر في البريف: البريف بيتغلف عند الوركر كبيانات («مش تعليمات»)،
+  // فالسطر ده كان بيتقرا مادة مش تعليمة. الطول بيتبعت في حقل مستقل وبيتحوّل
+  // تعليمة جوه بلوك الشكل — مصدر واحد للحقيقة.
+  return `${picked}${dialect}${shape.instruction}${SOURCE_RULES ? "\n\n" + SOURCE_RULES : ""}\n\nالنص:\n${source}`
 }
 
-type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string; source?: string }) => Promise<Journey | null>
+type Writer = (input: { typeId: string; formatId: string; brief: string; dialect?: string; ask?: string; source?: string; targetSeconds?: number }) => Promise<Journey | null>
 
 export type DeriveResult = { ok: true; output: DerivedOutput } | { ok: false; error: string; quota?: boolean }
 
@@ -218,7 +214,9 @@ export async function generateShape(write: Writer, shape: ShapeSpec, transcript:
       journey = await write({
         typeId: shape.typeId,
         formatId: shape.formatId,
-        brief: briefFor(shape, transcript, idea, dialectLabel, targetSeconds),
+        brief: briefFor(shape, transcript, idea, dialectLabel),
+        // الطول حقل مستقل: الوركر بيحوّله تعليمة في بلوك الشكل.
+        targetSeconds: shape.id === 'reel' ? (Number(targetSeconds) > 0 ? Number(targetSeconds) : Number(idea?.seconds) > 0 ? Number(idea?.seconds) : undefined) : undefined,
         dialect: dialectCode,
         // طلب الشخص وحده: الفكرة اللي اختارها. تعليمات الشكل والتفريغ مش طلب.
         ask: idea ? `${idea.title}${idea.angle ? ` — ${idea.angle}` : ''}` : '',

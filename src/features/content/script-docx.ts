@@ -32,12 +32,24 @@ const table = (shots: Shot[]) => `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/
 // بيبدأ بـ| هو صف في جدول المشاهد. الباقي فقرات (Caption والهاشتاجات).
 /** ثواني من مدى زي «0:00–0:12» أو «00:00 – 01:05» أو «1:02:03–1:02:30». */
 export const rangeSeconds = (range: string): { start: number; end: number } | null => {
-  const norm = String(range || '').replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+  const norm = String(range || '')
+    .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[–—−]/g, '-')
   const times = [...norm.matchAll(/(\d{1,2}):(\d{2})(?::(\d{2}))?/g)]
     .map(m => (m[3] ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : Number(m[1]) * 60 + Number(m[2])))
-  if (times.length < 2) return null
-  const start = Math.min(times[0], times[1])
-  const end = Math.max(times[0], times[1])
+  let start: number
+  let end: number
+  if (times.length >= 2) {
+    start = Math.min(times[0], times[1])
+    end = Math.max(times[0], times[1])
+  } else {
+    // المحرك بيكتب المدى بالثواني كتير: «00-10» أو «45 - 60». ده مدى ثواني،
+    // مش دقايق: ٠٠-١٠ يعني من الثانية ٠ للثانية ١٠.
+    const pair = /(\d{1,4})\s*-\s*(\d{1,4})/.exec(norm)
+    if (!pair) return null
+    start = Math.min(Number(pair[1]), Number(pair[2]))
+    end = Math.max(Number(pair[1]), Number(pair[2]))
+  }
   return end > start ? { start, end } : null
 }
 
@@ -71,7 +83,7 @@ export function parseScript(text: string): { title: string; duration: string; sh
   }
   const title = plain.shift() || ''
   // المدة: إما سطر لوحده «٣١ ثانية»، أو «المدة: ٣١ ثانية» — الاتنين يتقروا.
-  const durationLine = (plain[0] || '').replace(/^المدة\s*[:：]?\s*/, '')
+  const durationLine = (plain[0] || '').replace(/^المدة(?:\s*الكلية)?\s*[:：]?\s*/, '')
   const duration = /^[0-9\u0660-\u0669]/.test(durationLine) && /ثانية|ثواني|ث\b|sec/i.test(durationLine) ? (plain.shift() as string) : ''
   // صف العناوين اللي جاي من المحرك بيتشال: الجدول في الملف بيكتب عنوانه بنفسه.
   if (table.length && /الثواني|الكلام/.test(table[0].join(' '))) table.shift()

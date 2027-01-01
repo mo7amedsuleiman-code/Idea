@@ -24,9 +24,15 @@ export function ScriptTable({ text, title, targetSeconds }: { text: string; titl
       {parsed && <b>{parsedTitle || 'سكريبت ريل'}</b>}
       {shown
         ? <span className="script-duration">{shown}{shots.length ? ` · ${shots.length} لقطات` : ''}</span>
-        : duration && <span className="script-duration">{duration} (من المحرك)</span>}
+        : hasTable
+          ? <span className="script-duration is-missing">مدة غير محسوبة</span>
+          : duration && <span className="script-duration">{duration} (من المحرك)</span>}
       {drifted && <span className="script-drift">المستهدف {clockOf(targetSeconds!)}</span>}
     </div>
+    {hasTable && totalSeconds === 0 && <p className="script-warn">
+      عمود «الثواني» فاضي أو مش مقروء في اللقطات، فمش قادرين نحسب المدة من الجدول
+      {duration ? ` — والمحرك كتب «${duration}» في سطره، وده مش محسوب من اللقطات` : ''}. أعد التوليد عشان تطلع بالمدد.
+    </p>}
     {drifted && <p className="script-warn">
       المدة المحسوبة {clockOf(totalSeconds)} والمستهدف {clockOf(targetSeconds!)} — أعد التوليد أو قسّم اللقطات على الطول المستهدف.
     </p>}
