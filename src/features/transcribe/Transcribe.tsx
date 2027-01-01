@@ -504,11 +504,12 @@ export function Transcribe() {
       start: reel.start,
       end: reel.end,
     }))
+    // العرض بس: الأفكار دي بتتحفظ مع التفريغ نفسه (reelIdeas)، والتاب بيعرضها
+    // من الذاكرة. مفيش كتابة على المساحة هنا خالص — الحفظ بيحصل لما الشخص
+    // يولّد سكريبت أو يمسح، يعني بفعل منه هو.
     setDerived(current => {
       if (current.reel?.ideas?.length) return current
-      const next = { ...current, reel: { ...(current.reel || {}), ideas: mapped } }
-      if (activeId) brand.saveDerived(activeId, 'reel', next.reel as unknown as Record<string, unknown>)
-      return next
+      return { ...current, reel: { ...(current.reel || {}), ideas: mapped } }
     })
   }, [result, activeId, derived.reel?.ideas?.length, brand])
 
