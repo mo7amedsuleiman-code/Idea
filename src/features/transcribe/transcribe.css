@@ -185,3 +185,41 @@
 .tx-idea-time{display:block;margin-top:3px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .tx-idea-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:640px){.tx-idea-btns{width:100%;justify-content:flex-start;margin-top:8px}}
+
+/* مصدر الفيديو: لينك أو ملف. مبدّل واحد فوق خانة الإدخال، نفس شكل التابات. */
+.tx-source{display:inline-flex;gap:3px;padding:3px;margin-bottom:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.tx-source-btn{height:30px;padding:0 12px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.tx-source-btn.is-active{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:var(--shadow-1)}
+.tx-source-btn:disabled{opacity:.55;cursor:default}
+
+/* منطقة الملف: نفس شكل الحقل، وبتتفتح بالضغط أو بالسحب. */
+.tx-input .tx-drop{
+  display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:0;padding:16px 14px;
+  direction:rtl;text-align:center;
+  border:1.5px dashed var(--border);border-radius:12px;background:var(--surface-2);
+  font-weight:400;cursor:pointer;transition:.15s;
+}
+.tx-input .tx-drop:hover{border-color:var(--primary)}
+.tx-input .tx-drop.is-drag{border-color:var(--primary);background:var(--accent-tint)}
+.tx-input .tx-drop.has-file{border-style:solid;background:var(--surface)}
+.tx-drop svg{flex:0 0 auto;color:var(--primary)}
+.tx-drop-main{display:block;min-width:0}
+.tx-drop-main b{display:block;font-size:12.5px;font-weight:700;margin-bottom:3px;word-break:break-word}
+.tx-drop-main small{display:block;font-size:11px;font-weight:400;color:var(--muted);line-height:1.7}
+.tx-file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tx-file-actions{margin-top:10px}
+
+/* تعديل النص: نفس عرض التفريغ، بس في حقل. */
+.tx-edit{
+  width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--text);font-family:inherit;font-size:12.5px;
+  line-height:1.95;resize:vertical;min-height:220px;
+}
+.tx-edit:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--accent-tint)}
+
+@media (max-width:640px){
+  .tx-source{display:flex;width:100%}
+  .tx-source-btn{flex:1}
+  .tx-input .tx-drop{padding:14px 12px}
+  .tx-edit{min-height:260px;font-size:13px}
+}

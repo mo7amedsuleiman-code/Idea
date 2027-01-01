@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FileVideo, Pencil, Trash2 } from 'lucide-react'
 import { useSession } from '../../lib/session'
 import { useBrandData } from '../brand/store'
 import { apiCall } from '../../lib/api'
+import { fillRequestFromSentence } from '../content/agent'
+import {
+  AUDIO_MAX_SECONDS, AudioFileError, audioErrorText, bytesToBase64, decodeAudio, FILE_MAX_BYTES, isProbablyMedia, piecesFor, wavFor,
+} from './audio'
 import { Modal } from '../brand/parts'
 import {
   deleteTranscript, getTranscript, listTranscripts, readPending, saveTranscript, setTranscriptTitle, titleFromTranscript, writePending,
@@ -185,6 +189,23 @@ export function Transcribe() {
   const { token, activeWorkspace } = useSession()
   const workspaceId = activeWorkspace?.id ?? ''
   const [link, setLink] = useState('')
+  // مصدر التفريغ: لينك YouTube أو ملف من الجهاز. الاتنين بيمشوا في نفس المسار
+  // بعد التفريغ — نفس الملخص، نفس التعديل، نفس الحفظ.
+  const [source, setSource] = useState<'link' | 'file'>('link')
+  const [file, setFile] = useState<File | null>(null)
+  const [fileError, setFileError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const fileInput = useRef<HTMLInputElement | null>(null)
+  const navigate = useNavigate()
+  // تعديل النص بعد التفريغ: التفريغ الخام بيطلع فيه أغلاط، والشخص بيمسك النص
+  // قبل ما يبني عليه طلب. التعديل بيتحفظ على السيرفر لو التفريغ محفوظ.
+  const [editingTranscript, setEditingTranscript] = useState(false)
+  const [draftTranscript, setDraftTranscript] = useState('')
+  const [editBusy, setEditBusy] = useState(false)
+  const [editError, setEditError] = useState('')
+  // تعبئة طلب الاستوديو من النص: نفس نداء المايك، بس الجملة جاية من التفريغ.
+  const [fillBusy, setFillBusy] = useState(false)
+  const [fillError, setFillError] = useState('')
   const [phase, setPhase] = useState<'idle' | 'duration' | 'running' | 'summary' | 'done'>('idle')
   const [chunks, setChunks] = useState<ChunkState[]>([])
   const [duration, setDuration] = useState(0)
@@ -438,6 +459,183 @@ export function Transcribe() {
     setResult({ transcript, summary, reels, chunks, duration: total })
     setPhase('done')
     void persist({ url: `https://www.youtube.com/watch?v=${videoId}`, videoId, duration: total, transcript, summary, reels, failedChunks: failedTotal })
+  }
+
+  // ملف من الجهاز: المتصفح بيسحب الصوت من الملف محليًا (audio.ts)، والقطع
+  // بتتبعت للسيرفر واحدة ورا التانية. بعد آخر مقطع المسار واحد مع اللينك:
+  // نفس الملخص، نفس الحفظ، نفس التعديل.
+  const pickFile = (next: File | null) => {
+    setFileError('')
+    setError('')
+    if (!next) { setFile(null); return }
+    if (!isProbablyMedia(next)) { setFile(null); setFileError(audioErrorText(new AudioFileError('type'), next.name)); return }
+    if (next.size > FILE_MAX_BYTES) { setFile(null); setFileError(audioErrorText(new AudioFileError('size'), next.name)); return }
+    setFile(next)
+  }
+
+  const runFile = async () => {
+    if (!file) return
+    if (phase === 'duration' || phase === 'running' || phase === 'summary') return
+    setError('')
+    setFileError('')
+    setResult(null)
+    setChunks([])
+    cancelled.current = false
+    setPhase('duration')
+    let decoded: Awaited<ReturnType<typeof decodeAudio>> | null = null
+    try {
+      decoded = await decodeAudio(file)
+    } catch (err) {
+      setPhase('idle')
+      setFileError(audioErrorText(err, file.name))
+      return
+    }
+    if (!decoded) return
+    if (cancelled.current) return
+    const total = Math.round(decoded.duration)
+    setDuration(total)
+    const plan = piecesFor(decoded.duration)
+    const states: ChunkState[] = plan.map(step => ({ ...step, state: 'wait', chars: 0 }))
+    setChunks(states)
+    setPhase('running')
+
+    const pieces: string[] = []
+    let failedTotal = 0
+    for (const step of plan) {
+      if (cancelled.current) return
+      patchChunk(step.index, { state: 'run' })
+      let text = ''
+      let failed = ''
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          // الـbase64 بيتبني هنا لكل مقطع لوحده: الذاكرة بتشيل مقطع واحد، مش الملف كله.
+          const audio = bytesToBase64(wavFor(decoded, step.start, step.end))
+          const res = await apiCall<{ transcript?: { text?: string } }>(
+            '/api/transcribe',
+            { audio, mime: 'audio/wav', start: step.start, end: step.end, only: 'transcribe' },
+            { token: token ?? undefined, timeoutMs: 240000 },
+          )
+          text = String(res?.transcript?.text || '').trim()
+          failed = text ? '' : 'مفيش نص في المقطع ده'
+        } catch (err) {
+          failed = err instanceof Error && err.message ? err.message : 'تعذّر الرد من المحرك'
+        }
+        if (text) break
+      }
+      const row = states.find(item => item.index === step.index)
+      if (row) { row.state = text ? 'ok' : 'failed'; row.chars = text.length; row.error = text ? undefined : failed }
+      if (text) { patchChunk(step.index, { state: 'ok', chars: text.length, error: undefined }); pieces.push(shift(text, step.start)) }
+      else { failedTotal += 1; patchChunk(step.index, { state: 'failed', chars: 0, error: failed || 'مفيش نص في المقطع ده' }) }
+    }
+    const transcript = pieces.filter(Boolean).join('\n')
+    if (!transcript) {
+      setPhase('idle')
+      setError('مفيش نص اتفرّغ من الملف ده. جرّب ملف تاني، أو الصق لينك YouTube.')
+      return
+    }
+
+    setPhase('summary')
+    let summary = ''
+    let reels: Reel[] = []
+    try {
+      const core = await askCore(transcript, token)
+      summary = core.summary
+      reels = core.reels
+      if (!summary) setCoreError('الملخص رجع فاضي. النص محفوظ، وجرّب «أعد التوليد» من تاب الملخص.')
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : 'خطأ غير متوقع'
+      setCoreError(`الملخص ما جاش: ${reason}`)
+    }
+    if (cancelled.current) return
+    setResult({ transcript, summary, reels, chunks: states, duration: total })
+    setPhase('done')
+    // التفريغ من ملف مالوش لينك: بنحفظ اسم الملف عنوانًا، واللينك بيفضل فاضي.
+    void persist({
+      url: '',
+      videoId: '',
+      duration: total,
+      transcript,
+      summary,
+      reels,
+      failedChunks: failedTotal,
+      title: file.name.replace(/\.[^.]+$/, '').slice(0, 140),
+    })
+  }
+
+  const startTranscriptEdit = () => {
+    setDraftTranscript(result?.transcript || '')
+    setEditError('')
+    setEditingTranscript(true)
+  }
+
+  const cancelTranscriptEdit = () => {
+    setEditingTranscript(false)
+    setDraftTranscript('')
+    setEditError('')
+  }
+
+  // حفظ التعديل: النص الجديد بيبقى هو النص المعتمد، والملخص وأفكار الريل
+  // اللي اتولدت قبل كده بتفضل زي ما هي (تعديل كلمة مش بيلغي شغل).
+  const saveTranscriptEdit = async () => {
+    if (!result) return
+    const text = draftTranscript.trim()
+    if (text.length < 40) { setEditError('النص أقصر من إنه يبقى تفريغ. عدّل من غير ما تمسح المحتوى.'); return }
+    const next = { ...result, transcript: text }
+    setResult(next)
+    setEditingTranscript(false)
+    const payload: SavePayload = {
+      url: lastPayload.current?.url ?? '',
+      videoId: lastPayload.current?.videoId ?? '',
+      duration: next.duration,
+      transcript: text,
+      summary: next.summary,
+      reels: next.reels,
+      failedChunks: 0,
+      title: saved.find(item => item.id === activeId)?.title || lastPayload.current?.title,
+    }
+    lastPayload.current = payload
+    writePending({ ...payload, at: Date.now() })
+    if (!token || !workspaceId) { setSaveState('failed'); setSaveNote('التعديل على الشاشة، والجهاز محفوظ. مفيش جلسة، فالسيرفر ما اتحدّثش.'); return }
+    if (!activeId) return
+    setEditBusy(true)
+    try {
+      await saveTranscript(token, workspaceId, { ...payload, id: activeId, title: payload.title || titleFromTranscript(text) })
+      writePending(null)
+      setSaveState('saved')
+      void refresh()
+    } catch (err) {
+      setEditError(err instanceof Error && err.message ? err.message : 'التعديل ما اتحفظش على السيرفر. جرّب تاني.')
+    } finally {
+      setEditBusy(false)
+    }
+  }
+
+  // تعبئة طلب الاستوديو من التفريغ: نفس نداء المايك (أربع خانات بس)، والنص
+  // نفسه بينزل في خانة «فكرة المحتوى» عشان الشخص يشوفه ويعدّله قبل التوليد.
+  const fillFromTranscript = async () => {
+    const text = (result?.transcript || '').trim()
+    if (!text || fillBusy) return
+    setFillBusy(true)
+    setFillError('')
+    try {
+      const sample = (result?.summary || text).replace(/\s+/g, ' ').trim().slice(0, 600)
+      const filled = await fillRequestFromSentence(sample, token ?? undefined)
+      const brief = `اكتب من التفريغ ده: ${text.slice(0, 3000)}`
+      try {
+        localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({
+          typeId: filled.fields?.typeId,
+          channelId: filled.fields?.channelId,
+          formatId: filled.fields?.formatId,
+          objectiveId: filled.fields?.objectiveId,
+          brief,
+        }))
+      } catch { /* private mode: the studio still opens, the fields are just empty */ }
+      navigate('/content-studio')
+    } catch (err) {
+      setFillError(err instanceof Error && err.message ? err.message : 'تعذّرت تعبئة الطلب. جرّب تاني.')
+    } finally {
+      setFillBusy(false)
+    }
   }
 
   const sendToStudio = (reel: Reel) => {
@@ -714,18 +912,48 @@ export function Transcribe() {
   return <div className="tx-page">
     <header className="tx-head">
       <span className="tx-eyebrow">تفريغ فيديو</span>
-      <h1>فيديو YouTube واحد، ونص كامل وملخص وأفكار Reels</h1>
-      <p>الصق لينك الفيديو. بنقرأ طوله من المشغّل، وبنفرّغه على مقاطع ١٥ دقيقة، وبعدين نطلع الملخص وأفكار الـReels من النص.</p>
+      <h1>فيديو، ونص كامل وملخص وأفكار Reels</h1>
+      <p>لينك YouTube أو ملف من جهازك. بنفرّغ الصوت، وبعدين نطلع الملخص وأفكار الـReels من النص — والنص نفسه تقدر تعدّله وتعبّي بيه طلب الاستوديو.</p>
     </header>
 
     <section className="tx-card tx-input">
-      <label htmlFor="tx-link">لينك الفيديو</label>
-      <div className="tx-row">
-        <input id="tx-link" value={link} onChange={e => setLink(e.target.value)} placeholder="https://youtu.be/…" disabled={busy} dir="ltr" />
-        <button type="button" className="tx-btn tx-btn-primary" onClick={run} disabled={busy || !link.trim()}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
+      <div className="tx-source" role="tablist" aria-label="مصدر الفيديو">
+        <button type="button" role="tab" aria-selected={source === 'link'} className={`tx-source-btn ${source === 'link' ? 'is-active' : ''}`} onClick={() => setSource('link')} disabled={busy}>لينك YouTube</button>
+        <button type="button" role="tab" aria-selected={source === 'file'} className={`tx-source-btn ${source === 'file' ? 'is-active' : ''}`} onClick={() => setSource('file')} disabled={busy}>ملف من جهازك</button>
       </div>
-      <p className="tx-hint">حتى ساعة واحدة: أربع مقاطع، بين كل مقطع دقيقة انتظار عشان حصة المحرك.</p>
+
+      {source === 'link' ? <>
+        <label htmlFor="tx-link">لينك الفيديو</label>
+        <div className="tx-row">
+          <input id="tx-link" value={link} onChange={e => setLink(e.target.value)} placeholder="https://youtu.be/…" disabled={busy} dir="ltr" />
+          <button type="button" className="tx-btn tx-btn-primary" onClick={run} disabled={busy || !link.trim()}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
+        </div>
+        <p className="tx-hint">حتى ٣ ساعات: مقاطع ١٥ دقيقة، بين كل مقطع دقيقة انتظار عشان حصة المحرك.</p>
+      </> : <>
+        <label htmlFor="tx-file">ملف الفيديو أو الصوت</label>
+        <label
+          className={`tx-drop ${file ? 'has-file' : ''} ${dragging ? 'is-drag' : ''}`}
+          htmlFor="tx-file"
+          onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={event => { event.preventDefault(); setDragging(false); if (!busy) pickFile(event.dataTransfer?.files?.[0] ?? null) }}
+        >
+          <input id="tx-file" ref={fileInput} type="file" className="tx-file-input" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.m4a,.wav,.ogg,.opus" disabled={busy}
+            onChange={event => pickFile(event.target.files?.[0] ?? null)} />
+          <FileVideo size={22} aria-hidden="true" />
+          {file
+            ? <span className="tx-drop-main"><b>{file.name}</b><small>{(file.size / (1024 * 1024)).toFixed(1)} ميجا · اضغط لتغيير الملف</small></span>
+            : <span className="tx-drop-main"><b>اسحب الفيديو هنا أو اختَر من الجهاز</b><small>MP4 · MOV · WebM · MP3 — لحد ٢٥٠ ميجا و{arabicDigits(Math.round(AUDIO_MAX_SECONDS / 60))} دقايق</small></span>}
+        </label>
+        <div className="tx-row tx-file-actions">
+          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runFile()} disabled={busy || !file}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
+          {file && !busy && <button type="button" className="tx-btn tx-btn-quiet" onClick={() => pickFile(null)}>شيل الملف</button>}
+        </div>
+        <p className="tx-hint">الفيديو نفسه ما بيطلعش من جهازك: بنسحب منه مسار الصوت بس ونحوّله نص، والملف ما بيتخزن على السيرفر.</p>
+      </>}
+
       {error && <p className="tx-error">{error}</p>}
+      {fileError && <p className="tx-error">{fileError}</p>}
     </section>
 
     {(saved.length > 0 || savedState === 'error' || pending) && <section className="tx-card tx-saved">
@@ -768,7 +996,9 @@ export function Transcribe() {
                   </button>
                 </div>}
             {titleError[item.id] && <p className="tx-title-error">{titleError[item.id]}</p>}
-            <a className="tx-saved-link" href={item.url} target="_blank" rel="noreferrer" dir="ltr">{item.url}</a>
+            {/^https?:\/\//i.test(item.url)
+              ? <a className="tx-saved-link" href={item.url} target="_blank" rel="noreferrer" dir="ltr">{item.url}</a>
+              : item.url ? <span className="tx-saved-link" dir="ltr">{item.url}</span> : null}
             <span className="tx-saved-meta">
               {when(item.createdAt)}
               {item.duration ? ` · ${clock(item.duration)}` : ''}
@@ -790,7 +1020,7 @@ export function Transcribe() {
 
     {(busy || chunks.length > 0) && <section className="tx-card">
       <div className="tx-progress-head">
-        <strong>{phase === 'duration' ? 'بنقرأ طول الفيديو…' : phase === 'summary' ? 'بنكتب الملخص وأفكار الـReels…' : `المقطع ${Math.min(chunks.filter(c => c.state === 'ok' || c.state === 'failed' || c.state === 'run').length + (chunks.some(c => c.state === 'run') ? 0 : 1), chunks.length)} من ${chunks.length}`}</strong>
+        <strong>{phase === 'duration' ? (source === 'file' ? 'بنقرا الصوت من الملف…' : 'بنقرأ طول الفيديو…') : phase === 'summary' ? 'بنكتب الملخص وأفكار الـReels…' : `المقطع ${Math.min(chunks.filter(c => c.state === 'ok' || c.state === 'failed' || c.state === 'run').length + (chunks.some(c => c.state === 'run') ? 0 : 1), chunks.length)} من ${chunks.length}`}</strong>
         <span>{duration ? `${clock(duration)} إجمالي` : ''}</span>
       </div>
       <div className="tx-bar"><i style={{ width: `${chunks.length ? (chunks.filter(c => c.state === 'ok' || c.state === 'failed').length / chunks.length) * 100 : 0}%` }} /></div>
@@ -855,7 +1085,24 @@ export function Transcribe() {
 
       {tab === 'transcript' && <section className="tx-card">
         <div className="tx-card-head"><h2>النص الكامل</h2><span>{result.transcript.length.toLocaleString('en-US')} حرف</span></div>
-        <div className="tx-transcript" dir="rtl">{result.transcript}</div>
+        {editingTranscript
+          ? <>
+              <textarea className="tx-edit" dir="rtl" rows={14} value={draftTranscript} onChange={event => setDraftTranscript(event.target.value)} disabled={editBusy} aria-label="تعديل نص التفريغ" />
+              <div className="tx-derived-actions">
+                <button type="button" className="tx-btn tx-btn-primary" onClick={() => void saveTranscriptEdit()} disabled={editBusy}>{editBusy ? 'بيتحفظ…' : 'حفظ التعديل'}</button>
+                <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTranscriptEdit} disabled={editBusy}>إلغاء</button>
+              </div>
+              {editError && <p className="tx-error">{editError}</p>}
+            </>
+          : <>
+              <div className="tx-transcript" dir="rtl">{result.transcript}</div>
+              <div className="tx-derived-actions">
+                <button type="button" className="tx-btn tx-btn-primary" onClick={() => void fillFromTranscript()} disabled={fillBusy}>{fillBusy ? 'بعبّي الطلب…' : 'املا الطلب من التفريغ'}</button>
+                <button type="button" className="tx-btn tx-btn-ghost" onClick={startTranscriptEdit}>عدّل النص</button>
+              </div>
+              {fillError && <p className="tx-error">{fillError}</p>}
+              <p className="tx-hint">«املا الطلب» بيفتح الاستوديو بالنوع والمنصة والشكل والهدف، والنص بينزل في خانة «فكرة المحتوى» — تعدّله قبل التوليد.</p>
+            </>}
       </section>}
 
       {tab === 'summary' && <section className="tx-card">
