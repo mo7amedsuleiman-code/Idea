@@ -93,6 +93,9 @@ export function Studio() {
     notes: '',
     // '' means «تلقائي»: the code picks the framework. Only sent when picked.
     frameworkId: '',
+    // طول الريل المطلوب لما الطلب جاي من شاشة التفريغ. صفر = مفيش طول مطلوب،
+    // وبلوك الشكل بيرجع لافتراضيه. المعاينة والتوليد بيبعتوا نفس الرقم ده.
+    targetSeconds: 0,
   })
   // من شاشة التفريغ: فكرة Reel بتوصل هنا كطلب مكتوب بدل ما الشاشة تبدأ فاضية.
   // الفكرة بتتحوّل جملة طلب في نفس حقل البريف، والمقطع بياخد نوعه وشكله (Reel)،
@@ -136,7 +139,7 @@ export function Studio() {
     let raw: string | null = null
     try { raw = localStorage.getItem('siyaq.transcribe.handoff') } catch { return }
     if (!raw) return
-    type Handoff = { typeId?: string; formatId?: string; objectiveId?: string; channelId?: string; brief?: string }
+    type Handoff = { typeId?: string; formatId?: string; objectiveId?: string; channelId?: string; brief?: string; targetSeconds?: number }
     let handoff: Handoff | null = null
     try { handoff = JSON.parse(raw) as Handoff } catch { handoff = null }
     try { localStorage.removeItem('siyaq.transcribe.handoff') } catch { /* private mode */ }
@@ -154,6 +157,7 @@ export function Studio() {
       ...(format ? { formatId: format.id } : {}),
       ...(objective ? { objectiveId: objective.id } : {}),
       ...(channel ? { channelId: channel.id } : {}),
+      ...(Number(handoff?.targetSeconds) > 0 ? { targetSeconds: Number(handoff?.targetSeconds) } : {}),
     }))
   }, [pieceId])
   const [activeId, setActiveId] = useState<string | null>(pieceId ?? null)

@@ -162,6 +162,9 @@ export interface NewPieceInput {
    *  now: the studio does not ask for it, and nothing is sent when it is empty. */
   audienceName?: string
   brief: string
+  /** طول الريل المطلوب (ثواني) لما الطلب جاي من شاشة التفريغ. حقل مستقل،
+   *  والمعاينة والتوليد لازم يبعتوه بنفس القيمة عشان ما يختلفوش. */
+  targetSeconds?: number
   /** «تعليمات أخرى»: نص حر اختياري من الشخص، بيتحفظ مع القطعة وبيتبعت كطلب
    *  جوه غلاف البيانات — مش تعليمات نظام. */
   notes?: string
@@ -1441,6 +1444,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       fields, profile, market, audience,
       type, objective, channelLabel: channel.label, objectiveLabel: objective.label,
       brief: input.brief, notes: input.notes ?? '',
+      targetSeconds: input.targetSeconds,
       mode: input.mode, draft: input.draft,
       token: session.token, formatId: format?.id, frameworkId: input.frameworkId ?? null,
       omit: input.omit, overrides: input.overrides, dryRun: true,

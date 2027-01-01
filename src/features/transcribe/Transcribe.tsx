@@ -823,7 +823,7 @@ export function Transcribe() {
     const brief = `اكتب ${spec.label} من الفكرة دي: ${output.title ? `${output.title}. ` : ''}${String(output.body || '').slice(0, 400).trim()}`
     // الهدف والقناة كمان بيتحددوا، عشان الاستوديو يفتح جاهز للضغط على «توليد»
     // مش واقف على «اختر…».
-    try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, objectiveId: 'engage', channelId: 'instagram', brief })) } catch { /* private mode */ }
+    try { localStorage.setItem('siyaq.transcribe.handoff', JSON.stringify({ typeId: spec.typeId, formatId: spec.formatId, objectiveId: 'engage', channelId: 'instagram', brief, targetSeconds: output.targetSeconds })) } catch { /* private mode */ }
   }
 
   // صورة واحدة: نداء للمحرك، وبعدها النص العربي بيتحط عليها في المتصفح.
