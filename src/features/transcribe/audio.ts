@@ -12,8 +12,12 @@
 // الحد ١٠ دقايق: الفيديو بيتفكّ في ذاكرة الجهاز قبل التقطيع، وعشر دقايق
 // عند 16 كيلو = ~77 ميجا في الذاكرة لو الصوت ستيريو — حد آمن على الموبايل.
 // الأطول من كده يفضل يتحوّل لينك YouTube، أو يتقسم من عنده.
+//
+// سقف الملف ١٠٠ ميجا: الملف بيتقرا كامل في الذاكرة وبيتنسخ تاني قبل فكّ
+// الترميز، فـ٢٥٠ ميجا كانت بتوصل لنص جيجا في التاب على الموبايل. ١٠٠ ميجا
+// بتسيب هامش آمن، وأي فيديو أطول من ١٠ دقايق بيترفض قبل كده أصلاً.
 
-export const FILE_MAX_BYTES = 250 * 1024 * 1024
+export const FILE_MAX_BYTES = 100 * 1024 * 1024
 export const AUDIO_MAX_SECONDS = 10 * 60
 export const PIECE_SECONDS = 3 * 60
 export const SAMPLE_RATE = 16000
@@ -36,7 +40,7 @@ export function audioErrorText(error: unknown, fileName?: string): string {
   const code = error instanceof AudioFileError ? error.code : 'decode'
   const name = fileName ? `«${fileName}»` : 'الملف'
   if (code === 'type') return 'الملف ده مش فيديو ولا صوت. اختَر فيديو من الجهاز (MP4 أو MOV أو WebM) أو ملف صوت.'
-  if (code === 'size') return `الملف ${name} أكبر من ٢٥٠ ميجا. قصّره أو صدّره بجودة أقل وجرّب تاني.`
+  if (code === 'size') return `الملف ${name} أكبر من ١٠٠ ميجا. قصّره أو صدّره بجودة أقل وجرّب تاني.`
   if (code === 'empty') return `${name} مفيش فيه صوت. الفيديو الصامت مالوش تفريغ.`
   if (code === 'long') return `${name} أطول من ١٠ دقايق. التفريغ من ملف بيقف عند ١٠ دقايق — للأطول استخدم لينك YouTube، أو اقسم الفيديو.`
   if (code === 'browser') return 'المتصفح ده مش قادر يفكّ صوت الفيديو. جرّب Chrome على الكمبيوتر أو الموبايل.'

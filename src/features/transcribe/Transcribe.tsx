@@ -943,7 +943,7 @@ export function Transcribe() {
           <FileVideo size={22} aria-hidden="true" />
           {file
             ? <span className="tx-drop-main"><b>{file.name}</b><small>{(file.size / (1024 * 1024)).toFixed(1)} ميجا · اضغط لتغيير الملف</small></span>
-            : <span className="tx-drop-main"><b>اسحب الفيديو هنا أو اختَر من الجهاز</b><small>MP4 · MOV · WebM · MP3 — لحد ٢٥٠ ميجا و{arabicDigits(Math.round(AUDIO_MAX_SECONDS / 60))} دقايق</small></span>}
+            : <span className="tx-drop-main"><b>اسحب الفيديو هنا أو اختَر من الجهاز</b><small>MP4 · MOV · WebM · MP3 — لحد ١٠٠ ميجا و{arabicDigits(Math.round(AUDIO_MAX_SECONDS / 60))} دقايق</small></span>}
         </label>
         <div className="tx-row tx-file-actions">
           <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runFile()} disabled={busy || !file}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
