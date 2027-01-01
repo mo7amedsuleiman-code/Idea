@@ -140,21 +140,45 @@ export const SHAPES: ShapeSpec[] = [
 
 export const shapeById = (id: ShapeId) => SHAPES.find(shape => shape.id === id) ?? SHAPES[0]
 
-/** أطوال الريل اللي الشخص يقدر يختارها على الشاشة. */
-export const REEL_TARGETS = [30, 45, 60, 90, 120, 180] as const
+/** أطوال الريل اللي الشخص يقدر يختارها على الشاشة — بالدقايق زي ما بيتكلم.
+ *  القيمة نفسها بتفضل بالثواني، لأنها اللي بتتبعت للمحرك وبتتحسب عليها المدة. */
+export const REEL_TARGET_CHOICES = [
+  { seconds: 60, label: 'دقيقة' },
+  { seconds: 120, label: 'دقيقتين' },
+  { seconds: 180, label: '٣ دقايق' },
+  { seconds: 300, label: '٥ دقايق' },
+] as const
+
+/** «دقيقة» و«دقيقتين» و«٣ دقايق»، وأي رقم مش من مضاعفات الدقيقة بيتكتب وقته. */
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
+const toArabic = (text: string) => text.replace(/\d/g, digit => AR_DIGITS[Number(digit)])
+
+export const minutesLabel = (seconds: number): string => {
+  const value = Math.round(Number(seconds) || 0)
+  const known = REEL_TARGET_CHOICES.find(choice => choice.seconds === value)
+  if (known) return known.label
+  const m = Math.floor(value / 60)
+  const s = value % 60
+  if (!m) return `${toArabic(String(value))} ثانية`
+  if (!s) return m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : `${toArabic(String(m))} دقايق`
+  return `${toArabic(String(m))}:${toArabic(String(s).padStart(2, '0'))} دقيقة`
+}
 
 /** الطول المستهدف للريل لما مفيش فكرة مختارة بطولها.
- *  مصدره مدة الفيديو نفسها (عُشرها)، وإلا طول النص؛ مقرّب لأقرب ٥ ثواني
- *  ومحصور بين ٣٠ و١٨٠ — نفس حدود تعليمة الشكل، فالرقم اللي بيتبعت للمحرك
- *  والرقم اللي بيتقاس عليه الناتج واحد. */
+ *  مصدره مدة الفيديو نفسها (عُشرها)، وإلا طول النص. الرقم بيتقرّب لاختيار من
+ *  اللي على الشاشة لو قريب منه (٣٠ ثانية)، وإلا بيتعرض بقيمته هو كاختيار
+ *  إضافي — عشان اللي بيتعرض هو اللي بيتبعت، ومافيش رقم مخفي. */
 export const reelTargetFor = (sourceSeconds: number, transcriptChars: number): { seconds: number; basis: 'duration' | 'text' } => {
   const real = Number(sourceSeconds) > 0
   const fromSource = real ? Number(sourceSeconds) : Math.round(Number(transcriptChars || 0) / 14)
-  const rounded = Math.round(fromSource / 10 / 5) * 5
-  return { seconds: Math.min(180, Math.max(30, rounded || 30)), basis: real ? 'duration' : 'text' }
+  // عُشر المصدر، مقرّب لأقرب نص دقيقة، ومحصور بين ٣٠ ثانية و٥ دقايق. مش
+  // بنقرّبه لاختيار من القايمة: الرقم اللي بيتحسب هو اللي بيتعرض، ولو مش من
+  // الاختيارات بيظهر بقيمته (زي «1:30 دقيقة») بدل ما يتلوّى لرقم تاني.
+  const rounded = Math.round(fromSource / 10 / 30) * 30
+  const seconds = Math.min(300, Math.max(30, rounded || 30))
+  return { seconds, basis: real ? 'duration' : 'text' }
 }
 
-/** طلب الكتابة: تعليمات الشكل، وتحتها نص التفريغ نفسه. */
 export function briefFor(shape: ShapeSpec, transcript: string, idea?: Idea, dialectLabel?: string, targetSeconds?: number) {
   const source = String(transcript || '').trim().slice(0, MAX_SOURCE)
   const picked = idea && (idea.title || idea.angle)

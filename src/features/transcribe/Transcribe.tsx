@@ -14,7 +14,7 @@ import {
   type ReelIdea, type TranscriptSummary,
 } from '../../lib/transcripts'
 import { arabicDigits } from '../../data/brand'
-import { generateIdeas, generateShape, parseCarousel, parsePosts, reelTargetFor, REEL_TARGETS, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
+import { generateIdeas, generateShape, minutesLabel, parseCarousel, parsePosts, reelTargetFor, REEL_TARGET_CHOICES, shapeById, shapeText, SHAPES, type DerivedOutput, type Idea, type ShapeId } from './derive'
 import { downloadShapeDocx } from './docx'
 import { parseScript } from '../content/script-docx'
 import { downloadIdeasDocx } from './ideas-docx'
@@ -1142,7 +1142,8 @@ export function Transcribe() {
           return <div className="tx-reel-target">
             <label htmlFor="tx-reel-target">طول الريل المستهدف</label>
             <select id="tx-reel-target" value={value} onChange={event => setReelTarget(Number(event.target.value))}>
-              {REEL_TARGETS.map(seconds => <option key={seconds} value={seconds}>{arabicDigits(seconds)} ثانية</option>)}
+              {REEL_TARGET_CHOICES.map(choice => <option key={choice.seconds} value={choice.seconds}>{choice.label}</option>)}
+              {!REEL_TARGET_CHOICES.some(choice => choice.seconds === value) && <option value={value}>{minutesLabel(value)}</option>}
             </select>
             <span className="tx-reel-basis">{basis}</span>
           </div>
