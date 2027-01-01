@@ -1,9 +1,21 @@
 import { clockOf, parseScript } from './script-docx'
 
+type CellColumn = 'screen' | 'shot'
+
 // سكريبت الريل على الشاشة: عنوان ومدة، وبعده جدول مشاهد حقيقي بدل النص اللي
 // فيه خطوط |. آخر صف هو الـCall to Action وبيبان مختلف. تحت الجدول Caption
 // والهاشتاجات. على الموبايل الصف بيتحوّل بلوك بعناوين، فالقراءة تفضل واضحة.
-export function ScriptTable({ text, title, targetSeconds }: { text: string; title?: string; targetSeconds?: number }) {
+//
+// لما onCell يتبعت، عمودين بس بيتعدّلوا: «على الشاشة» و«اللقطة». «الكلام»
+// بيفضل مقروء بس — ده اللي بيتقال في الفيديو، ومش بيتغيّر من الشاشة.
+export function ScriptTable({ text, title, targetSeconds, onCell, lockedNote }: {
+  text: string
+  title?: string
+  targetSeconds?: number
+  onCell?: (index: number, column: CellColumn, value: string) => void
+  /** سبب إن «الكلام» مقفول — بيتكتب تحت الجدول مرة واحدة. */
+  lockedNote?: string
+}) {
   const { title: parsedTitle, duration, shots, tail, totalSeconds } = parseScript(text)
   const hasTable = shots.length > 0
   // آخر صف هو اللي بيقفل الفيديو. بنعلّمه Call to Action بس لو كلامه فعلًا
@@ -14,14 +26,29 @@ export function ScriptTable({ text, title, targetSeconds }: { text: string; titl
   // الاستوديو بيعرض عنوان القطعة فوق الكارت أصلًا: بنشيله هنا بدل ما يتكرر،
   // والمدة تفضل ظاهرة.
   const parsed = title === undefined || parsedTitle.trim() !== title.trim()
+  // مفيش عنوان في النص (زي سكريبت التفريغ، اللي عنوانه فوق الكارت): بنعرض
+  // المدة بس بدل ما نكتب عنوان عام.
+  const showTitle = parsed && !!parsedTitle.trim()
   // الرقم المعروض محسوب من صفوف الجدول. جملة المحرك عن المدة بتتعرض بس لو
   // المدى مش مقروء، وبتتكتب صريحة إنها من المحرك.
   const shown = totalSeconds > 0 ? clockOf(totalSeconds) : ''
   const drift = targetSeconds && totalSeconds > 0 ? Math.abs(totalSeconds - targetSeconds) : 0
   const drifted = !!targetSeconds && totalSeconds > 0 && drift > Math.max(10, Math.round(targetSeconds * 0.2))
+  // خلية قابلة للتعديل: ارتفاعها بيمشي مع طول النص، فالسطر الطويل ما يتقصّش.
+  const editableCell = (index: number, column: CellColumn, value: string, className: string, label: string) => (
+    <td className={className} data-label={label}>
+      <textarea
+        className="script-cell-input"
+        rows={Math.min(8, Math.max(1, Math.ceil(String(value || '').length / 24)))}
+        value={value}
+        aria-label={`${label} — لقطة ${index + 1}`}
+        onChange={event => onCell?.(index, column, event.target.value)}
+      />
+    </td>
+  )
   return <div className="script-card">
-    <div className={`script-head ${parsed ? '' : 'is-duration-only'}`}>
-      {parsed && <b>{parsedTitle || 'سكريبت ريل'}</b>}
+    <div className={`script-head ${showTitle ? '' : 'is-duration-only'}`}>
+      {showTitle && <b>{parsedTitle}</b>}
       {shown
         ? <span className="script-duration">{shown}{shots.length ? ` · ${shots.length} لقطات` : ''}</span>
         : hasTable
@@ -36,8 +63,17 @@ export function ScriptTable({ text, title, targetSeconds }: { text: string; titl
     {drifted && <p className="script-warn">
       المدة المحسوبة {clockOf(totalSeconds)} والمستهدف {clockOf(targetSeconds!)} — أعد التوليد أو قسّم اللقطات على الطول المستهدف.
     </p>}
+    {hasTable && onCell && lockedNote && <p className="script-lock-note">{lockedNote}</p>}
     {hasTable && <div className="script-table-wrap">
-      <table className="script-table">
+      <table className={`script-table${onCell ? ' is-editing' : ''}`}>
+        {/* في وضع التعديل الأعمدة بتتقاس بالنسب، فالجدول بيدخل في عرض الكارت
+            من غير سكرول، والخانتين اللي بيتعدّلوا بياخدوا مساحتهم. */}
+        {onCell && <colgroup>
+          <col className="col-time" />
+          <col />
+          <col className="col-screen" />
+          <col className="col-shot" />
+        </colgroup>}
         <thead>
           <tr>
             <th className="col-time">الثواني</th>
@@ -50,8 +86,12 @@ export function ScriptTable({ text, title, targetSeconds }: { text: string; titl
           {shots.map((shot, index) => <tr key={index} className={isCta(shot, index) ? 'is-cta' : ''}>
             <td className="col-time" data-label="الثواني">{shot.range}</td>
             <td data-label="الكلام">{shot.speech}</td>
-            <td className="col-screen" data-label="على الشاشة">{shot.screen}</td>
-            <td className="col-shot" data-label="اللقطة">{shot.shot}</td>
+            {onCell
+              ? editableCell(index, 'screen', shot.screen, 'col-screen', 'على الشاشة')
+              : <td className="col-screen" data-label="على الشاشة">{shot.screen}</td>}
+            {onCell
+              ? editableCell(index, 'shot', shot.shot, 'col-shot', 'اللقطة')
+              : <td className="col-shot" data-label="اللقطة">{shot.shot}</td>}
           </tr>)}
         </tbody>
       </table>

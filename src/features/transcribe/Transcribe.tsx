@@ -132,6 +132,23 @@ const pieceSummary = (piece: DerivedOutput) => {
   return 'مقال'
 }
 
+// السكريبت كامل قبل ما يتحوّل قطعة: المحرك بيرجّع الـCaption في حقل لوحده،
+// فبيرجع لمكانه تحت سطر «Caption» — بدل ما يتدلق آخر النص أو يضيع. لو النص
+// فيه السطر أصلًا، مفيش حاجة بتتكرر.
+const reelScriptText = (output: DerivedOutput) => {
+  const body = String(output.body || '').trim()
+  const cta = String(output.cta || '').trim()
+  if (!cta) return body
+  const flat = (value: string) => value.replace(/\s+/g, ' ').trim()
+  if (body.split('\n').some(line => flat(line) === flat(cta))) return body
+  const lines = body.split('\n')
+  const captionAt = lines.findIndex(line => /^caption\s*[:：]?\s*$/i.test(line.trim()))
+  if (captionAt >= 0) { lines.splice(captionAt + 1, 0, '', cta); return lines.join('\n') }
+  const tagAt = lines.findIndex(line => /^#/.test(line.trim()))
+  if (tagAt >= 0) { lines.splice(tagAt, 0, cta, ''); return lines.join('\n') }
+  return `${body}\n\n${cta}`
+}
+
 // مشغّل YouTube المخفي: بيدينا الطول من غير مفتاح ولا سكرابر.
 function loadYouTubeApi(): Promise<any> {
   const w = window as any
@@ -817,8 +834,30 @@ export function Transcribe() {
     } finally { setBusyShape(null) }
   }
 
-  // «ابدأ منه في الاستوديو»: نفس فكرة الريل، بس للنوع والشكل بتاع الشكل ده.
+  // «افتح السكريبت في الاستوديو»: الريل بيتحوّل قطعة مسودة بالنص كله زي ما
+  // هو، والاستوديو بيفتح عليها. مفيش نداء للمحرك، ومفيش قص، ومفيش إعادة كتابة
+  // — الاعتماد من جوه الاستوديو هو اللي بيحطه في المكتبة.
+  const openReelInStudio = (output: DerivedOutput) => {
+    const spec = shapeById(output.shape)
+    const piece = brand.carryReel({
+      title: output.title,
+      body: reelScriptText(output),
+      typeId: spec.typeId,
+      formatId: spec.formatId,
+      targetSeconds: output.targetSeconds,
+      sourceTitle: saved.find(item => item.id === activeId)?.title,
+    })
+    if (!piece) {
+      setShapeError(current => ({ ...current, [output.shape]: 'السكريبت فاضي، مفيش حاجة تتحوّل للاستوديو.' }))
+      return
+    }
+    navigate(`/content-studio/${piece.id}`)
+  }
+
+  // «ابدأ منه في الاستوديو» لغير الريل: طلب مكتوب بالنوع والشكل بتاع الشكل ده.
+  // الريل مش بيمشي من هنا: سكريبت كامل بيتحط في بريف بيتقص وبيتعاد كتابته.
   const sendShapeToStudio = (output: DerivedOutput) => {
+    if (output.shape === 'reel') return
     const spec = shapeById(output.shape)
     const brief = `اكتب ${spec.label} من الفكرة دي: ${output.title ? `${output.title}. ` : ''}${String(output.body || '').slice(0, 400).trim()}`
     // الهدف والقناة كمان بيتحددوا، عشان الاستوديو يفتح جاهز للضغط على «توليد»
@@ -1210,7 +1249,9 @@ export function Transcribe() {
                     </button>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName, images: spec.id === 'carousel' ? Object.fromEntries(Object.entries(images).filter(([key]) => key.startsWith(`${rowKey}#`)).map(([key, value]) => [Number(key.split('#')[1]), value.composed])) : (images[rowKey] ? { 0: images[rowKey].composed } : {}) }) }}>تنزيل Word</button>
-                    <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>
+                    {spec.id === 'reel'
+                      ? <button type="button" className="tx-btn tx-btn-ghost" onClick={() => openReelInStudio(piece)}>افتح السكريبت في الاستوديو</button>
+                      : <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
                       {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'أعد التوليد'}
                     </button>

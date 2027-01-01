@@ -150,6 +150,23 @@ export interface ManualPieceInput {
   approved?: boolean
 }
 
+/** سكريبت ريل جاي من التفريغ: بيتحوّل قطعة مسودة زي ما هو، من غير أي نداء
+ *  للمحرك. الاستوديو بيفتح عليه، وصاحبه يراجع ويعتمد — الاعتماد هو اللي
+ *  بيحطه في المكتبة. */
+export interface CarryReelInput {
+  title: string
+  /** السكريبت كامل: الجدول والـCaption والهاشتاجات، من غير أي قص. */
+  body: string
+  typeId: string
+  formatId: string
+  objectiveId?: string
+  channelId?: string
+  /** الطول المستهدف بالثواني: بيتعرض جنب المدة المحسوبة. */
+  targetSeconds?: number
+  /** عنوان التفريغ اللي السكريبت اتولد منه، للسجل على القطعة. */
+  sourceTitle?: string
+}
+
 export interface NewPieceInput {
   typeId: string
   /** شكل النص جوه النوع (ريل، كاروسيل…). فاضي = النوع مالوش أشكال. */
@@ -269,6 +286,8 @@ interface BrandStore {
   notify: (message: string) => void
   saveNow: (label?: string) => void
   createPiece: (input: NewPieceInput) => Promise<{ piece: ContentPiece | null; warnings: string[]; quota?: boolean; failure?: string; capped?: boolean }>
+  /** سكريبت الريل من التفريغ: قطعة مسودة بالنص كله، بلا توليد ولا إعادة كتابة. */
+  carryReel: (input: CarryReelInput) => ContentPiece | null
   /** تبديل البراند: بيفضّي أي حفظ معلّق الأول، وبعدها يحوّل الكاش والجلسة. */
   switchBrand: (id: string) => Promise<void>
   /** براند جديد للحساب نفسه: مساحة عمل جديدة بمستند فاضي. */
@@ -1233,6 +1252,63 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return { piece, capped: false, warnings: built.warnings, quota: built.quota, failure: built.failure }
   }
 
+  // سكريبت الريل اللي اتولد من تفريغ: بيتحفظ زي ما هو — نفس الجدول ونفس
+  // الـCaption والهاشتاجات — وبيفتح في الاستوديو مسودة. مفيش نداء للمحرك هنا
+  // خالص: النص اللي الشخص شافه هو النص اللي بيعتمده، مش إعادة كتابة ليه.
+  const carryReel = (input: CarryReelInput) => {
+    const body = String(input.body || '').trim()
+    if (!body) return null
+    const type = CONTENT_TYPES.find(t => t.id === input.typeId) ?? CONTENT_TYPES[0]
+    const format = type.formats.find(f => f.id === input.formatId)
+      ?? type.formats.find(f => f.id === 'reel')
+      ?? (type.formats.length === 1 ? type.formats[0] : undefined)
+    const objective = OBJECTIVES.find(o => o.id === input.objectiveId) ?? OBJECTIVES.find(o => o.id === 'engage') ?? OBJECTIVES[0]
+    const channel = CHANNELS.find(c => c.id === input.channelId) ?? CHANNELS[0]
+    const market = markets.find(m => m.id === workspaceMarketId) ?? markets[0]
+    const profile = styleForMarket(market)
+    const now = new Date().toISOString()
+    const source = String(input.sourceTitle || '').trim()
+    const piece: ContentPiece = {
+      id: `c-${Date.now()}`,
+      brandId: brand.id,
+      brandName: brandProfile.name?.trim() || UNNAMED_BRAND,
+      typeId: type.id,
+      typeLabel: type.label,
+      ...(format ? { formatId: format.id, formatLabel: format.label } : {}),
+      objectiveId: objective.id,
+      objectiveLabel: objective.label,
+      channelId: channel.id,
+      channelLabel: channel.label,
+      profileId: profile?.id ?? '—',
+      profileName: profile ? profileTitle(speechOf(profile)) : '—',
+      marketId: market?.id ?? '—',
+      marketName: market?.name ?? '—',
+      audienceId: '',
+      audienceName: '',
+      dnaVersionId: activeVersion?.id ?? '—',
+      dnaVersionLabel: activeVersion?.label ?? '—',
+      // الطلب اللي كتب السكريبت ده: عنوان الفكرة. إعادة التوليد لسه باب مفتوح
+      // لو حب، بس هي إعادة كتابة — والافتراضي إنه يعتمد اللي قدامه.
+      brief: `اكتب سكريبت ريل من الفكرة دي: ${String(input.title || '').trim()}`.trim(),
+      title: String(input.title || '').trim(),
+      body,
+      // الـCaption جوّه النص نفسه، فمفيش سطر بيتكرر في حقله.
+      cta: '',
+      trace: [{ source: 'التفريغ', detail: source ? `السكريبت اتولد من تفريغ «${source}» ووصل الاستوديو زي ما هو.` : 'السكريبت اتولد من التفريغ ووصل الاستوديو زي ما هو.' }],
+      warnings: [],
+      origin: 'transcript',
+      ...(Number(input.targetSeconds) > 0 ? { targetSeconds: Number(input.targetSeconds) } : {}),
+      status: 'draft',
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      history: [{ at: now, action: 'أُضيف سكريبت الريل من التفريغ — من غير إعادة كتابة', by: 'التفريغ' }],
+    }
+    setPieces(current => [piece, ...current])
+    notify('السكريبت فتح في الاستوديو زي ما اتولّد. راجعه واعتمده.')
+    return piece
+  }
+
   // محتوى قديم أو اتعمل بره المنصة: بيتسجّل قطعة عادية في المكتبة، ومكتوب
   // عليها إنها مضافة بالإيد، فبتظهر في التقويم وتُعامل زي أي قطعة.
   const addManualPiece = (input: ManualPieceInput) => {
@@ -1683,7 +1759,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     setField, editField, addEntry, removeEntry, segmentIdeas, suggesting, suggestSegments, editIdea, acceptIdea, dropIdea, saveDraft, saveNow, approve, revertTo, saveProfile, approveProfile, deleteProfile, addTerms, approveDiscovery,
     versionName, versionOrdinalOf, versionNameByLabel,
     updateMarket, addTerm, removeTerm, answerQuestion, addDoc, retryDoc, canRetry, removeDoc, toggleExtract, editExtract, acceptAllExtracts, notify,
-    writeRequest, derivedFor, derivedAll, saveDerived, dropDerived, createPiece, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
+    writeRequest, derivedFor, derivedAll, saveDerived, dropDerived, createPiece, carryReel, setPieceExamples, setPieceOmit, setPieceOverride, previewPrompt, addManualPiece, deletePiece, regeneratePiece, updatePiece, submitPiece, requestExecution, setExecutionState, attachDeliverable, approvePiece, returnPiece, schedulePiece, editRow, pieceById,
     switchBrand, createBrand,
     sync: sync.info,
     syncRetry: sync.retry,

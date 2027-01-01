@@ -1,4 +1,4 @@
-import { downloadScriptDocx, parseScript } from './script-docx'
+import { downloadScriptDocx, parseScript, setShotCell } from './script-docx'
 import { ScriptTable } from './ScriptTable'
 import { PRODUCT } from '../../data/product'
 import { useEffect, useRef, useState } from 'react'
@@ -740,6 +740,11 @@ export function Studio() {
   }
 
   const dirty = !!piece && !!edit && (edit.title !== piece.title || edit.body !== piece.body || edit.cta !== piece.cta)
+  // سكريبت ريل وصل من التفريغ: بيتعرض ويتعدّل من الجدول نفسه — عمودين بس.
+  // «الكلام» بيفضل مقروء، عشان ده اللي بيتقال في الفيديو مش نص بنكتبه هنا.
+  const transcriptReel = !!piece && piece.formatId === 'reel' && piece.origin === 'transcript'
+  const cellsEditable = !!piece && transcriptReel && isEditable(piece.status) && canEditText(caps) && !!edit
+  const scriptText = transcriptReel && edit ? edit.body : (piece?.body ?? '')
   // الحقول اللي مش هتتبعت للمحرك: المسودة مش قرار معتمد بعد.
   // طلبات التنفيذ: الباقة بتحدد المتاح، والحد بيتحسب من المنشورات نفسها.
   // طلب التعديل مش جزء من طلبات التنفيذ اللي الباقة بتحدها: ليه زراره على القطعة.
@@ -1177,8 +1182,19 @@ export function Studio() {
               <span>الطلب كان بلهجة عربية، والسطور دي مش عربية. اكتبها عربي أو شيلها، وبعدها «اعتماد» هيشتغل. لو ده اسم براند أو منتج في سطر لوحده، مش هيظهر هنا.</span>
             </div>
           })()}
-          {piece.formatId === 'reel' && parseScript(piece.body).shots.length > 0
-            ? <ScriptTable text={piece.body} title={piece.title} />
+          {transcriptReel && <p className="muted-note script-arrived">
+            السكريبت وصل من التفريغ زي ما اتولّد — مفيش إعادة كتابة. عدّل «على الشاشة» و«اللقطة» لو محتاج، وبعدها اعتمده.
+          </p>}
+          {piece.formatId === 'reel' && parseScript(scriptText).shots.length > 0
+            ? <ScriptTable
+              text={scriptText}
+              title={piece.title}
+              targetSeconds={piece.targetSeconds}
+              lockedNote={transcriptReel ? 'عمود «الكلام» للقراءة بس: ده اللي بيتقال في الفيديو، فمش بيتعدّل من هنا. عدّل «على الشاشة» و«اللقطة».' : undefined}
+              onCell={cellsEditable
+                ? (index, column, value) => setEdit(current => (current ? { ...current, body: setShotCell(current.body, index, column, value) } : current))
+                : undefined}
+            />
             : <div className="post-card">
               <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
               {piece.title && <p className="post-hook">{piece.title}</p>}
@@ -1207,7 +1223,9 @@ export function Studio() {
             </button>}
           </div>}
 
-          {edit && <details className="edit-box">
+          {/* سكريبت التفريغ بيتعدّل من الجدول: صندوق النص الحر بيتشال عشان
+              «الكلام» يفضل مقروء بس زي ما هو مطلوب. */}
+          {edit && !transcriptReel && <details className="edit-box">
             <summary>تعديل قبل الاعتماد</summary>
             <label className="field"><span>Hook</span>
               <input type="text" value={edit.title} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, title: e.target.value })} />

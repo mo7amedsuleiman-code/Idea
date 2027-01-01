@@ -283,3 +283,31 @@
 }
 .script-tail-label{color:var(--muted);font-weight:700;margin-inline-end:6px}
 .script-head.is-duration-only{justify-content:flex-end;margin-bottom:8px}
+
+/* سكريبت التفريغ في الاستوديو: عمودين بس بيتعدّلوا («على الشاشة» و«اللقطة»)،
+   و«الكلام» بيفضل مقروء. الخلية بتبان زي نص الجدول، وبتوضّح إنها حقل لما
+   تقف عليها — مفيش صناديق تقيلة جوه الجدول. */
+.script-arrived{margin:0 0 10px}
+.script-lock-note{margin:0 0 10px;font-size:11.5px;line-height:1.8;color:var(--muted);background:var(--surface-2);border:1px dashed var(--border);border-radius:var(--radius-md);padding:8px 10px}
+.script-table.is-editing{table-layout:fixed}
+/* الجدول العام في التطبيق بيمنع اللف (white-space:nowrap)، وده بيقص الكلام في
+   وضع التعديل لأن الأعمدة بتتقاس بالنسب — فبنسمح باللف هنا. */
+.script-table td{white-space:normal;overflow-wrap:anywhere}
+.script-table.is-editing .col-time{width:62px;white-space:normal;font-size:11px;line-height:1.6}
+.script-table.is-editing .col-screen,.script-table.is-editing .col-shot{width:26%}
+.script-table.is-editing td.col-screen,.script-table.is-editing td.col-shot{padding:6px}
+.script-cell-input{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:12px;line-height:1.75;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;text-align:right;resize:none;min-height:34px}
+.script-cell-input:hover{border-color:var(--primary)}
+.script-cell-input:focus{outline:2px solid var(--accent-tint);outline-offset:1px;border-color:var(--primary);background:var(--surface)}
+@media (max-width:640px){
+  /* على الموبايل الصف بقى بلوك: أعمدة الجدول (colgroup) مالهاش لازمة وهيّ
+     بتلخبط العرض، والصف بيقسم نفسه لعمود عنوان وعمود محتوى. */
+  .script-table.is-editing colgroup{display:none}
+  .script-table.is-editing .col-time{width:auto}
+  .script-table.is-editing .col-screen,.script-table.is-editing .col-shot{width:auto}
+  /* كل لقطة بلوك: العنوان فوق، والقيمة تحته. الخانتين بعرض الكارت كله —
+     مفيش عمود ضيق بيكسر النص حرف في السطر. */
+  .script-table.is-editing td{display:block;padding:6px 0;text-align:right}
+  .script-table.is-editing td::before{display:block;margin-bottom:5px;line-height:1.6}
+  .script-cell-input{min-height:34px;padding:6px 8px}
+}

@@ -282,8 +282,12 @@ export interface ContentPiece {
   channels?: string[]
   /** بريف المصمم: اللي التصميم محتاجه من المنشور ده. */
   designerBrief?: string
-  /** مصدر القطعة: مولّدة في المنصة، أو محتوى قديم/خارجي اتضاف بالإيد. */
-  origin?: 'generated' | 'manual'
+  /** مصدر القطعة: مولّدة في المنصة، أو محتوى قديم/خارجي اتضاف بالإيد، أو
+   *  سكريبت ريل اتولد من تفريغ ووصل الاستوديو زي ما هو (من غير إعادة كتابة). */
+  origin?: 'generated' | 'manual' | 'transcript'
+  /** طول الريل المستهدف (ثواني) لما القطعة جاية من التفريغ: بيتعرض جنب المدة
+   *  المحسوبة عشان الفرق يبان. */
+  targetSeconds?: number
   status: PieceStatus
   version: number
   createdAt: string

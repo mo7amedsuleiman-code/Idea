@@ -81,10 +81,25 @@ export function parseScript(text: string): { title: string; duration: string; sh
       table.push(cells)
     } else plain.push(line)
   }
-  const title = plain.shift() || ''
-  // المدة: إما سطر لوحده «٣١ ثانية»، أو «المدة: ٣١ ثانية» — الاتنين يتقروا.
-  const durationLine = (plain[0] || '').replace(/^المدة(?:\s*الكلية)?\s*[:：]?\s*/, '')
-  const duration = /^[0-9\u0660-\u0669]/.test(durationLine) && /ثانية|ثواني|ث\b|sec/i.test(durationLine) ? (plain.shift() as string) : ''
+  // سطر المدة: «٣١ ثانية»، أو «المدة: ٣١ ثانية» — الاتنين يتقروا. ولو النص
+  // بيبدأ بالمدة (زي ما بيحصل لما العنوان يبقى فوق بره النص، في الاستوديو)،
+  // بتتقري مدة مش عنوان.
+  const durationLike = (line: string) => {
+    const stripped = String(line || '').replace(/^المدة(?:\s*الكلية)?\s*[:：]?\s*/, '')
+    return /^[0-9\u0660-\u0669]/.test(stripped) && /ثانية|ثواني|ث\b|sec/i.test(stripped)
+  }
+  // سطرCaption أو هاشتاج مش عنوان: لو النص بيبدأ بالمدة، اللي بعدها ممكن يبقى
+  // «Caption» على طول (الجدول مش في السطور العادية)، وساعتها مفيش عنوان خالص.
+  const tailLabel = (line: string) => /^(?:caption|كابشن|الكابشن|هاشتاج|الهاشتاج|hashtags?)\s*[:：]?\s*$/i.test(line) || /^#/.test(line)
+  let title = ''
+  let duration = ''
+  if (plain.length && durationLike(plain[0])) {
+    duration = plain.shift() as string
+    if (plain.length && !tailLabel(plain[0])) title = plain.shift() || ''
+  } else {
+    title = plain.shift() || ''
+    if (plain.length && durationLike(plain[0])) duration = plain.shift() as string
+  }
   // صف العناوين اللي جاي من المحرك بيتشال: الجدول في الملف بيكتب عنوانه بنفسه.
   if (table.length && /الثواني|الكلام/.test(table[0].join(' '))) table.shift()
   const shots: Shot[] = table.map(cells => ({
@@ -95,6 +110,30 @@ export function parseScript(text: string): { title: string; duration: string; sh
   }))
   // الرقم اللي بيتعرض هو المحسوب من اللقطات، مش جملة المحرك.
   return { title, duration, shots, tail: plain, totalSeconds: shotsTotalSeconds(shots) }
+}
+
+/** تعديل خلية واحدة في جدول المشاهد: «على الشاشة» أو «اللقطة» بس.
+ *  بيرجّع النص كله زي ما هو — العنوان والمدة والـCaption والهاشتاجات في
+ *  مكانهم، والصف اللي اتعدّل بس هو اللي بيتغيّر. */
+export function setShotCell(text: string, shotIndex: number, column: 'screen' | 'shot', value: string): string {
+  const cellIndex = column === 'screen' ? 2 : 3
+  const lines = String(text || '').split('\n')
+  let seen = -1
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim()
+    if (!line.startsWith('|')) continue
+    const cells = line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(part => part.trim())
+    if (cells.every(part => /^:?-{2,}:?$/.test(part))) continue
+    // صف العناوين بيتشال زي ما parseScript بيشيله: أول صف في الجدول وبس.
+    if (seen < 0 && /الثواني|الكلام/.test(cells.join(' '))) continue
+    seen += 1
+    if (seen !== shotIndex) continue
+    while (cells.length <= cellIndex) cells.push('')
+    cells[cellIndex] = String(value || '').replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim()
+    lines[i] = `| ${cells.join(' | ')} |`
+    return lines.join('\n')
+  }
+  return String(text || '')
 }
 
 export async function buildScriptDocx(text: string, meta: { brand?: string; at?: Date } = {}): Promise<Blob> {
