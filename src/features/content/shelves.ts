@@ -24,11 +24,12 @@ import { foreignLineSnippet, foreignProseLines, isForeignProse } from './languag
 // أمثلة معتمدة من علامة العميل نفسه: بندي المحرك أسلوبها وطولها.
 // الاختيار بالأقرب للطلب، مش بأول المعتمد: النوع والشكل والسوق واللهجة
 // وكلمات الطلب نفسه بترتب الأمثلة، والجديد كسر تعادل وآخر حل لما مفيش أي
-// إشارة. السقف صريح: ٥ أمثلة و٢٠٠٠ حرف، وأقل من مثالين = مفيش حقل خالص،
-// فالطلب يفضل مطابق بالبايت للي قبله.
+// إشارة. السقف صريح: ٥ أمثلة و٢٠٠٠ حرف. مثال معتمد واحد كافٍ: بيتبعت لوحده
+// كمرجع للأسلوب، والمحرك بيتقاله إنه مثال واحد مش قالب. صفر أمثلة = مفيش حقل
+// خالص، فالطلب يفضل مطابق بالبايت للي قبله.
 export const EXAMPLES_MAX = 5
 export const EXAMPLES_CHARS = 2000
-export const EXAMPLES_MIN = 2
+export const EXAMPLES_MIN = 1
 
 // الترتيب على مرحلتين: الأول أمثلة نفس السوق واللهجة (مثال بلهجة تانية
 // بيعلم المحرك لهجة غلط، فمش بيتقدّم على مثال بنفس اللهجة مهما كانت كلماته
@@ -141,7 +142,9 @@ const requestLanguageOf = (context: ExampleContext): 'ar' | 'en' => {
 /** كل المعتمد مرتّب بالأقرب للطلب، وكل واحد معاه سبب ترتيبه. */
 export const explainApprovedExamples = (pieces: ExamplePiece[], context: ExampleContext): ExamplePick[] => {
   const approved = pieces.filter(piece => isApproved(piece.status) && String(piece.body ?? '').trim())
-  // نص معتمد واحد مش مثال: ممكن يبقى شاذ. أقل من اتنين = مفيش.
+  // مثال واحد معتمد كافٍ. الحماية من مثال شاذ بتيجي من بوابة اللهجة تحت (مثال
+  // بلهجة تانية مش بيتحط أصلًا) ومن سطر «مثال واحد» في تعليمة الأمثلة نفسها —
+  // مش من منع الأمثلة كلها على براند لسه معتمد أول نص ليه.
   if (approved.length < EXAMPLES_MIN) return []
 
   const targetLanguage = requestLanguageOf(context)

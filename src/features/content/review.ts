@@ -89,6 +89,52 @@ const numberFindings = (text: string, request: string, facts: string[], styleExa
   return findings
 }
 
+// ---- رقم من هوية العلامة اتحوّل لمواصفة منتج ----
+// «دفعات لا تزيد عن ١٢ كجم» حقيقة عن المحمصة. لما نفس الرقم يطلع في النص لازق
+// في اسم منتج («كيس بحجم ١٢ كجم») بقى ادعاءً عن المنتج نفسه، وده اختراع مش
+// موجود في الهوية. فحص الأرقام العادي ما بيمسكش الحالة دي لأن الرقم موجود في
+// الهوية فعلًا، فبنفحص الموضع: رقم جنبه حد/دفعة في الهوية، وطلع جنبه اسم منتج.
+const LIMIT_WORDS = ['لا تزيد', 'لا يزيد', 'أقصى', 'اقصى', 'الحد', 'دفعة', 'دفعات']
+const SPEC_WORDS = ['كيس', 'أكياس', 'اكياس', 'عبوة', 'علبة', 'باكيت', 'باقة', 'حجم', 'وزن', 'كوب', 'جرام', 'كيلو', 'كجم']
+
+const nearAny = (text: string, index: number, length: number, words: string[], reach: number) => {
+  const window = text.slice(Math.max(0, index - reach), index + length + reach)
+  return words.find(word => window.includes(word)) ?? ''
+}
+
+const specNumberFindings = (text: string, facts: string[], request = ''): Finding[] => {
+  const factText = normalizeDigits(facts.join('\n'))
+  const limitKeys = new Set<string>()
+  numbersIn(facts.join('\n')).forEach(token => {
+    const at = factText.indexOf(token.raw)
+    if (at < 0) return
+    if (nearAny(factText, at, token.raw.length, LIMIT_WORDS, 40)) limitKeys.add(token.key)
+  })
+  if (!limitKeys.size) return []
+  // طلب الشخص لو قال الرقم كمواصفة بنفسه، مفيش اختراع: بنسيبه.
+  const requestText = normalizeDigits(request)
+  const requestSpec = new Set<string>()
+  numbersIn(request).forEach(token => {
+    const at = requestText.indexOf(token.raw)
+    if (at >= 0 && nearAny(requestText, at, token.raw.length, SPEC_WORDS, 30)) requestSpec.add(token.key)
+  })
+  const body = normalizeDigits(text)
+  const findings: Finding[] = []
+  numbersIn(text).forEach(token => {
+    if (!limitKeys.has(token.key) || requestSpec.has(token.key)) return
+    const at = body.indexOf(token.raw)
+    if (at < 0) return
+    const spec = nearAny(body, at, token.raw.length, SPEC_WORDS, 30)
+    if (!spec) return
+    findings.push({
+      severity: 'medium', kind: 'number', match: token.raw,
+      why: `الرقم ده في هويتك عن حجم دفعة أو حد أقصى، وهنا اتكتب جنب «${spec}» كأنه مواصفة منتج — راجعه.`,
+      suggestion: 'سيبه في سياقه اللي في الهوية، أو احذفه من وصف المنتج.',
+    })
+  })
+  return findings
+}
+
 // ---- زيادات على المصدر ----
 // لما النص بيتكتب من تفريغ، الصفة أو التوكيد اللي مش في المصدر بيتحوّل حكمًا
 // من عند الكاتب: «أهم بكثير» بدل «أهم»، «إنجاز فعلاً» بدل «حاجة». الفحص ده
@@ -311,10 +357,19 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
     suggestion: 'احذف سطرًا أو اجمع سطرين.',
   })
 
-  // Hashtags are not a closing line, so the CTA is looked for in the last line
-  // that carries words.
-  const contentLines = lines.filter(l => !l.startsWith('#'))
-  const hasCta = contentLines.length > 1 && CTA_WORDS.some(w => contentLines[contentLines.length - 1].includes(w))
+  // الهاشتاجات مش سطر ختامي، والدعوة مش شرط تكون في سطر لوحدها: المحرك بيسلّم
+  // المنشور سطر واحد طويل كتير، والدعوة في آخره — والفحص القديم كان بيقيس آخر
+  // «سطر» ويشترط سطرين، فكان بيقول «مفيش Call to Action» والنص فيه واحد.
+  // بنشيل الوسوم من أي مكان، وبنقرا آخر جملة من اللي فاضل.
+  const prose = lines
+    .map(line => line.replace(/#[^\s#]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' ')
+  // إيموجي أو علامة آخر النص بتطلع «جملة» لوحدها بعد التقسيم، والجملة اللي
+  // قبلها هي الختام الحقيقي. بنسيب الجمل اللي فيها حروف عربية بس.
+  const sentences = prose.split(/(?<=[.!?؟…])\s+/).map(part => part.trim()).filter(part => /[\u0600-\u06FF]/.test(part))
+  const closing = sentences[sentences.length - 1] ?? ''
+  const hasCta = CTA_WORDS.some(w => closing.includes(w))
   if (options.ctaExpected && !hasCta) findings.push({
     severity: 'medium', match: 'Call to Action',
     why: 'مفيش Call to Action في آخر النص، والقارئ ما بيعرفش الخطوة الجاية.',
@@ -346,6 +401,9 @@ export function reviewText(text: string, options: ReviewOptions): ReviewResult {
   // فحص الأرقام بيشتغل على النص النهائي، بغض النظر عن اللهجة.
   if (options.request || (options.facts && options.facts.length)) {
     findings.push(...numberFindings(body, options.request ?? '', options.facts ?? [], options.styleExample ?? ''))
+  }
+  if (options.facts && options.facts.length) {
+    findings.push(...specNumberFindings(body, options.facts, options.request ?? ''))
   }
 
   const counts = {

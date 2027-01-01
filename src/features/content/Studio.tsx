@@ -937,7 +937,7 @@ export function Studio() {
             ? <p className="examples-empty">{approvedForExamples.length === 0
                 ? 'لا توجد منشورات معتمدة بعد. الأمثلة تُؤخذ من المكتبة بعد الاعتماد، ويُرسَل الطلب بلا أمثلة حتى ذلك الحين.'
                 : approvedForExamples.length < EXAMPLES_MIN
-                  ? 'مثال واحد معتمد لا يكفي؛ يُرسَل الطلب بلا أمثلة حتى تعتمد مثالًا ثانيًا.'
+                  ? 'مفيش مثال معتمد بيتبعت مع الطلب دلوقتي.'
                   : chosenExampleIds
                     ? 'لا يوجد مثال مختار الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'
                     : 'لا يوجد مثال مطابق الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'}</p>
@@ -973,7 +973,7 @@ export function Studio() {
               <Plus size={14} /> أضف مثالًا
             </button>
           </div>
-          {shownExamples.length > 0 && shownExamples.length < EXAMPLES_MIN && <p className="examples-warn">أقل من مثالين: يُرسَل الطلب بلا أمثلة أسلوب.</p>}
+          {shownExamples.length === 1 && <p className="examples-hint">مثال واحد معتمد بيتبعت كمرجع للأسلوب، والمحرك بيتقاله إنه مثال واحد مش قالب.</p>}
           {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
         </div>}
 
