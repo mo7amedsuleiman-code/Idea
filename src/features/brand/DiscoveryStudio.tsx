@@ -1,4 +1,4 @@
-import { t as tr } from '../../i18n'
+import { t as tr, t, tf, num } from '../../i18n'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, ArrowLeft, Check, CheckCircle2, CircleDashed, Download, FileUp, FileText, MessageSquareText, ScanText, ShieldCheck, TriangleAlert, Upload, X } from 'lucide-react'
@@ -43,7 +43,7 @@ export function DiscoveryStudio() {
         : profileDialect ? 'profile' : 'none'
   const brandDialect = picked || inherited
   const speechLang = speechLangFor(brandDialect)
-  const dialectSourceLabel = dialectSource === 'manual' ? 'اختيارك' : dialectSource === 'identity' ? 'من هوية العلامة' : dialectSource === 'market' ? 'من سوق المساحة' : dialectSource === 'profile' ? 'من نمط الكتابة' : 'مش محددة'
+  const dialectSourceLabel = t(dialectSource === 'manual' ? 'اختيارك' : dialectSource === 'identity' ? 'من هوية العلامة' : dialectSource === 'market' ? 'من سوق المساحة' : dialectSource === 'profile' ? 'من نمط الكتابة' : 'مش محددة')
   const [micFor, setMicFor] = useState<string | null>(null)
   const micForRef = useRef<string | null>(null)
   const questionSpeech = useSpeech(speechLang, text => {
@@ -68,11 +68,11 @@ export function DiscoveryStudio() {
   const accepted = store.extracts.filter(x => x.accepted).length
 
   const head = <ScreenHead
-    eyebrow="إدارة العلامة"
+    eyebrow={t('إدارة العلامة')}
     title={tr('استوديو اكتشاف العلامة')}
     subtitle={tr('أجب عن الأسئلة أو ارفع ملفاتك، لنستخرج هوية علامتك ونعتمدها معاً.')}
     actions={<>
-      <Badge tone="info">{arabicDigits(answered)} من {arabicDigits(store.questions.length)} سؤال مكتمل</Badge>
+      <Badge tone="info">{tf('{done} من {total} سؤال مكتمل', { done: num(answered), total: num(store.questions.length) })}</Badge>
       <Link className="button button-outline" to="/brand-intelligence">{tr('هوية علامتك التجارية')}<ArrowDownLeft size={16} /></Link>
     </>}
   />
@@ -94,7 +94,7 @@ export function DiscoveryStudio() {
         return <li key={s.id} className={`bi-step ${step === s.id ? 'active' : ''} ${done ? 'done' : ''}`}>
           <button onClick={() => setStep(s.id)}>
             <span className="bi-step-num">{done ? <Check size={15} /> : arabicDigits(s.id)}</span>
-            <span className="bi-step-copy"><small>الخطوة {arabicDigits(s.id)}</small><strong>{s.label}</strong></span>
+            <span className="bi-step-copy"><small>{tf('الخطوة {n}', { n: num(s.id) })}</small><strong>{tr(s.label)}</strong></span>
             <Icon size={17} className="bi-step-icon" />
           </button>
         </li>
@@ -104,11 +104,11 @@ export function DiscoveryStudio() {
     <div className="bi-layout">
       <div className="bi-main">
         {step === 1 && <section className="panel">
-          <div className="bi-subhead"><h3>{tr('الاستبيان الذكي')}</h3><span>الأسئلة بتتفرّع حسب إجابتك · {arabicDigits(answered)}/{arabicDigits(store.questions.length)}</span></div>
+          <div className="bi-subhead"><h3>{tr('الاستبيان الذكي')}</h3><span>{tf('الأسئلة بتتفرّع حسب إجابتك · {done}/{total}', { done: num(answered), total: num(store.questions.length) })}</span></div>
           <div className="bi-talk">
             <div>
               <strong>{tr('اتكلم عن علامتك')}</strong>
-              <small>الكلام بينزل في خانة أول سؤال لسه من غير إجابة، وتقدر تعدّله قبل الحفظ. اللهجة: {dialectName(brandDialect || '') || 'مش محددة'} ({dialectSourceLabel}).</small>
+              <small>{tf('الكلام بينزل في خانة أول سؤال لسه من غير إجابة، وتقدر تعدّله قبل الحفظ. اللهجة: {d} ({src}).', { d: dialectName(brandDialect || '') || t('مش محددة'), src: dialectSourceLabel })}</small>
             </div>
             <button type="button" className={`bi-mic ${talkSpeech.state === 'listening' ? 'is-live' : ''}`}
               onClick={() => { if (talkSpeech.state === 'listening') { talkSpeech.stop(); return } talkSpeech.reset(); talkSpeech.start() }}>
@@ -123,14 +123,14 @@ export function DiscoveryStudio() {
               <div className="bi-question-head">
                 <span className="bi-q-index">{arabicDigits(index + 1)}</span>
                 <div>
-                  <strong>{q.prompt}</strong>
-                  {q.hint && <small>{q.hint}</small>}
+                  <strong>{tr(q.prompt)}</strong>
+                  {q.hint && <small>{tr(q.hint)}</small>}
                   {q.followUpOf && <em className="bi-followup">{tr('سؤال متفرّع')}</em>}
                 </div>
                 {q.state === 'answered' ? <Badge tone="success">{tr('مكتمل')}</Badge> : <Badge tone="warning">{tr('بانتظار الإجابة')}</Badge>}
               </div>
               {q.state === 'answered' ? <p className="bi-answer">{q.answer}</p> : <div className="bi-q-answer">
-                {q.options && <div className="bi-options">{q.options.map(o => <button key={o} className="bi-option" onClick={() => store.answerQuestion(q.id, o)}>{o}</button>)}</div>}
+                {q.options && <div className="bi-options">{q.options.map(o => <button key={o} className="bi-option" onClick={() => store.answerQuestion(q.id, o)}>{tr(o)}</button>)}</div>}
                 <textarea rows={2} value={draft[q.id] ?? ''} onChange={e => setDraft(d => ({ ...d, [q.id]: e.target.value }))} placeholder={tr('اكتب الإجابة بكلماتك… أو اتكلم بالميكروفون')} />
                 <div className="bi-answer-actions">
                   <button type="button" className={`bi-mic ${micFor === q.id && questionSpeech.state === 'listening' ? 'is-live' : ''}`} aria-label={`إجابة صوتية للسؤال ${index + 1}`}
@@ -143,9 +143,9 @@ export function DiscoveryStudio() {
                     }}>
                     {micFor === q.id && questionSpeech.state === 'listening' ? <><Square size={13} />{tr('وقّف')}</> : <><Mic size={13} />{tr('اتكلم')}</>}
                   </button>
-                  <span className="bi-mic-lang">التعرف: {dialectName(brandDialect || '') || 'مش محدد'} <em>({dialectSourceLabel})</em></span>
+                  <span className="bi-mic-lang">{tf('التعرف: {d}', { d: dialectName(brandDialect || '') || t('مش محدد') })} <em>({dialectSourceLabel})</em></span>
                   <select className="bi-mic-dialect" aria-label={tr('لهجة التعرف')} value={brandDialect || ''} onChange={event => setDialectPick(event.target.value)}>
-                    {PROFILE_DIALECTS.ar.filter(entry => entry.id !== 'other' && entry.id !== 'general').map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                    {PROFILE_DIALECTS.ar.filter(entry => entry.id !== 'other' && entry.id !== 'general').map(entry => <option key={entry.id} value={entry.id}>{tr(entry.label)}</option>)}
                   </select>
                   <button className="button button-primary button-small" disabled={!(draft[q.id] ?? '').trim()} onClick={() => { store.answerQuestion(q.id, draft[q.id]); setDraft(d => ({ ...d, [q.id]: '' })) }}>{tr('حفظ الإجابة')}</button>
                 </div>
@@ -221,7 +221,7 @@ export function DiscoveryStudio() {
               return <div className={`bi-extract ${field.accepted ? 'accepted' : ''} ${field.edited ? 'edited' : ''}${over ? ' over-limit' : ''}`} key={field.id}>
                 <div className="bi-extract-main">
                   <div className="bi-extract-head">
-                    <strong>{field.label}</strong>
+                    <strong>{tr(field.label)}</strong>
                     {field.edited
                       ? <Badge tone="info">{tr('معدّل')}</Badge>
                       : <Badge tone={field.confidence >= 85 ? 'success' : field.confidence >= 75 ? 'info' : 'warning'}>{arabicDigits(field.confidence)}٪ ثقة</Badge>}
@@ -264,7 +264,7 @@ export function DiscoveryStudio() {
           <div className="bi-review-list">
             {store.extracts.filter(x => x.accepted).map(x => <div className="bi-review-row" key={x.id}>
               <CheckCircle2 size={15} />
-              <div><strong>{x.label}{x.edited && <em className="bi-review-edited">{tr('معدّل')}</em>}</strong><p>{x.value}</p></div>
+              <div><strong>{tr(x.label)}{x.edited && <em className="bi-review-edited">{tr('معدّل')}</em>}</strong><p>{x.value}</p></div>
             </div>)}
           </div>
           {accepted === 0 && <div className="bi-inline-warning">{tr('مفيش حقول مقبولة. ارجع للاستخراج واقبل حقلًا واحدًا على الأقل.')}</div>}
@@ -288,7 +288,7 @@ export function DiscoveryStudio() {
         </section>
         <section className="panel bi-side-card">
           <h3>{tr('الخطوات')}</h3>
-          <ol className="bi-mini-steps">{steps.map(s => <li key={s.id} className={step === s.id ? 'active' : s.id < step ? 'done' : ''}><button onClick={() => setStep(s.id)}>{s.id < step ? <Check size={13} /> : arabicDigits(s.id)} {s.label}</button></li>)}</ol>
+          <ol className="bi-mini-steps">{steps.map(s => <li key={s.id} className={step === s.id ? 'active' : s.id < step ? 'done' : ''}><button onClick={() => setStep(s.id)}>{s.id < step ? <Check size={13} /> : num(s.id)} {tr(s.label)}</button></li>)}</ol>
         </section>
       </aside>
     </div>

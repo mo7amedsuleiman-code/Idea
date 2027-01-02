@@ -48,7 +48,7 @@ export function StatusBadge({ status }: { status: Status }) {
     draft: { tone: 'info', label: 'مسودة' },
   }
   const item = map[status]
-  return <Badge tone={item.tone}>{item.label}</Badge>
+  return <Badge tone={item.tone}>{tr(item.label)}</Badge>
 }
 
 export function Toast({ message }: { message: string }) {

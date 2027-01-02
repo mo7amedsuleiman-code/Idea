@@ -1,4 +1,4 @@
-import { t as tr } from '../../i18n'
+import { t as tr, t, tf, num } from '../../i18n'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Download, Globe2, Languages, Plus, Save, Trash2, Upload } from 'lucide-react'
@@ -10,6 +10,7 @@ import { glossaryTemplateCsv, readGlossaryFile, type GlossaryRow } from './gloss
 import { PRODUCT } from '../../data/product'
 
 const statusLabel = { complete: 'تغطية كاملة', partial: 'تغطية جزئية', missing: 'ناقصة' } as const
+const statusText = (key: keyof typeof statusLabel) => tr(statusLabel[key])
 // Egypt first: the workspace's own market leads the cards.
 const MARKET_ORDER = ['eg', 'sa', 'ae', 'jo']
 const statusTone = { complete: 'success', partial: 'warning', missing: 'danger' } as const
@@ -33,12 +34,12 @@ export function Markets() {
   const market = rawMarket ? marketWithDialect(rawMarket) : undefined
 
   const head = <ScreenHead
-    eyebrow="إدارة العلامة"
+    eyebrow={tr('إدارة العلامة')}
     title={tr('الأسواق واللهجات واللغات')}
     subtitle={tr('اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد.')}
     actions={<>
-      <Badge tone="info">{arabicDigits(store.markets.length)} أسواق</Badge>
-      {store.workspaceMarketId && <Badge tone="success">سوق المساحة: {store.markets.find(m => m.id === store.workspaceMarketId)?.name ?? '—'}</Badge>}
+      <Badge tone="info">{tf('{n} أسواق', { n: num(store.markets.length) })}</Badge>
+      {store.workspaceMarketId && <Badge tone="success">{tf('سوق المساحة: {m}', { m: tr(store.markets.find(m => m.id === store.workspaceMarketId)?.name ?? '—') })}</Badge>}
       <Link className="button button-outline" to="/writing-profiles">{tr('أنماط الكتابة')}<ArrowDownLeft size={16} /></Link>
     </>}
   />
@@ -57,14 +58,14 @@ export function Markets() {
       {store.markets.map(raw => marketWithDialect(raw)).sort((a, b) => MARKET_ORDER.indexOf(a.id) - MARKET_ORDER.indexOf(b.id)).map(m => <button key={m.id} className={`panel bi-market-card ${m.id === market?.id ? 'active' : ''}`} onClick={() => setSelectedId(m.id)}>
         <div className="bi-market-top">
           <span className="bi-market-flag"><Globe2 size={17} /></span>
-          <div><strong>{m.name}</strong><small>{m.code} · {PROFILE_LANGUAGES.find(l => l.id === m.language)?.label}</small></div>
+          <div><strong>{tr(m.name)}</strong><small>{m.code} · {tr(PROFILE_LANGUAGES.find(l => l.id === m.language)?.label ?? '')}</small></div>
           {m.id === store.workspaceMarketId
             ? <Badge tone="success">{tr('سوق المساحة')}</Badge>
-            : <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>}
+            : <Badge tone={statusTone[m.status]}>{statusText(m.status)}</Badge>}
         </div>
-        <div className="bi-market-meta"><Languages size={13} /> اللهجة: {dialectName(m.dialect)} · {arabicDigits(m.glossary.length)} مصطلحات{seedCount(m.glossary) ? ` (${arabicDigits(seedCount(m.glossary))} بذرة غير مراجعة)` : ''}</div>
+        <div className="bi-market-meta"><Languages size={13} /> {tf('اللهجة: {d} · {n} مصطلحات', { d: dialectName(m.dialect), n: num(m.glossary.length) })}{seedCount(m.glossary) ? ` (${tf('{n} بذرة غير مراجعة', { n: num(seedCount(m.glossary)) })})` : ''}</div>
         <Progress value={m.coverage} tone={m.status === 'complete' ? 'green' : m.status === 'partial' ? 'amber' : 'blue'} />
-        <span className="bi-market-coverage">تغطية {arabicDigits(m.coverage)}٪</span>
+        <span className="bi-market-coverage">{tf('تغطية {n}٪', { n: num(m.coverage) })}</span>
       </button>)}
     </div>
 
@@ -72,7 +73,7 @@ export function Markets() {
 
     {market && <div className="bi-layout bi-market-detail">
       <section className="panel bi-main">
-        <div className="bi-subhead"><h3>إعداد سوق {market.name}</h3><Badge tone={statusTone[market.status]}>{statusLabel[market.status]}</Badge></div>
+        <div className="bi-subhead"><h3>{tf('إعداد سوق {m}', { m: tr(market.name) })}</h3><Badge tone={statusTone[market.status]}>{statusLabel[market.status]}</Badge></div>
         {store.workspaceMarketId === market.id
           ? <p className="bi-note">ده سوق المساحة: استوديو المحتوى بيفتح على «{market.name}»، ونمط الكتابة الافتراضي بيتبع لهجته ({dialectName(marketDialectCode(market))}).</p>
           : <div className="bi-market-choice">

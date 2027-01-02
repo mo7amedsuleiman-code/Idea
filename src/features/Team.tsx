@@ -1,4 +1,4 @@
-import { t as tr } from '../i18n'
+import { t as tr, t, tf, num } from '../i18n'
 import { PRODUCT } from '../data/product'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, Mail, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
@@ -157,7 +157,7 @@ export function Team() {
         <h1>{tr('الفريق')}</h1>
         <p>{tr('المدير بيدعو بإيميل، وبيعلّم لكل واحد اللي يقدر يعمله. الصلاحيات بتتفرض على السيرفر، مش بإخفاء أزرار بس.')}</p>
       </div>
-      <Badge tone={myCaps.manager ? 'success' : 'info'}>{myCaps.manager ? 'أنت المدير' : 'عضو'}</Badge>
+      <Badge tone={myCaps.manager ? 'success' : 'info'}>{myCaps.manager ? t('أنت المدير') : t('عضو')}</Badge>
     </div>
 
     {myInvites.length > 0 && <section className="panel">
@@ -188,7 +188,7 @@ export function Team() {
       <p className="muted-note" style={{ marginTop: 12 }}><ShieldCheck size={13} />{tr('مش من صلاحياتك: إدارة الفريق، تغيير الباقة، وتعديل هوية العلامة إلا لو المدير فعّلها لك.')}</p>
     </section> : <>
       <section className="panel">
-        <SectionTitle title={tr('الأعضاء')} subtitle={members === null ? 'بيقرأ…' : `${arabicDigits(members.length)} عضو`} />
+        <SectionTitle title={tr('الأعضاء')} subtitle={members === null ? t('بيقرأ…') : tf('{n} عضو', { n: num(members.length) })} />
         {members !== null && <div className="responsive-table">
           <table>
             <thead><tr><th>{tr('العضو')}</th><th>{tr('توليد')}</th><th>{tr('مراجعة')}</th><th>{tr('اعتماد')}</th><th>{tr('كل الصلاحيات')}</th><th></th></tr></thead>
@@ -230,10 +230,10 @@ export function Team() {
           <div className="cap-picker">
             {CAP_ROWS.map(row => <label key={row.key} className="cap-choice">
               <input type="checkbox" checked={draft[row.key as keyof typeof draft]} onChange={e => setDraft(current => ({ ...current, [row.key]: e.target.checked }))} />
-              <span>{CAP_LABEL[row.key]}</span>
+              <span>{tr(CAP_LABEL[row.key])}</span>
             </label>)}
           </div>
-          <button className="button button-primary" disabled={busy === 'invite' || !email.trim()} onClick={() => void invite()}><UserPlus size={15} /> {busy === 'invite' ? 'بيبعت…' : 'ابعت دعوة'}</button>
+          <button className="button button-primary" disabled={busy === 'invite' || !email.trim()} onClick={() => void invite()}><UserPlus size={15} /> {busy === 'invite' ? t('بيبعت…') : t('ابعت دعوة')}</button>
         </div>
       </section>
 

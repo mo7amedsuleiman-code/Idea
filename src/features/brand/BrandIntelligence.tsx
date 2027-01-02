@@ -1,4 +1,4 @@
-import { t as tr } from '../../i18n'
+import { t as tr, t, tf, num } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Trash2, Users } from 'lucide-react'
@@ -52,7 +52,7 @@ export function BrandIntelligence() {
   const pendingInTab = (id: DnaTabId) => store.fields.filter(f => f.tab === id && f.status !== 'approved').length
 
   const head = <ScreenHead
-    eyebrow="إدارة العلامة"
+    eyebrow={t('إدارة العلامة')}
     title={tr('هوية علامتك التجارية')}
     subtitle={tr('المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في نسخة واحدة.')}
     actions={<>
@@ -67,7 +67,7 @@ export function BrandIntelligence() {
   const identityActions = <div className="bi-identity-pair">
     <div className="bi-identity-buttons">
       <Link className="button button-primary" to="/discovery"><IdCard size={16} />{tr('ابني هوية (DNA) العلامة')}</Link>
-      <button type="button" className="button button-outline bi-help-inert" aria-disabled="true" tabIndex={-1}><LifeBuoy size={16} /> اطلب مساعدة {PRODUCT.name}</button>
+      <button type="button" className="button button-outline bi-help-inert" aria-disabled="true" tabIndex={-1}><LifeBuoy size={16} /> {tf('اطلب مساعدة {name}', { name: PRODUCT.name })}</button>
     </div>
     <p>{tr('البناء ذاتي ومجاني، والمساعدة اختيارية.')}</p>
   </div>
@@ -87,8 +87,8 @@ export function BrandIntelligence() {
     <div className="bi-layout">
       <div className="bi-main">
         <div className="panel bi-tab-panel">
-          <Tabs items={tabs.map(t => ({ ...t, badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
-          <p className="bi-layer-note">{layerNotes[tab]} السوق في شاشة «الأسواق واللهجات»، والقناة بتتحدد في كل طلب.</p>
+          <Tabs items={tabs.map(t => ({ ...t, label: tr(t.label), badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
+          <p className="bi-layer-note">{tr(layerNotes[tab])} {t('السوق في شاشة «الأسواق واللهجات»، والقناة بتتحدد في كل طلب.')}</p>
           {store.extracts.filter(extract => !extract.accepted).length > 0 && <p className="bi-note">فيه {arabicDigits(store.extracts.filter(extract => !extract.accepted).length)} حقل مستخرج من مستنداتك لسه محتاج مراجعة قبل ما يدخل الهوية. <Link className="text-button" to="/discovery">{tr('افتح استوديو الاكتشاف')}<ArrowDownLeft size={14} /></Link></p>}
           <div className="bi-fields">
             {tabFields.map(field => <FieldBlock key={field.id} field={field} />)}
@@ -110,22 +110,22 @@ export function BrandIntelligence() {
         <section className="panel bi-completion">
           <div className="bi-completion-top">
             <div>
-              <Badge tone="success">النسخة الحالية: {store.versionOrdinalOf(store.activeVersion?.id)}</Badge>
+              <Badge tone="success">{tf('النسخة الحالية: {v}', { v: tr(store.versionOrdinalOf(store.activeVersion?.id)) })}</Badge>
               <h3>{tr('اكتمال الهوية')}</h3>
-              <p>{arabicDigits(store.fields.filter(f => f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا مكتملًا</p>
+              <p>{tf('{done} من {total} حقلًا مكتملًا', { done: num(store.fields.filter(f => f.value.trim().length > 0).length), total: num(store.fields.length) })}</p>
             </div>
             <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
-              <div><strong>{arabicDigits(store.completion)}٪</strong></div>
+              <div><strong>{tf('{n}٪', { n: num(store.completion) })}</strong></div>
             </div>
           </div>
           <div className="bi-completion-list">
-            {tabs.map(t => {
-              const total = store.fields.filter(f => f.tab === t.id).length
-              const ok = store.fields.filter(f => f.tab === t.id && f.value.trim().length > 0).length
-              return <button key={t.id} className="bi-completion-row" onClick={() => setTab(t.id)}>
-                <span>{sectionLabels[t.id]}</span>
+            {tabs.map(tabItem => {
+              const total = store.fields.filter(f => f.tab === tabItem.id).length
+              const ok = store.fields.filter(f => f.tab === tabItem.id && f.value.trim().length > 0).length
+              return <button key={tabItem.id} className="bi-completion-row" onClick={() => setTab(tabItem.id)}>
+                <span>{tr(sectionLabels[tabItem.id])}</span>
                 <span className="bi-completion-value">{arabicDigits(ok)}/{arabicDigits(total)}</span>
-                <Badge tone={ok === total ? 'success' : ok > 0 ? 'warning' : 'neutral'}>{ok === total ? 'مكتمل' : ok > 0 ? 'ناقص' : 'فاضي'}</Badge>
+                <Badge tone={ok === total ? 'success' : ok > 0 ? 'warning' : 'neutral'}>{ok === total ? t('مكتمل') : ok > 0 ? t('ناقص') : t('فاضي')}</Badge>
               </button>
             })}
           </div>
@@ -210,14 +210,14 @@ function FieldBlock({ field }: { field: DnaField }) {
   const trail = trailLine(field)
   const start = () => { setDraft(field.value); setEditing(true) }
   return <div className={`field bi-field${approved && !editing ? ' bi-field-read' : ''}`}>
-    <span className="bi-field-label">{field.label}<StatusBadge status={field.status} /></span>
+    <span className="bi-field-label">{tr(field.label)}<StatusBadge status={field.status} /></span>
     {approved && !editing
       ? <>
           {field.value.trim()
             ? <p className="bi-field-value">{field.value}</p>
             : <p className="bi-field-value bi-field-empty">{tr('لسه فاضي. اضغط «اكتب» واملأه، وهيتحفظ معتمد على طول.')}</p>}
           <div className="bi-field-actions">
-            <button className="button button-outline button-small" onClick={start}>{field.value.trim() ? 'تعديل' : 'اكتب'}</button>
+            <button className="button button-outline button-small" onClick={start}>{field.value.trim() ? t('تعديل') : t('اكتب')}</button>
           </div>
         </>
       : <>
@@ -228,12 +228,12 @@ function FieldBlock({ field }: { field: DnaField }) {
           </div>
         </>}
     <small className="bi-field-meta">
-      {field.source ? <><FileText size={12} /> المصدر: {field.source}</> : <>{tr('مصدر غير محدد')}</>}
-      {field.hint ? <em> · {field.hint}</em> : null}
+      {field.source ? <><FileText size={12} /> {tf('المصدر: {s}', { s: field.source })}</> : <>{tr('مصدر غير محدد')}</>}
+      {field.hint ? <em> · {tr(field.hint)}</em> : null}
       {max === undefined
-        ? <span className="bi-field-count bi-field-open">{arabicDigits(shown.length)} حرفًا · قائمة بلا حد</span>
+        ? <span className="bi-field-count bi-field-open">{tf('{n} حرفًا · قائمة بلا حد', { n: num(shown.length) })}</span>
         : <span className={`bi-field-count${shown.length > max ? ' is-over' : shown.length >= max ? ' is-full' : ''}`}>
-            {arabicDigits(shown.length)} / {arabicDigits(max)} حرفًا
+            {tf('{n} / {max} حرفًا', { n: num(shown.length), max: num(max ?? 0) })}
             {shown.length > max ? ' — أطول من الحد، اختصره' : shown.length >= max ? ' — وصلت للحد' : ''}
           </span>}
     </small>
@@ -333,11 +333,11 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
                 </div>
               </>
             : <>
-                <div className="bi-entry-head"><strong>{row.label}</strong><StatusBadge status={row.status} /></div>
+                <div className="bi-entry-head"><strong>{tr(row.label)}</strong><StatusBadge status={row.status} /></div>
                 <p className="bi-entry-text">{row.value.trim() || 'لسه فاضي.'}</p>
                 {trail.length > 0 && <small className="bi-field-trail"><History size={12} /> {trail.join(' · ')}</small>}
                 <div className="bi-field-actions">
-                  <button className="button button-outline button-small" onClick={() => { setEditingId(row.id); setEditName(row.label); setEditText(row.value) }}>{tr('تعديل')}</button>
+                  <button className="button button-outline button-small" onClick={() => { setEditingId(row.id); setEditName(row.label); setEditText(row.value) }}>{t('تعديل')}</button>
                   <button className="button button-outline button-small bi-entry-remove" onClick={() => setConfirmId(row.id)}><Trash2 size={14} />{tr('حذف')}</button>
                 </div>
               </>}
