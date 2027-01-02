@@ -1,4 +1,4 @@
-import { t as tr, t, tf, useLang } from '../i18n'
+import { t as tr, t, tf, useLang , tn } from '../i18n'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Library, Plus, Send } from 'lucide-react'
@@ -163,7 +163,7 @@ export function Calendar() {
         <h1>{t('تقويم المحتوى')}</h1>
         <p>{t('كل يوم في الشهر صف. اختار الموضوع من المكتبة، وحدّد المنصات والنوع والحالة في مكانها.')}</p>
       </div>
-      <Badge tone={scheduledThisMonth ? 'info' : 'neutral'}>{scheduledThisMonth ? tf('{n} منشور هذا الشهر', { n: num(scheduledThisMonth) }) : t('مفيش مواعيد هذا الشهر')}</Badge>
+      <Badge tone={scheduledThisMonth ? 'info' : 'neutral'}>{scheduledThisMonth ? tn(scheduledThisMonth, 'منشور واحد هذا الشهر', '{n} منشورات هذا الشهر') : t('مفيش مواعيد هذا الشهر')}</Badge>
     </div>
 
     <section className="panel">
@@ -347,7 +347,7 @@ export function Calendar() {
     <section className="panel table-panel">
       <SectionTitle
         title={t('من غير تاريخ نشر')}
-        subtitle={unscheduled.length ? tf('{n} منشور محتاج يوم', { n: num(unscheduled.length) }) : t('كل المنشورات ليها تاريخ.')}
+        subtitle={unscheduled.length ? tn(unscheduled.length, 'منشور واحد محتاج يوم', '{n} منشورات محتاجة يوم') : t('كل المنشورات ليها تاريخ.')}
       />
       {unscheduled.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{t('مفيش منشورات من غير تاريخ.')}</p>

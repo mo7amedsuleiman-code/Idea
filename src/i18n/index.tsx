@@ -58,6 +58,11 @@ export const t = (ar: string, hint?: string): string => {
   return import.meta.env.DEV ? `⟦${ar}⟧` : ar
 }
 
+/** قالب بعدد: بيختار صيغة المفرد لما العدد ١، والجمع لأي عدد تاني.
+ *  عشان «1 edit» ما تطلعش «1 edits» في الإنجليزي. */
+export const tn = (n: number, arOne: string, arMany: string, vars: Record<string, string | number> = {}): string =>
+  tf(n === 1 ? arOne : arMany, { n: num(n), ...vars })
+
 /** نفس `t` لكن بقالب: {n} و{name} بيتغيّروا بالقيم. */
 export const tf = (ar: string, vars: Record<string, string | number>): string =>
   t(ar).replace(/\{(\w+)\}/g, (all, key) => (vars[key] === undefined ? all : String(vars[key])))

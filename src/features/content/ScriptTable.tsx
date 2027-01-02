@@ -1,4 +1,4 @@
-import { t, tf, num } from '../../i18n'
+import { t, tf, num , tn } from '../../i18n'
 import { clockOf, parseScript } from './script-docx'
 
 type CellColumn = 'screen' | 'shot'
@@ -51,7 +51,7 @@ export function ScriptTable({ text, title, targetSeconds, onCell, lockedNote }: 
     <div className={`script-head ${showTitle ? '' : 'is-duration-only'}`}>
       {showTitle && <b>{parsedTitle}</b>}
       {shown
-        ? <span className="script-duration">{shown}{shots.length ? ` · ${tf('{n} لقطات', { n: num(shots.length) })}` : ''}</span>
+        ? <span className="script-duration">{shown}{shots.length ? ` · ${tn(shots.length, 'لقطة واحدة', '{n} لقطات')}` : ''}</span>
         : hasTable
           ? <span className="script-duration is-missing">{t('مدة غير محسوبة')}</span>
           : duration && <span className="script-duration">{tf('{d} (من المحرك)', { d: duration })}</span>}

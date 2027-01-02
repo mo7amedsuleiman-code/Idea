@@ -1,4 +1,4 @@
-import { t as tr, t, tf, num } from '../i18n'
+import { t as tr, t, tf, num , tn } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react'
@@ -35,7 +35,7 @@ export function Approvals() {
     <section className="panel table-panel">
       <SectionTitle
         title={tr('بانتظار مراجعتك')}
-        subtitle={queue.length ? tf('{n} نص محتاج قرارك', { n: num(queue.length) }) : t('مفيش نص بانتظار المراجعة.')}
+        subtitle={queue.length ? tn(queue.length, 'نص واحد محتاج قرارك', '{n} نصوص محتاجة قرارك') : t('مفيش نص بانتظار المراجعة.')}
       />
       {queue.length === 0
         ? <div className="tasks-empty" style={{ padding: '26px 8px', textAlign: 'center' }}>

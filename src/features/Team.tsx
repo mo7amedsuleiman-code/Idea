@@ -1,4 +1,4 @@
-import { t as tr, t, tf, num } from '../i18n'
+import { t as tr, t, tf, num , tn } from '../i18n'
 import { PRODUCT } from '../data/product'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, Mail, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
@@ -188,7 +188,7 @@ export function Team() {
       <p className="muted-note" style={{ marginTop: 12 }}><ShieldCheck size={13} />{tr('مش من صلاحياتك: إدارة الفريق، تغيير الباقة، وتعديل هوية العلامة إلا لو المدير فعّلها لك.')}</p>
     </section> : <>
       <section className="panel">
-        <SectionTitle title={tr('الأعضاء')} subtitle={members === null ? t('بيقرأ…') : tf('{n} عضو', { n: num(members.length) })} />
+        <SectionTitle title={tr('الأعضاء')} subtitle={members === null ? t('بيقرأ…') : tn(members.length, 'عضو واحد', '{n} أعضاء')} />
         {members !== null && <div className="responsive-table">
           <table>
             <thead><tr><th>{tr('العضو')}</th><th>{tr('توليد')}</th><th>{tr('مراجعة')}</th><th>{tr('اعتماد')}</th><th>{tr('كل الصلاحيات')}</th><th></th></tr></thead>
@@ -238,7 +238,7 @@ export function Team() {
       </section>
 
       <section className="panel">
-        <SectionTitle title={tr('دعوات مفتوحة')} subtitle={invites.length ? tf('{n} دعوة مستنية القبول', { n: num(invites.length) }) : t('مفيش دعوات مفتوحة.')} />
+        <SectionTitle title={tr('دعوات مفتوحة')} subtitle={invites.length ? tn(invites.length, 'دعوة واحدة مستنية القبول', '{n} دعوات مستنية القبول') : t('مفيش دعوات مفتوحة.')} />
         {invites.length === 0
           ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('لما تبعت دعوة، هتظهر هنا بكودها لحد ما تتقبل.')}</p>
           : <div className="invite-list">

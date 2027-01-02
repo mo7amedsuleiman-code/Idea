@@ -1,4 +1,4 @@
-import { t, tf, num, useLang } from '../../i18n'
+import { t, tf, num, useLang , tn } from '../../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FileVideo, Pencil, Trash2 } from 'lucide-react'
@@ -128,7 +128,7 @@ const pieceSummary = (piece: DerivedOutput) => {
   }
   if (piece.shape === 'reel') {
     const count = parseScript(shapeText(piece)).shots.length
-    return count ? tf('{n} لقطات', { n: num(count) }) : t('سكريبت ريل')
+    return count ? tn(count, 'لقطة واحدة', '{n} لقطات') : t('سكريبت ريل')
   }
   return 'مقال'
 }

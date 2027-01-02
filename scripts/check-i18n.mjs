@@ -23,7 +23,7 @@ walk(SRC)
 
 // كل نص عربي بيمر على t/tr/tf في الكود، ومكانه.
 const used = new Map()
-const call = /\b(?:tr|t|tf)\(\s*(['"])((?:\\.|(?!\1).)*)\1/g
+const call = /\b(?:tr|t|tf|tn)\(\s*(['"])((?:\\.|(?!\1).)*)\1/g
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
   for (const match of text.matchAll(call)) {
@@ -34,6 +34,17 @@ for (const file of files) {
 }
 
 // القاموس: مفاتيح عربية وقيم إنجليزية.
+// `tn(عدد, 'مفرد', 'جمع')`: النصين التانيين مش أول وسيط، فبيتجمّعوا من السطر كله.
+const tnCall = /\btn\(([^;\n]*)/g
+const quoted = /(['"])((?:\\.|(?!\1).)*)\1/g
+for (const file of files) {
+  for (const line of readFileSync(file, 'utf8').matchAll(tnCall)) {
+    for (const q of line[1].matchAll(quoted)) {
+      if (AR.test(q[2]) && !used.has(q[2])) used.set(q[2], relative(ROOT, file))
+    }
+  }
+}
+
 // نص عربي بيتعرض من متغيّر (اسم قناة، نوع، لهجة، عنوان خطوة) مش داخل t() وقت
 // الكتابة، لكنه لسه «مستخدم»: بنعدّه من أي نص حرفي في الكود، مش من نداء t بس.
 const literals = new Set()

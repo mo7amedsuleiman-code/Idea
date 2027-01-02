@@ -1,4 +1,4 @@
-import { t as tr, t, tf, num } from '../../i18n'
+import { t as tr, t, tf, num , tn } from '../../i18n'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Download, Globe2, Languages, Plus, Save, Trash2, Upload } from 'lucide-react'
@@ -38,7 +38,7 @@ export function Markets() {
     title={tr('الأسواق واللهجات واللغات')}
     subtitle={tr('اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد.')}
     actions={<>
-      <Badge tone="info">{tf('{n} أسواق', { n: num(store.markets.length) })}</Badge>
+      <Badge tone="info">{tn(store.markets.length, 'سوق واحد', '{n} أسواق')}</Badge>
       {store.workspaceMarketId && <Badge tone="success">{tf('سوق المساحة: {m}', { m: tr(store.markets.find(m => m.id === store.workspaceMarketId)?.name ?? '—') })}</Badge>}
       <Link className="button button-outline" to="/writing-profiles">{tr('أنماط الكتابة')}<ArrowDownLeft size={16} /></Link>
     </>}
@@ -63,7 +63,7 @@ export function Markets() {
             ? <Badge tone="success">{tr('سوق المساحة')}</Badge>
             : <Badge tone={statusTone[m.status]}>{statusText(m.status)}</Badge>}
         </div>
-        <div className="bi-market-meta"><Languages size={13} /> {tf('اللهجة: {d} · {n} مصطلحات', { d: dialectName(m.dialect), n: num(m.glossary.length) })}{seedCount(m.glossary) ? ` (${tf('{n} بذرة غير مراجعة', { n: num(seedCount(m.glossary)) })})` : ''}</div>
+        <div className="bi-market-meta"><Languages size={13} /> {tf('اللهجة: {d} · {n} مصطلحات', { d: dialectName(m.dialect), n: num(m.glossary.length) })}{seedCount(m.glossary) ? ` (${tn(seedCount(m.glossary), 'بذرة واحدة غير مراجعة', '{n} بذور غير مراجعة')})` : ''}</div>
         <Progress value={m.coverage} tone={m.status === 'complete' ? 'green' : m.status === 'partial' ? 'amber' : 'blue'} />
         <span className="bi-market-coverage">{tf('تغطية {n}٪', { n: num(m.coverage) })}</span>
       </button>)}

@@ -1,4 +1,4 @@
-import { t as tr, t, tf, num } from '../i18n'
+import { t as tr, t, tf, num , tn } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
@@ -53,7 +53,7 @@ export function Tasks() {
     {show('execution') && <section className="panel table-panel">
       <SectionTitle
         title={tr('طلبات التنفيذ المفتوحة')}
-        subtitle={executionTasks.length ? tf('{n} طلب لسه مفتوح', { n: num(executionTasks.length) }) : t('مفيش طلبات تنفيذ مفتوحة.')}
+        subtitle={executionTasks.length ? tn(executionTasks.length, 'طلب واحد لسه مفتوح', '{n} طلبات لسه مفتوحة') : t('مفيش طلبات تنفيذ مفتوحة.')}
       />
       {executionTasks.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('كل طلبات التنفيذ اتسلّمت.')}</p>
@@ -76,7 +76,7 @@ export function Tasks() {
     {show('review') && <section className="panel table-panel">
       <SectionTitle
         title={tr('بانتظار المراجعة')}
-        subtitle={reviewTasks.length ? tf('{n} نص محتاج قرارك', { n: num(reviewTasks.length) }) : t('مفيش نصوص بانتظار المراجعة.')}
+        subtitle={reviewTasks.length ? tn(reviewTasks.length, 'نص واحد محتاج قرارك', '{n} نصوص محتاجة قرارك') : t('مفيش نصوص بانتظار المراجعة.')}
       />
       {reviewTasks.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('مفيش نص بانتظار المراجعة.')}</p>
@@ -96,13 +96,13 @@ export function Tasks() {
     </section>}
 
     {show('identity') && <section className="panel table-panel">
-      <SectionTitle title={tr('اعتماد تعديلات الهوية')} subtitle={identityPending ? tf('{n} تعديل مستني اعتماد', { n: num(identityPending) }) : t('مفيش تعديلات هوية معلّقة.')} />
+      <SectionTitle title={tr('اعتماد تعديلات الهوية')} subtitle={identityPending ? tn(identityPending, 'تعديل واحد مستني اعتماد', '{n} تعديلات مستنية اعتماد') : t('مفيش تعديلات هوية معلّقة.')} />
       {identityPending === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('ملف الهوية معتمد زي ما هو.')}</p>
         : <div className="task-list">
           <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>{tr('اعتماد تعديلات الهوية')}</strong><small>{tf('{n} معدّل · {v}', { n: num(identityPending), v: store.versionName(store.activeVersion?.id) === '—' ? t('بدون نسخة') : tr(store.versionName(store.activeVersion?.id)) })}</small></div>
+            <div><strong>{tr('اعتماد تعديلات الهوية')}</strong><small>{tn(identityPending, 'تعديل واحد · {v}', '{n} تعديلات · {v}', { v: store.versionName(store.activeVersion?.id) === '—' ? t('بدون نسخة') : tr(store.versionName(store.activeVersion?.id)) })}</small></div>
             <Badge tone="info">{tr('اعتماد')}</Badge>
           </Link>
         </div>}

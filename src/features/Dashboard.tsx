@@ -1,4 +1,4 @@
-import { t as tr, getLang, num, t, tf, useLang } from '../i18n'
+import { t as tr, getLang, num, t, tf, useLang , tn } from '../i18n'
 import { ArrowDownLeft, Check, CheckCircle2, Clock3, FileText, Pencil, PenLine, Plus, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
@@ -51,7 +51,7 @@ export function Dashboard() {
     { n: num(1), title: 'هوية العلامة', sub: 'النبرة والجمهور', to: '/brand-intelligence',
       state: store.fields.length ? (store.completion === 100 ? t('جاهزة') : tf('{n}٪ مكتملة', { n: num(store.completion) })) : t('لسه فاضية') },
     { n: num(2), title: 'الإنشاء', sub: 'منشورات ونصوص', to: '/content-studio',
-      state: drafts ? tf('{n} مسودة', { n: num(drafts) }) : t('مفيش مسودات') },
+      state: drafts ? tn(drafts, 'مسودة واحدة', '{n} مسودات') : t('مفيش مسودات') },
     { n: num(3), title: 'المراجعة', sub: 'قرارك قبل الاعتماد', to: '/approvals',
       state: review.length ? tf('{n} بانتظارك', { n: num(review.length) }) : t('مفيش حاجة') },
     { n: num(4), title: 'الاعتماد', sub: 'نصوص جاهزة للتنفيذ', to: '/approvals',
