@@ -1,3 +1,4 @@
+import { getLang } from '../i18n'
 // One record per piece of content. Everything else in the app points here: the
 // studio writes into it, review moves its status, the library lists it and the
 // dashboard counts it. There is no second shape for content anywhere.
@@ -360,7 +361,8 @@ export const formatWhen = (iso?: string) => {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
+  // التاريخ بيتكتب بلغة الواجهة: عربي بأرقام عربية، وإنجليزي بأسماء وأرقام لاتينية.
+  return new Intl.DateTimeFormat(getLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-arab', {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   }).format(date)
 }
@@ -369,5 +371,5 @@ export const shortWhen = (iso?: string) => {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('ar-EG-u-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(getLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
 }

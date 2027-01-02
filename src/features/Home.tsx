@@ -1,3 +1,4 @@
+import { t as tr, t, tf, num, useLang } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Check, Globe2, Layers } from 'lucide-react'
@@ -59,31 +60,31 @@ const HOW_STEPS = [
 ]
 
 function HomeRag() {
-  return <div className="pub-rag" aria-label="ما يصل إلى المحرك قبل الكتابة">
-    <h3 className="pub-rag-title">RAG وليس Fine-tuning</h3>
+  return <div className="pub-rag" aria-label={t('ما يصل إلى المحرك قبل الكتابة')}>
+    <h3 className="pub-rag-title">{t('RAG وليس Fine-tuning')}</h3>
     <p className="pub-rag-lead">
-      <b>مش بندرّب الموديل على بياناتك.</b> بنسترجع موادك وقت الطلب — طبقات هويتك، مفردات لهجتك، الإطار المناسب، وأمثلتك المعتمدة — وبنبعتها مع الطلب. فالنص بيطلع من موادك إنت، وأي تعديل في الهوية بيلحق كل نص بعدها.
-    </p>
+      <b>{t('مش بندرّب الموديل على بياناتك.')}</b> {t('بنسترجع موادك وقت الطلب — طبقات هويتك، مفردات لهجتك، الإطار المناسب، وأمثلتك المعتمدة — وبنبعتها مع الطلب. فالنص بيطلع من موادك إنت، وأي تعديل في الهوية بيلحق كل نص بعدها.')}</p>
     <ol className="pub-rag-list">
       {RAG_INPUTS.map((row, index) => <li key={row.label}>
-        <i>{['١', '٢', '٣', '٤'][index]}</i>
-        <div><b>{row.label}</b><span>{row.detail}</span></div>
+        <i>{num(index + 1)}</i>
+        <div><b>{t(row.label)}</b><span>{t(row.detail)}</span></div>
       </li>)}
     </ol>
     <div className="pub-rag-flow" aria-hidden="true" />
     <div className="pub-rag-model">
-      <b>المحرك يكتب</b>
-      <small>من موادك، مش من الصفر</small>
+      <b>{t('المحرك يكتب')}</b>
+      <small>{t('من موادك، مش من الصفر')}</small>
     </div>
     <div className="pub-rag-review">
-      <b>مراجعة قبل الاعتماد</b>
-      <span>القواعد بتمسك المخالفة، والاعتماد قرارك</span>
+      <b>{t('مراجعة قبل الاعتماد')}</b>
+      <span>{t('القواعد بتمسك المخالفة، والاعتماد قرارك')}</span>
     </div>
   </div>
 }
 
 // The root page. One page, one job: say what this is, then open the app.
 export function Home() {
+  useLang()
   const [marketTab, setMarketTab] = useState(0)
   const [intro] = useState(() => { if (brandIntroPlayed) return false; brandIntroPlayed = true; return true })
 
@@ -106,41 +107,41 @@ export function Home() {
     <main>
       {/* الهيرو عمودين: الكلام يمين، وسكرينات المنتج شمال */}
       <section className="pub-home-hero">
-        <span className="pub-home-tag"><i />{SPLASH_BADGE}</span>
+        <span className="pub-home-tag"><i />{t(SPLASH_BADGE)}</span>
 
         <div className="pub-hero-copy">
           {/* العنوان نص حقيقي. السطر التاني هو المسرح: «أكبر» بيكبر، وخط النمو
               طالع من ضربة الكاف، والشرائح والعملات بيظهروا في دورة واحدة بتستقر. */}
-          <HeroStage line1={HERO.line1} line2={HERO.line2} />
+          <HeroStage line1={t(HERO.line1)} line2={t(HERO.line2)} />
 
-          <p className="hsx-def">{HERO.def}</p>
+          <p className="hsx-def">{t(HERO.def)}</p>
 
           <div className="pub-hero-actions">
-            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">ابنِ محتوى علامتك</Link>
-            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">كيف تعمل المنصة؟</Link>
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">{t('ابنِ محتوى علامتك')}</Link>
+            <Link className="pub-btn pub-btn-outline pub-btn-lg" to="/how">{t('كيف تعمل المنصة؟')}</Link>
           </div>
 
           <HeroStatus />
 
-          <p className="pub-hero-trust">منصة {PRODUCT.name} تعرف علامتك قبل أن تكتب</p>
+          <p className="pub-hero-trust">{t('منصة {name} تعرف علامتك قبل أن تكتب').replace('{name}', PRODUCT.name)}</p>
         </div>
 
         {/* صور المنتج نفسه: سكرينات من الشاشات الحقيقية، مش موك أب.
             البانل اللي تحت (`HeroLive`) من ملف محمد: مبيعات من المحتوى فوق
             السكرينات من تحت-شمال، وموبايل ينزل تحتهم. */}
         <div className="hsx-side">
-          <div className="pub-shots" aria-label="من داخل المنصة">
+          <div className="pub-shots" aria-label={t('من داخل المنصة')}>
             <figure className="pub-shot is-back-top">
-              <figcaption>هوية العلامة</figcaption>
-              <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt="كارت هوية العلامة داخل مساحة العمل" loading="lazy" />
+              <figcaption>{t('هوية العلامة')}</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/home.png`} alt={t('كارت هوية العلامة داخل مساحة العمل')} loading="lazy" />
             </figure>
             <figure className="pub-shot is-main">
-              <figcaption>الاستوديو</figcaption>
-              <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt="شاشة إنشاء المحتوى بعمودين" loading="lazy" />
+              <figcaption>{t('الاستوديو')}</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/studio.png`} alt={t('شاشة إنشاء المحتوى بعمودين')} loading="lazy" />
             </figure>
             <figure className="pub-shot is-back-bottom">
-              <figcaption>المراجعة والاعتماد</figcaption>
-              <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt="قائمة القطع بانتظار المراجعة والاعتماد" loading="lazy" />
+              <figcaption>{t('المراجعة والاعتماد')}</figcaption>
+              <img src={`${import.meta.env.BASE_URL}shots/review.png`} alt={t('قائمة القطع بانتظار المراجعة والاعتماد')} loading="lazy" />
             </figure>
           </div>
           <HeroLive />
@@ -149,9 +150,9 @@ export function Home() {
 
       <div className="pub-trust-strip">
         <ul className="pub-wrap">
-          <li><Check size={12} strokeWidth={3} /> علامتك ومعجم سوقك في مساحة واحدة</li>
-          <li><Check size={12} strokeWidth={3} /> مساحة عملك محفوظة في متصفحك وتفتحها من أي جهاز</li>
-          <li><Check size={12} strokeWidth={3} /> لا يُنشر نص قبل اعتمادك</li>
+          <li><Check size={12} strokeWidth={3} />{t('علامتك ومعجم سوقك في مساحة واحدة')}</li>
+          <li><Check size={12} strokeWidth={3} />{t('مساحة عملك محفوظة في متصفحك وتفتحها من أي جهاز')}</li>
+          <li><Check size={12} strokeWidth={3} />{t('لا يُنشر نص قبل اعتمادك')}</li>
         </ul>
       </div>
 
@@ -161,26 +162,26 @@ export function Home() {
             الـid فاضل زي ما هو عشان أي لينك قديم على #how يفضل شغال. */}
         <section className="pub-section pub-home-how" id="how">
           <div className="pub-section-head pub-how-head">
-            <span className="pub-eyebrow"> كيف يعمل</span>
-            <h2>من هوية علامتك إلى نص معتمد</h2>
+            <span className="pub-eyebrow">{t('كيف يعمل')}</span>
+            <h2>{t('من هوية علامتك إلى نص معتمد')}</h2>
           </div>
           <div className="pub-how-grid">
             <div className="pub-how-copy">
-              <p className="pub-how-lead"><b>أربع خطوات</b>، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل</p>
+              <p className="pub-how-lead"><b>{t('أربع خطوات')}</b>{t('، وبعدها الشرح التقني بالاسم: استرجاع (RAG) مش تدريب موديل')}</p>
               <ol className="pub-how-mini">
                 {HOW_STEPS.map((step, index) => <li key={step.title}>
-                  <i>{['١', '٢', '٣', '٤'][index]}</i>
-                  <div><b>{step.title}</b><span>{step.detail}</span></div>
+                  <i>{num(index + 1)}</i>
+                  <div><b>{tr(step.title)}</b><span>{tr(step.detail)}</span></div>
                 </li>)}
               </ol>
               <div className="pub-how-model">
-                <b>النص يخرج جاهزًا للنشر</b>
-                <small>Hook يشدّ، ونص بلغة سوقك، وCall to Action واضح</small>
+                <b>{t('النص يخرج جاهزًا للنشر')}</b>
+                <small>{t('Hook يشدّ، ونص بلغة سوقك، وCall to Action واضح')}</small>
               </div>
               <div className="pub-how-review">
-                <b>التفاصيل خطوة بخطوة</b>
-                <span>الطبقات والاسترجاع والمراجعة</span>
-                <Link className="pub-btn pub-btn-outline" to="/how">كيف يعمل بالتفصيل</Link>
+                <b>{t('التفاصيل خطوة بخطوة')}</b>
+                <span>{t('الطبقات والاسترجاع والمراجعة')}</span>
+                <Link className="pub-btn pub-btn-outline" to="/how">{t('كيف يعمل بالتفصيل')}</Link>
               </div>
             </div>
             <HomeRag />
@@ -190,40 +191,40 @@ export function Home() {
         <div className="pub-pair">
         <section className="pub-section" id="identity">
           <div className="pub-section-head">
-            <span className="pub-eyebrow"><Layers size={13} /> هوية العلامة</span>
-            <h2>تُبنى مرة، وتُطبَّق على كل نص</h2>
-            <p>لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد علامتك</p>
+            <span className="pub-eyebrow"><Layers size={13} />{t('هوية العلامة')}</span>
+            <h2>{t('تُبنى مرة، وتُطبَّق على كل نص')}</h2>
+            <p>{t('لا نكتب نصًا ثم نصلحه، بل نكتب من قواعد علامتك')}</p>
           </div>
 
           <div className="pub-identity">
             <div className="pub-identity-cells">
-              <div><b>المعجم</b><span>{homeExample.local} لا {homeExample.term}</span></div>
-              <div><b>النبرة</b><span>{tone}</span></div>
-              <div><b>القواعد</b><span>لا مبالغة، ولا رقم بلا مصدر</span></div>
+              <div><b>{t('المعجم')}</b><span>{tr(homeExample.local)} {t('لا')} {tr(homeExample.term)}</span></div>
+              <div><b>{t('النبرة')}</b><span>{t(tone)}</span></div>
+              <div><b>{t('القواعد')}</b><span>{t('لا مبالغة، ولا رقم بلا مصدر')}</span></div>
             </div>
             <div className="pub-identity-bar">
-              <span>قاعدة واحدة تُغيّر كل نص</span>
-              <p>{toneRule.text.replace(/\.\s*$/, '')}، ويظهر مصدر كل تغيير</p>
+              <span>{t('قاعدة واحدة تُغيّر كل نص')}</span>
+              <p>{t(toneRule.text).replace(/\.\s*$/, '')}{t('، ويظهر مصدر كل تغيير')}</p>
             </div>
             <div className="pub-identity-bar">
-              <span>السوق جزء من الهوية</span>
-              <p>السوق الذي تخاطبه علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة</p>
+              <span>{t('السوق جزء من الهوية')}</span>
+              <p>{t('السوق الذي تخاطبه علامتك يُبنى مع الهوية، لا يُضاف بعد الكتابة')}</p>
             </div>
             <div className="pub-identity-bar">
-              <span>كل نص يحمل أصله</span>
-              <p>أي قاعدة، وأي نمط، وأي سوق أنتج النص، قبل أن يصل إلى قارئ</p>
+              <span>{t('كل نص يحمل أصله')}</span>
+              <p>{t('أي قاعدة، وأي نمط، وأي سوق أنتج النص، قبل أن يصل إلى قارئ')}</p>
             </div>
           </div>
         </section>
 
         <section className="pub-section" id="markets">
           <div className="pub-section-head">
-            <span className="pub-eyebrow"><Globe2 size={13} /> الأسواق</span>
-            <h2>لكل سوق معجمه ونبرته</h2>
-            <p>اختر السوق، واقرأ معجمه ونبرته وما يُمنع فيه</p>
+            <span className="pub-eyebrow"><Globe2 size={13} />{t('الأسواق')}</span>
+            <h2>{t('لكل سوق معجمه ونبرته')}</h2>
+            <p>{t('اختر السوق، واقرأ معجمه ونبرته وما يُمنع فيه')}</p>
           </div>
 
-          <div className="pub-market-switch" role="tablist" aria-label="الأسواق">
+          <div className="pub-market-switch" role="tablist" aria-label={t('الأسواق')}>
             {MARKET_SAMPLES.map((m, i) => <button
               key={m.id}
               role="tab"
@@ -245,7 +246,7 @@ export function Home() {
                 setMarketTab(next)
                 document.getElementById(`market-tab-${MARKET_SAMPLES[next].id}`)?.focus()
               }}
-            >{m.name}</button>)}
+            >{t(m.name)}</button>)}
           </div>
 
           {MARKET_SAMPLES.map((m, i) => marketTab === i && <div
@@ -257,68 +258,68 @@ export function Home() {
             tabIndex={0}
           >
             <div className="pub-market-head">
-              <strong>{m.name}</strong>
+              <strong>{t(m.name)}</strong>
               {m.code && <span>{m.code}</span>}
-              <span className="pub-sample-tag">أمثلة مبدئية</span>
+              <span className="pub-sample-tag">{t('أمثلة مبدئية')}</span>
             </div>
             {m.empty && <div className="pub-market-group">
-              <span>الحالة</span>
-              <p className="pub-market-empty">لم يُملأ بعد: يُضاف معجمه ونبرته وما يُمنع فيه.</p>
+              <span>{t('الحالة')}</span>
+              <p className="pub-market-empty">{t('لم يُملأ بعد: يُضاف معجمه ونبرته وما يُمنع فيه.')}</p>
             </div>}
             {!m.empty && <div className="pub-market-group">
-              <span>المعجم</span>
+              <span>{t('المعجم')}</span>
               <dl className="pub-market-rows">
                 {m.lexicon.map(x => <div key={x.term}>
                   {x.kind === 'prefer'
-                    ? <><dt>{x.avoid}</dt><dd><b>{x.term}</b><span>{x.note}</span></dd></>
-                    : <><dt>{x.term}</dt><dd><b>{x.local}</b><span>{x.note}</span></dd></>}
+                    ? <><dt>{t(x.avoid)}</dt><dd><b>{t(x.term)}</b><span>{t(x.note)}</span></dd></>
+                    : <><dt>{t(x.term)}</dt><dd><b>{t(x.local)}</b><span>{t(x.note)}</span></dd></>}
                 </div>)}
               </dl>
             </div>}
             {!m.empty && <div className="pub-market-group">
-              <span>النبرة</span>
-              <ul className="pub-market-list">{m.tone.map(x => <li key={x}>{x}</li>)}</ul>
+              <span>{t('النبرة')}</span>
+              <ul className="pub-market-list">{m.tone.map(x => <li key={x}>{t(x)}</li>)}</ul>
             </div>}
             {!m.empty && <div className="pub-market-group">
-              <span>ما يُمنع</span>
-              <ul className="pub-market-list">{m.banned.map(x => <li key={x}>«{x}»</li>)}</ul>
+              <span>{t('ما يُمنع')}</span>
+              <ul className="pub-market-list">{m.banned.map(x => <li key={x}>«{t(x)}»</li>)}</ul>
             </div>}
           </div>)}
-          <p className="pub-market-note">الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.</p>
+          <p className="pub-market-note">{t('الجدول كله أمثلة مبدئية، تُستبدل بسطور السوق المعتمدة.')}</p>
         </section>
         </div>
 
         <section className="pub-section pub-prov" id="provenance">
           <div className="pub-section-head">
-            <span className="pub-eyebrow"> الأصل</span>
-            <h2>قاعدة واحدة، ونصّ جديد</h2>
+            <span className="pub-eyebrow">{t('الأصل')}</span>
+            <h2>{t('قاعدة واحدة، ونصّ جديد')}</h2>
           </div>
           <div className="pub-prov-card">
             <div className="pub-prov-pair">
               <div className="pub-prov-line is-before">
-                <span className="pub-prov-tag">قبل</span>
-                <p><del>عزيزي العميل،</del> النسخة الجديدة أسهل في الاستخدام.</p>
+                <span className="pub-prov-tag">{t('قبل')}</span>
+                <p><del>{t('عزيزي العميل،')}</del> {t('النسخة الجديدة أسهل في الاستخدام.')}</p>
               </div>
               <span className="pub-prov-arrow" aria-hidden><ArrowLeft size={15} /></span>
               <div className="pub-prov-line is-after">
-                <span className="pub-prov-tag">بعد</span>
-                <p>النسخة الجديدة أسهل في الاستخدام.</p>
+                <span className="pub-prov-tag">{t('بعد')}</span>
+                <p>{t('النسخة الجديدة أسهل في الاستخدام.')}</p>
               </div>
             </div>
             <div className="pub-prov-chips">
-              <span>القاعدة: {toneRule.text}</span>
-              <span>المصدر: معجم العلامة</span>
-              <span>السوق: مصري</span>
+              <span>{tr('القاعدة:')} {tr(toneRule.text)}</span>
+              <span>{t('المصدر: معجم العلامة')}</span>
+              <span>{t('السوق: مصري')}</span>
             </div>
           </div>
         </section>
 
         <section className="pub-closing">
-          <h2>افتح مساحة عمل لعلامتك</h2>
-          <p>أضف علامتك، وابنِ معجمها، واكتب أول نص. حساب واحد باسم علامتك، فتُحفظ مساحة العمل على سيرفر {PRODUCT.name} وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها، ولا يُنشر نص قبل اعتمادك.</p>
+          <h2>{t('افتح مساحة عمل لعلامتك')}</h2>
+          <p>{tf('أضف علامتك، وابنِ معجمها، واكتب أول نص. حساب واحد باسم علامتك، فتُحفظ مساحة العمل على سيرفر {name} وتفتحها من أي جهاز. وإن استخدمت التوليد، يُرسل ما تكتبه في الطلب إلى خدمة الذكاء الاصطناعي وحدها، ولا يُنشر نص قبل اعتمادك.', { name: PRODUCT.name })}</p>
           <div className="pub-hero-actions">
-            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">إنشاء حساب <ArrowLeft size={16} /></Link>
-            <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">كيف تُبنى هوية العلامة</a>
+            <Link className="pub-btn pub-btn-primary pub-btn-lg" to="/auth?tab=signup">{t('إنشاء حساب')}<ArrowLeft size={16} /></Link>
+            <a className="pub-btn pub-btn-outline pub-btn-lg" href="#identity">{t('كيف تُبنى هوية العلامة')}</a>
           </div>
         </section>
       </div>

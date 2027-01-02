@@ -1,6 +1,7 @@
 // عرض الأشكال المولّدة: كل شكل بشكله، مش نص واحد بلوك واحد.
 // الكاروسيل شرائح، البوستات بوستات، والمقال عنوان وعناوين فرعية وفقرات.
 
+import { t as tr } from '../../i18n'
 import { parseArticle, parseCarousel, parsePosts, shapeText, type DerivedOutput } from './derive'
 import { downloadImage } from './image'
 import { ScriptTable } from '../content/ScriptTable'
@@ -32,8 +33,8 @@ export function ShapeView({ output, slideImages, slideBusy, onSlideImage, onSlid
               <button type="button" className="tx-btn tx-btn-ghost" onClick={() => onSlideImage(position)} disabled={slideBusy != null}>
                 {slideBusy === position ? 'بيتصوّر…' : image ? 'صورة تانية' : 'صورة'}
               </button>
-              {image && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(image, `siyaq-slide-${slide.index}.jpg`)}>تنزيل</button>}
-              {image && onSlideRemove && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => onSlideRemove(position)}>حذف الصورة</button>}
+              {image && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(image, `siyaq-slide-${slide.index}.jpg`)}>{tr('تنزيل')}</button>}
+              {image && onSlideRemove && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => onSlideRemove(position)}>{tr('حذف الصورة')}</button>}
             </div>}
           </div>
         </article>
@@ -60,7 +61,7 @@ export function ShapeView({ output, slideImages, slideBusy, onSlideImage, onSlid
       {posts.map((post, i) => <article className="shape-post" key={i}>
         <span className="shape-post-num">بوست {i + 1}</span>
         <div className="shape-part"><span className="shape-label">Hook</span><p>{post.hook}</p></div>
-        {post.body && <div className="shape-part"><span className="shape-label">النص</span><p>{post.body}</p></div>}
+        {post.body && <div className="shape-part"><span className="shape-label">{tr('النص')}</span><p>{post.body}</p></div>}
         {post.cta && <div className="shape-part is-cta"><span className="shape-label">Call to Action</span><p>{post.cta}</p></div>}
       </article>)}
     </div>

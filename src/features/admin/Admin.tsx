@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { PRODUCT } from '../../data/product'
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -147,10 +148,10 @@ const whatsappWithText = (phone: string, text: string) =>
 function PhoneActions({ phone, onCopied }: { phone: string | null; onCopied: (phone: string) => void }) {
   if (!phone) return null
   return <span className="phone-actions">
-    <a className="icon-button" href={whatsappHref(phone)} target="_blank" rel="noreferrer" aria-label={`واتساب ${phone}`} title="افتح واتساب">
+    <a className="icon-button" href={whatsappHref(phone)} target="_blank" rel="noreferrer" aria-label={`واتساب ${phone}`} title={tr('افتح واتساب')}>
       <MessageCircle size={15} />
     </a>
-    <button className="icon-button" onClick={() => onCopied(phone)} aria-label={`نسخ ${phone}`} title="انسخ الرقم">
+    <button className="icon-button" onClick={() => onCopied(phone)} aria-label={`نسخ ${phone}`} title={tr('انسخ الرقم')}>
       <Copy size={14} />
     </button>
   </span>
@@ -588,11 +589,11 @@ export function Admin() {
 
   const shell = (body: ReactNode) => <div className="admin-shell">
     <header className="admin-bar">
-      <div className="admin-brand"><strong>{PRODUCT.name}</strong><small>إدارة المنصة</small></div>
+      <div className="admin-brand"><strong>{PRODUCT.name}</strong><small>{tr('إدارة المنصة')}</small></div>
       <div className="admin-bar-actions">
-        <Link className="button button-outline button-small" to="/dashboard">مساحة العمل</Link>
-        <Link className="button button-outline button-small" to="/">الصفحة الرئيسية</Link>
-        {signedIn && <button className="button button-outline button-small" onClick={() => void leave()}>تسجيل الخروج</button>}
+        <Link className="button button-outline button-small" to="/dashboard">{tr('مساحة العمل')}</Link>
+        <Link className="button button-outline button-small" to="/">{tr('الصفحة الرئيسية')}</Link>
+        {signedIn && <button className="button button-outline button-small" onClick={() => void leave()}>{tr('تسجيل الخروج')}</button>}
       </div>
     </header>
     <main className="admin-main">{body}</main>
@@ -603,8 +604,8 @@ export function Admin() {
     return shell(<section className="panel">
       <div className="empty-piece">
         <ShieldCheck size={22} />
-        <strong>الصفحة دي لصاحب المنصة بس</strong>
-        <span>الحساب اللي داخل مش مصرّح له يشوف الحسابات.</span>
+        <strong>{tr('الصفحة دي لصاحب المنصة بس')}</strong>
+        <span>{tr('الحساب اللي داخل مش مصرّح له يشوف الحسابات.')}</span>
       </div>
     </section>)
   }
@@ -618,9 +619,9 @@ export function Admin() {
   return shell(<>
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><ShieldCheck size={14} /> إدارة المنصة</div>
-        <h1>الحسابات والباقات</h1>
-        <p>كل حساب، ومساحته، وباقته، وحالته، وطابور طلبات التنفيذ اللي جاية من كل العلامات. المحتوى نفسه مش هنا: الوصول ليه بييجي من طلب تعديل صاحبه.</p>
+        <div className="eyebrow"><ShieldCheck size={14} />{tr('إدارة المنصة')}</div>
+        <h1>{tr('الحسابات والباقات')}</h1>
+        <p>{tr('كل حساب، ومساحته، وباقته، وحالته، وطابور طلبات التنفيذ اللي جاية من كل العلامات. المحتوى نفسه مش هنا: الوصول ليه بييجي من طلب تعديل صاحبه.')}</p>
       </div>
       <button className="button button-outline" disabled={loading} onClick={() => void load()}>
         <RefreshCw size={15} /> {loading ? 'بيحدّث…' : 'تحديث'}
@@ -629,7 +630,7 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="الحسابات"
+        title={tr('الحسابات')}
         subtitle={loading ? 'بيقرأ من السيرفر…' : `${arabicDigits(accounts.length)} حساب · ${arabicDigits(active)} نشط`}
         action={<span className="muted-note"><Users size={14} /> {arabicDigits(accounts.length)}</span>}
       />
@@ -637,11 +638,11 @@ export function Admin() {
       {notice && <div className="inline-success">{notice}</div>}
 
       {!loading && accounts.length === 0 && !error
-        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش حسابات لسه.</p>
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>{tr('مفيش حسابات لسه.')}</p>
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>الحساب</th><th>المساحة</th><th>الباقة</th><th>نوع الاشتراك</th><th>القطع</th><th>منشورات الشهر</th><th>آخر حفظ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr>
+              <tr><th>{tr('الحساب')}</th><th>{tr('المساحة')}</th><th>{tr('الباقة')}</th><th>{tr('نوع الاشتراك')}</th><th>{tr('القطع')}</th><th>{tr('منشورات الشهر')}</th><th>{tr('آخر حفظ')}</th><th>{tr('الحالة')}</th><th>{tr('أُنشئ')}</th><th></th></tr>
             </thead>
             <tbody>
               {accounts.map(account => {
@@ -661,7 +662,7 @@ export function Admin() {
                       <strong>{account.email || account.ownerName || UNKNOWN}</strong>
                       {managedAccount && <span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}
                       <PhoneActions phone={account.phone} onCopied={copyPhone} />
-                      {copiedPhone && copiedPhone === account.phone && <small className="muted-note">اتنسخ</small>}
+                      {copiedPhone && copiedPhone === account.phone && <small className="muted-note">{tr('اتنسخ')}</small>}
                     </div>
                   </td>
                   <td>{account.workspaceName}</td>
@@ -673,7 +674,7 @@ export function Admin() {
                       onChange={e => void changePlan(account, e.target.value)}
                     >
                       {/* بلا باقة = حالة حقيقية، ما تتعرضش كأنها باقة البداية. */}
-                      {!account.plan && <option value="">بلا باقة مفعّلة</option>}
+                      {!account.plan && <option value="">{tr('بلا باقة مفعّلة')}</option>}
                       {!knownLabel && account.plan && <option value={account.plan}>{UNKNOWN_PLAN_LABEL}</option>}
                       <optgroup label="المنصة فقط">
                         {APP_PLANS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -693,7 +694,7 @@ export function Admin() {
                   <td>{typeof account.pieces === 'number'
                     ? <span title={`${arabicDigits(account.versions ?? 0)} نسخة هوية`}>{arabicDigits(account.pieces)}</span>
                     : account.pieces === null
-                      ? <span className="muted-note">لسه مفيش</span>
+                      ? <span className="muted-note">{tr('لسه مفيش')}</span>
                       : <span className="muted-note">{UNKNOWN}</span>}</td>
                   <td>
                     <div className="admin-limit-usage">
@@ -704,14 +705,14 @@ export function Admin() {
                             {effectiveLimit === null ? 'بلا حد' : arabicDigits(effectiveLimit)}
                           </span>
                         : <span className="muted-note">{UNKNOWN}</span>}
-                      {account.postsLimit != null && <span className="managed-badge">مخصص</span>}
+                      {account.postsLimit != null && <span className="managed-badge">{tr('مخصص')}</span>}
                     </div>
                     {account.postsResetAt && <small className="muted-note">مصفّر {formatWhen(account.postsResetAt)}</small>}
                   </td>
                   <td>{account.savedAt
                     ? formatWhen(account.savedAt)
                     : account.savedAt === null
-                      ? <span className="muted-note">لسه ما اتحفظش</span>
+                      ? <span className="muted-note">{tr('لسه ما اتحفظش')}</span>
                       : <span className="muted-note">{UNKNOWN}</span>}</td>
                   <td><Badge tone={account.disabled ? 'warning' : 'success'}>{account.disabled ? 'متوقف' : 'نشط'}</Badge></td>
                   <td>{account.createdAt ? formatWhen(account.createdAt) : <span className="muted-note">{UNKNOWN}</span>}</td>
@@ -728,9 +729,7 @@ export function Admin() {
                       disabled={busy}
                       aria-expanded={limitOpen === account.workspaceId}
                       onClick={() => setLimitOpen(current => (current === account.workspaceId ? null : account.workspaceId))}
-                    >
-                      حد الشهر
-                    </button>
+                    >{tr('حد الشهر')}</button>
                   </td>
                 </tr>
                 {limitOpen === account.workspaceId && <tr className="admin-limit-row">
@@ -746,7 +745,7 @@ export function Admin() {
                       </div>
                       <div className="admin-limit-controls">
                         <label className="admin-limit-field">
-                          <span>الحد المخصص</span>
+                          <span>{tr('الحد المخصص')}</span>
                           <input
                             className="admin-limit-input"
                             type="number"
@@ -765,27 +764,19 @@ export function Admin() {
                           className="button button-primary button-small"
                           disabled={busy}
                           onClick={() => void saveLimit(account, limitDrafts[account.workspaceId] ?? (account.postsLimit != null ? String(account.postsLimit) : ''))}
-                        >
-                          حفظ الحد
-                        </button>
+                        >{tr('حفظ الحد')}</button>
                         <button
                           className="button button-outline button-small"
                           disabled={busy}
                           onClick={() => void resetMonth(account)}
-                        >
-                          صفّر عدّاد الشهر
-                        </button>
+                        >{tr('صفّر عدّاد الشهر')}</button>
                         <button
                           className="button button-outline button-small"
                           disabled={busy}
                           onClick={() => setLimitOpen(null)}
-                        >
-                          إغلاق
-                        </button>
+                        >{tr('إغلاق')}</button>
                       </div>
-                      <p className="muted-note">
-                        الحد المخصص بيغلب رقم الباقة في شاشة العميل. التصفير بيخلّي قطع الشهر اللي قبله ما تتعدّش، والجديد يعدّ من دلوقتي — من غير ما يتمسح أي محتوى. سيب الخانة فاضية واضغط «حفظ الحد» عشان ترجع لحد الباقة.
-                      </p>
+                      <p className="muted-note">{tr('الحد المخصص بيغلب رقم الباقة في شاشة العميل. التصفير بيخلّي قطع الشهر اللي قبله ما تتعدّش، والجديد يعدّ من دلوقتي — من غير ما يتمسح أي محتوى. سيب الخانة فاضية واضغط «حفظ الحد» عشان ترجع لحد الباقة.')}</p>
                     </div>
                   </td>
                 </tr>}
@@ -798,15 +789,13 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="أكواد الدعوة"
+        title={tr('أكواد الدعوة')}
         subtitle={invitesLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(invites.length)} كود · ${arabicDigits(invites.filter(invite => invite.status === 'active').length)} شغال`}
         action={<div className="admin-invite-actions">
           <button className="button button-outline button-small" disabled={invitesLoading} onClick={() => void loadInvites()}>
-            <RefreshCw size={14} /> تحديث
-          </button>
+            <RefreshCw size={14} />{tr('تحديث')}</button>
           <button className="button button-primary button-small" onClick={() => { setFormOpen(open => !open); setCreated([]) }}>
-            <Plus size={15} /> كود جديد
-          </button>
+            <Plus size={15} />{tr('كود جديد')}</button>
         </div>}
       />
 
@@ -816,34 +805,34 @@ export function Admin() {
       </div>}
 
       {formOpen && <div className="admin-invite-form">
-        <label className="field"><span>عدد الأكواد</span>
+        <label className="field"><span>{tr('عدد الأكواد')}</span>
           <input type="number" min={1} max={50} value={count} onChange={e => setCount(e.target.value)} />
         </label>
-        <label className="field"><span>أقصى استخدامات للكود</span>
+        <label className="field"><span>{tr('أقصى استخدامات للكود')}</span>
           <input type="number" min={1} max={1000} value={maxUses} onChange={e => setMaxUses(e.target.value)} />
         </label>
-        <label className="field"><span>تاريخ الانتهاء (اختياري)</span>
+        <label className="field"><span>{tr('تاريخ الانتهاء (اختياري)')}</span>
           <input type="date" value={expires} onChange={e => setExpires(e.target.value)} />
         </label>
-        <label className="field"><span>ملاحظة (اختياري)</span>
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder="مثال: حساب QA" />
+        <label className="field"><span>{tr('ملاحظة (اختياري)')}</span>
+          <input value={note} onChange={e => setNote(e.target.value)} placeholder={tr('مثال: حساب QA')} />
         </label>
         <div className="admin-invite-form-actions">
           <button className="button button-primary" disabled={creating} onClick={() => void createInvites()}>
             {creating ? 'بيعمل…' : 'أنشئ الأكواد'}
           </button>
-          <button className="button button-outline" disabled={creating} onClick={() => setFormOpen(false)}>إلغاء</button>
+          <button className="button button-outline" disabled={creating} onClick={() => setFormOpen(false)}>{tr('إلغاء')}</button>
         </div>
       </div>}
 
       {invitesError
         ? null
         : !invitesLoading && invites.length === 0
-        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش أكواد دعوة لسه. اضغط «كود جديد».</p>
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>{tr('مفيش أكواد دعوة لسه. اضغط «كود جديد».')}</p>
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>الكود</th><th>الحالة</th><th>الاستخدامات</th><th>الانتهاء</th><th>الملاحظة</th><th></th></tr>
+              <tr><th>{tr('الكود')}</th><th>{tr('الحالة')}</th><th>{tr('الاستخدامات')}</th><th>{tr('الانتهاء')}</th><th>{tr('الملاحظة')}</th><th></th></tr>
             </thead>
             <tbody>
               {invites.map(invite => <tr key={invite.code}>
@@ -865,14 +854,13 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="طلبات الاشتراك وسجل الباقات"
+        title={tr('طلبات الاشتراك وسجل الباقات')}
         subtitle={planRequestsLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(planRequests.length)} حركة في السجل · ${arabicDigits(planRequests.filter(r => r.state !== 'activated').length)} لسه مفتوح`}
         action={<div className="piece-actions">
-          <button className={`button button-small ${planLogFilter === 'all' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('all')}>كل السجل</button>
-          <button className={`button button-small ${planLogFilter === 'open' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('open')}>المفتوحة</button>
+          <button className={`button button-small ${planLogFilter === 'all' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('all')}>{tr('كل السجل')}</button>
+          <button className={`button button-small ${planLogFilter === 'open' ? 'button-primary' : 'button-outline'}`} onClick={() => setPlanLogFilter('open')}>{tr('المفتوحة')}</button>
           <button className="button button-outline button-small" disabled={planRequestsLoading} onClick={() => void loadPlanRequests()}>
-            <RefreshCw size={14} /> تحديث
-          </button>
+            <RefreshCw size={14} />{tr('تحديث')}</button>
         </div>}
       />
       {planRequestsError && <div className="inline-warn">{planRequestsError}</div>}
@@ -880,21 +868,21 @@ export function Admin() {
 
       <div className="plan-instructions">
         <label className="field">
-          <span>تعليمات الدفع الافتراضية (بتتبعت واتساب مع كل طلب)</span>
-          <textarea rows={3} value={instructionsDraft} onChange={event => setInstructionsDraft(event.target.value)} placeholder="اكتب هنا اسم البنك أو محفظة الدفع اللي التحويل عليها، واطلب صورة الإيصال على نفس الرقم. الأرقام اللي بتكتبها هنا هي اللي بتتبعت للعميل." />
+          <span>{tr('تعليمات الدفع الافتراضية (بتتبعت واتساب مع كل طلب)')}</span>
+          <textarea rows={3} value={instructionsDraft} onChange={event => setInstructionsDraft(event.target.value)} placeholder={tr('اكتب هنا اسم البنك أو محفظة الدفع اللي التحويل عليها، واطلب صورة الإيصال على نفس الرقم. الأرقام اللي بتكتبها هنا هي اللي بتتبعت للعميل.')} />
         </label>
         <div className="piece-actions">
-          <button className="button button-outline button-small" disabled={instructionsBusy} onClick={() => void saveInstructions()}>حفظ التعليمات</button>
+          <button className="button button-outline button-small" disabled={instructionsBusy} onClick={() => void saveInstructions()}>{tr('حفظ التعليمات')}</button>
           {instructionsNotice && <span className="muted-note">{instructionsNotice}</span>}
         </div>
       </div>
 
       {!planRequestsLoading && planRequests.length === 0 && !planRequestsError
-        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات اشتراك لسه.</p>
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>{tr('مفيش طلبات اشتراك لسه.')}</p>
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>العلامة</th><th>الباقة</th><th>الحالة</th><th>اتطلب</th><th>آخر تحديث</th><th></th></tr>
+              <tr><th>{tr('العلامة')}</th><th>{tr('الباقة')}</th><th>{tr('الحالة')}</th><th>{tr('اتطلب')}</th><th>{tr('آخر تحديث')}</th><th></th></tr>
             </thead>
             <tbody>
               {(planLogFilter === 'open' ? planRequests.filter(r => r.state !== 'activated') : planRequests).map(request => <tr key={request.id}>
@@ -913,7 +901,7 @@ export function Admin() {
                     href={whatsappWithText(request.phone, planWhatsappMessage(request, defaultInstructions))}
                     target="_blank"
                     rel="noreferrer"
-                  >واتساب</a>}
+                  >{tr('واتساب')}</a>}
                   <button className="button button-outline button-small" onClick={() => {
                     void navigator.clipboard?.writeText(planWhatsappMessage(request, defaultInstructions)).then(() => {
                       setPlanMsgCopied(request.id)
@@ -953,14 +941,14 @@ export function Admin() {
               className="button button-primary button-small"
               disabled={busy || openedPlan.state === 'activated'}
               onClick={() => void updatePlanRequest(openedPlan, { activate: true })}
-            >فعّل الباقة</button>
+            >{tr('فعّل الباقة')}</button>
           </div>
 
           <div className="plan-message-preview">
-            <span className="muted-note">الرسالة اللي هتتبعت واتساب</span>
+            <span className="muted-note">{tr('الرسالة اللي هتتبعت واتساب')}</span>
             <pre>{planWhatsappMessage(openedPlan, defaultInstructions)}</pre>
             <div className="piece-actions">
-              {openedPlan.phone && <a className="button button-outline button-small" href={whatsappWithText(openedPlan.phone, planWhatsappMessage(openedPlan, defaultInstructions))} target="_blank" rel="noreferrer">افتح واتساب بالرسالة</a>}
+              {openedPlan.phone && <a className="button button-outline button-small" href={whatsappWithText(openedPlan.phone, planWhatsappMessage(openedPlan, defaultInstructions))} target="_blank" rel="noreferrer">{tr('افتح واتساب بالرسالة')}</a>}
               <button className="button button-outline button-small" onClick={() => {
                 void navigator.clipboard?.writeText(planWhatsappMessage(openedPlan, defaultInstructions)).then(() => setPlanMsgCopied(openedPlan.id)).catch(() => setPlanMsgCopied(''))
               }}>{planMsgCopied === openedPlan.id ? 'اتنسخت' : 'انسخ الرسالة'}</button>
@@ -968,11 +956,11 @@ export function Admin() {
           </div>
 
           <label className="field" style={{ marginTop: 12 }}>
-            <span>تعليمات دفع خاصة بالطلب ده (اختياري — تغلب على الافتراضية)</span>
-            <textarea rows={3} value={planNoteDraft} onChange={event => setPlanNoteDraft(event.target.value)} placeholder="اكتب تعليمات الدفع للطلب ده: اسم البنك أو محفظة الدفع، وصورة الإيصال على نفس الرقم." />
+            <span>{tr('تعليمات دفع خاصة بالطلب ده (اختياري — تغلب على الافتراضية)')}</span>
+            <textarea rows={3} value={planNoteDraft} onChange={event => setPlanNoteDraft(event.target.value)} placeholder={tr('اكتب تعليمات الدفع للطلب ده: اسم البنك أو محفظة الدفع، وصورة الإيصال على نفس الرقم.')} />
           </label>
           <div className="piece-actions">
-            <button className="button button-outline button-small" disabled={busy} onClick={() => void updatePlanRequest(openedPlan, { note: planNoteDraft })}>حفظ التعليمات</button>
+            <button className="button button-outline button-small" disabled={busy} onClick={() => void updatePlanRequest(openedPlan, { note: planNoteDraft })}>{tr('حفظ التعليمات')}</button>
           </div>
         </div>
       })()}
@@ -980,18 +968,17 @@ export function Admin() {
 
     <section className="panel table-panel">
       <SectionTitle
-        title="طلبات مساعدة الهوية"
+        title={tr('طلبات مساعدة الهوية')}
         subtitle={identityLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(identityRequests.length)} طلب · ${arabicDigits(identityRequests.filter(r => r.state !== 'done').length)} لسه مفتوح`}
         action={<button className="button button-outline button-small" disabled={identityLoading} onClick={() => void loadIdentity()}>
-          <RefreshCw size={14} /> تحديث
-        </button>}
+          <RefreshCw size={14} />{tr('تحديث')}</button>}
       />
       {identityError && <div className="inline-warn">{identityError}</div>}
       {!identityLoading && identityRequests.length === 0 && !identityError
-        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات مساعدة لسه.</p>
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>{tr('مفيش طلبات مساعدة لسه.')}</p>
         : <div className="responsive-table">
           <table>
-            <thead><tr><th>العلامة</th><th>الحساب</th><th>السعر المختار</th><th>ملاحظة</th><th>الحالة</th><th>اتطلب</th><th>غيّر الحالة</th></tr></thead>
+            <thead><tr><th>{tr('العلامة')}</th><th>{tr('الحساب')}</th><th>{tr('السعر المختار')}</th><th>{tr('ملاحظة')}</th><th>{tr('الحالة')}</th><th>{tr('اتطلب')}</th><th>{tr('غيّر الحالة')}</th></tr></thead>
             <tbody>
               {identityRequests.map(row => <tr key={row.id}>
                 <td><strong>{row.brandName || '—'}</strong></td>
@@ -1019,8 +1006,7 @@ export function Admin() {
         title={`قيد مراجعة ${PRODUCT.name}`}
         subtitle={queueLoading ? 'بيقرأ من السيرفر…' : `${arabicDigits(queue.length)} طلب · ${arabicDigits(openCount)} لسه مفتوحين`}
         action={<button className="button button-outline button-small" disabled={queueLoading} onClick={() => void loadQueue()}>
-          <RefreshCw size={14} /> تحديث
-        </button>}
+          <RefreshCw size={14} />{tr('تحديث')}</button>}
       />
       {queueError && <div className="inline-warn">{queueError}</div>}
       {queueNotice && <div className="inline-success">{queueNotice}</div>}
@@ -1033,11 +1019,11 @@ export function Admin() {
       </div>
 
       {!queueLoading && visibleRequests.length === 0 && !queueError
-        ? <p className="muted-note" style={{ padding: '14px 0' }}>مفيش طلبات في الفلتر ده.</p>
+        ? <p className="muted-note" style={{ padding: '14px 0' }}>{tr('مفيش طلبات في الفلتر ده.')}</p>
         : <div className="responsive-table">
           <table>
             <thead>
-              <tr><th>العلامة</th><th>الطلب</th><th>النوع</th><th>الحالة</th><th>اتطلب</th><th></th></tr>
+              <tr><th>{tr('العلامة')}</th><th>{tr('الطلب')}</th><th>{tr('النوع')}</th><th>{tr('الحالة')}</th><th>{tr('اتطلب')}</th><th></th></tr>
             </thead>
             <tbody>
               {visibleRequests.map(request => <tr key={requestKey(request)}>
@@ -1082,9 +1068,7 @@ export function Admin() {
             disabled={queueBusy === requestKey(opened) || opened.state === state}
             onClick={() => void setRequestState(opened, state)}
           >{executionStateLabel[state]}</button>)}
-          <label className="button button-outline button-small file-button">
-            رفع المخرج
-            <input
+          <label className="button button-outline button-small file-button">{tr('رفع المخرج')}<input
               type="file"
               hidden
               onChange={event => {

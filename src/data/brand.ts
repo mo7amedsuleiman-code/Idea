@@ -2,6 +2,7 @@
 // All demo data lives in this file. A backend can replace the seed with API calls
 // without touching the screens: they only read these shapes.
 
+import { getLang, t, tf } from '../i18n'
 export type Status = 'approved' | 'draft' | 'review'
 export type DnaTabId = 'identity' | 'audience' | 'positioning' | 'voice' | 'facts'
 
@@ -277,12 +278,12 @@ export const speechOf = (profile: WritingProfile): WritingProfile => {
 // the screen is Arabic.
 export const profileTitle = (profile: WritingProfile): string => {
   const spoken = speechOf(profile)
-  const language = PROFILE_LANGUAGES.find(l => l.id === spoken.language)?.label ?? 'عربي'
+  const language = t(PROFILE_LANGUAGES.find(l => l.id === spoken.language)?.label ?? 'عربي')
   const raw = String(profile.dialect ?? '').trim()
   const dialect = spoken.dialect === 'other' && spoken.dialectOther?.trim()
     ? spoken.dialectOther.trim()
-    : (dialectName(spoken.dialect) || raw || 'بدون لهجة')
-  return `${language} / ${dialect}`
+    : (dialectName(spoken.dialect) || raw || t('بدون لهجة'))
+  return tf('{language} / {dialect}', { language, dialect })
 }
 
 export const dialectLabel = (language: ProfileLanguage, dialectId: string): string =>
@@ -293,7 +294,7 @@ export const dialectLabel = (language: ProfileLanguage, dialectId: string): stri
 export const dialectName = (dialectId: string): string => {
   for (const list of Object.values(PROFILE_DIALECTS)) {
     const hit = list.find(d => d.id === dialectId)
-    if (hit) return hit.label
+    if (hit) return t(hit.label)
   }
   const legacy = LEGACY_DIALECTS[dialectId]
   return legacy ? dialectName(legacy) : dialectId
@@ -844,7 +845,7 @@ const VERSION_ORDINALS = ['الأولى', 'الثانية', 'الثالثة', '�
 
 /** ترتيب النسخة بالكلام: «الثالثة» (index يبدأ من صفر = الأقدم). */
 export const versionOrdinal = (index: number): string =>
-  VERSION_ORDINALS[index] ?? `رقم ${arabicDigits(index + 1)}`
+  VERSION_ORDINALS[index] ? t(VERSION_ORDINALS[index]) : `رقم ${arabicDigits(index + 1)}`
 
 export const arabicDigits = (value: number | string) =>
-  String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
+  getLang() === 'en' ? String(value) : String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])

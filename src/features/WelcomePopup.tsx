@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n'
 import { useEffect, useState } from 'react'
 import { arabicDigits } from '../data/brand'
 import { useSession } from '../lib/session'
@@ -84,7 +85,7 @@ export function WelcomePopup() {
       <p className="welcome-line">{line}</p>
       {/* مفيش زرار جوه الرسالة: الإغلاق هو X في الركن، أو Esc، أو دوسة بره.
           الرسالة بتقول حالة، ومش بتدفع لحد ناحية. */}
-      <button type="button" className="welcome-x" onClick={close} aria-label="إغلاق" title="إغلاق">×</button>
+      <button type="button" className="welcome-x" onClick={close} aria-label={tr('إغلاق')} title={tr('إغلاق')}>×</button>
     </div>
   </div>
 }

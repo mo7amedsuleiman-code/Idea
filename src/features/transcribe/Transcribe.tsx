@@ -1,3 +1,4 @@
+import { t, tf, num, useLang } from '../../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FileVideo, Pencil, Trash2 } from 'lucide-react'
@@ -127,7 +128,7 @@ const pieceSummary = (piece: DerivedOutput) => {
   }
   if (piece.shape === 'reel') {
     const count = parseScript(shapeText(piece)).shots.length
-    return count ? `${arabicDigits(count)} لقطات` : 'سكريبت ريل'
+    return count ? tf('{n} لقطات', { n: num(count) }) : t('سكريبت ريل')
   }
   return 'مقال'
 }
@@ -203,6 +204,8 @@ const when = (iso: string) => {
 type SavePayload = { url: string; videoId: string; duration: number; transcript: string; summary: string; reels: ReelIdea[]; failedChunks: number; title?: string }
 
 export function Transcribe() {
+  // تبديل اللغة بيعيد رسم الشاشة كلها.
+  useLang()
   const { token, activeWorkspace } = useSession()
   const workspaceId = activeWorkspace?.id ?? ''
   const [link, setLink] = useState('')
@@ -958,26 +961,26 @@ export function Transcribe() {
 
   return <div className="tx-page">
     <header className="tx-head">
-      <span className="tx-eyebrow">تفريغ فيديو</span>
-      <h1>فيديو، ونص كامل وملخص وأفكار Reels</h1>
-      <p>لينك YouTube أو ملف من جهازك. بنفرّغ الصوت، وبعدين نطلع الملخص وأفكار الـReels من النص — والنص نفسه تقدر تعدّله وتعبّي بيه طلب الاستوديو.</p>
+      <span className="tx-eyebrow">{t('تفريغ فيديو')}</span>
+      <h1>{t('فيديو، ونص كامل وملخص وأفكار Reels')}</h1>
+      <p>{t('لينك YouTube أو ملف من جهازك. بنفرّغ الصوت، وبعدين نطلع الملخص وأفكار الـReels من النص — والنص نفسه تقدر تعدّله وتعبّي بيه طلب الاستوديو.')}</p>
     </header>
 
     <section className="tx-card tx-input">
-      <div className="tx-source" role="tablist" aria-label="مصدر الفيديو">
-        <button type="button" role="tab" aria-selected={source === 'link'} className={`tx-source-btn ${source === 'link' ? 'is-active' : ''}`} onClick={() => setSource('link')} disabled={busy}>لينك YouTube</button>
-        <button type="button" role="tab" aria-selected={source === 'file'} className={`tx-source-btn ${source === 'file' ? 'is-active' : ''}`} onClick={() => setSource('file')} disabled={busy}>ملف من جهازك</button>
+      <div className="tx-source" role="tablist" aria-label={t('مصدر الفيديو')}>
+        <button type="button" role="tab" aria-selected={source === 'link'} className={`tx-source-btn ${source === 'link' ? 'is-active' : ''}`} onClick={() => setSource('link')} disabled={busy}>{t('لينك YouTube')}</button>
+        <button type="button" role="tab" aria-selected={source === 'file'} className={`tx-source-btn ${source === 'file' ? 'is-active' : ''}`} onClick={() => setSource('file')} disabled={busy}>{t('ملف من جهازك')}</button>
       </div>
 
       {source === 'link' ? <>
-        <label htmlFor="tx-link">لينك الفيديو</label>
+        <label htmlFor="tx-link">{t('لينك الفيديو')}</label>
         <div className="tx-row">
           <input id="tx-link" value={link} onChange={e => setLink(e.target.value)} placeholder="https://youtu.be/…" disabled={busy} dir="ltr" />
-          <button type="button" className="tx-btn tx-btn-primary" onClick={run} disabled={busy || !link.trim()}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
+          <button type="button" className="tx-btn tx-btn-primary" onClick={run} disabled={busy || !link.trim()}>{busy ? t('شغّال…') : t('ابدأ التفريغ')}</button>
         </div>
-        <p className="tx-hint">حتى ٣ ساعات: مقاطع ١٥ دقيقة، بين كل مقطع دقيقة انتظار عشان حصة المحرك.</p>
+        <p className="tx-hint">{t('حتى ٣ ساعات: مقاطع ١٥ دقيقة، بين كل مقطع دقيقة انتظار عشان حصة المحرك.')}</p>
       </> : <>
-        <label htmlFor="tx-file">ملف الفيديو أو الصوت</label>
+        <label htmlFor="tx-file">{t('ملف الفيديو أو الصوت')}</label>
         <label
           className={`tx-drop ${file ? 'has-file' : ''} ${dragging ? 'is-drag' : ''}`}
           htmlFor="tx-file"
@@ -990,13 +993,13 @@ export function Transcribe() {
           <FileVideo size={22} aria-hidden="true" />
           {file
             ? <span className="tx-drop-main"><b>{file.name}</b><small>{(file.size / (1024 * 1024)).toFixed(1)} ميجا · اضغط لتغيير الملف</small></span>
-            : <span className="tx-drop-main"><b>اسحب الفيديو هنا أو اختَر من الجهاز</b><small>MP4 · MOV · WebM · MP3 — لحد ١٠٠ ميجا و{arabicDigits(Math.round(AUDIO_MAX_SECONDS / 60))} دقايق</small></span>}
+            : <span className="tx-drop-main"><b>{t('اسحب الفيديو هنا أو اختَر من الجهاز')}</b><small>MP4 · MOV · WebM · MP3 — لحد ١٠٠ ميجا و{arabicDigits(Math.round(AUDIO_MAX_SECONDS / 60))} دقايق</small></span>}
         </label>
         <div className="tx-row tx-file-actions">
-          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runFile()} disabled={busy || !file}>{busy ? 'شغّال…' : 'ابدأ التفريغ'}</button>
-          {file && !busy && <button type="button" className="tx-btn tx-btn-quiet" onClick={() => pickFile(null)}>شيل الملف</button>}
+          <button type="button" className="tx-btn tx-btn-primary" onClick={() => void runFile()} disabled={busy || !file}>{busy ? t('شغّال…') : t('ابدأ التفريغ')}</button>
+          {file && !busy && <button type="button" className="tx-btn tx-btn-quiet" onClick={() => pickFile(null)}>{t('شيل الملف')}</button>}
         </div>
-        <p className="tx-hint">الفيديو نفسه ما بيطلعش من جهازك: بنسحب منه مسار الصوت بس ونحوّله نص، والملف ما بيتخزن على السيرفر.</p>
+        <p className="tx-hint">{t('الفيديو نفسه ما بيطلعش من جهازك: بنسحب منه مسار الصوت بس ونحوّله نص، والملف ما بيتخزن على السيرفر.')}</p>
       </>}
 
       {error && <p className="tx-error">{error}</p>}
@@ -1005,15 +1008,15 @@ export function Transcribe() {
 
     {(saved.length > 0 || savedState === 'error' || pending) && <section className="tx-card tx-saved">
       <div className="tx-card-head">
-        <h2>تفريغاتك المحفوظة</h2>
+        <h2>{t('تفريغاتك المحفوظة')}</h2>
         <span>{saved.length ? `${saved.length.toLocaleString('en-US')} تفريغ` : ''}</span>
       </div>
       {pending && <div className="tx-pending">
-        <span>فيه تفريغ من مرة سابقة محفوظ على الجهاز ده ولسه ما اتحفظش على السيرفر.</span>
-        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void persist(pending)}>حفظ تاني</button>
+        <span>{t('فيه تفريغ من مرة سابقة محفوظ على الجهاز ده ولسه ما اتحفظش على السيرفر.')}</span>
+        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void persist(pending)}>{t('حفظ تاني')}</button>
       </div>}
-      {savedState === 'error' && <p className="tx-empty">معرفناش نجيب التفريغات من السيرفر دلوقتي. حدّث الصفحة وجرّب تاني.</p>}
-      {savedState !== 'error' && saved.length === 0 && <p className="tx-empty">لسه مفيش تفريغ محفوظ في المساحة دي. أول تفريغ بيتحفظ لوحده.</p>}
+      {savedState === 'error' && <p className="tx-empty">{t('معرفناش نجيب التفريغات من السيرفر دلوقتي. حدّث الصفحة وجرّب تاني.')}</p>}
+      {savedState !== 'error' && saved.length === 0 && <p className="tx-empty">{t('لسه مفيش تفريغ محفوظ في المساحة دي. أول تفريغ بيتحفظ لوحده.')}</p>}
       <ul className="tx-saved-list">
         {saved.map(item => <li key={item.id} className={`tx-saved-row ${activeId === item.id ? 'is-active' : ''}`}>
           <div className="tx-saved-main">
@@ -1028,17 +1031,17 @@ export function Transcribe() {
                       if (event.key === 'Enter') { event.preventDefault(); void saveTitle(item) }
                       if (event.key === 'Escape') { event.preventDefault(); cancelTitleEdit() }
                     }}
-                    aria-label="عنوان التفريغ"
+                    aria-label={t('عنوان التفريغ')}
                     maxLength={140}
                   />
                   <button type="button" className="tx-btn tx-btn-primary" onClick={() => void saveTitle(item)} disabled={titleBusy}>{titleBusy ? 'بيتحفظ…' : 'حفظ'}</button>
-                  <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTitleEdit} disabled={titleBusy}>إلغاء</button>
+                  <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTitleEdit} disabled={titleBusy}>{t('إلغاء')}</button>
                 </div>
               : <div className="tx-title-row">
                   <button type="button" className="tx-saved-title" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
                     {item.title?.trim() || 'تفريغ محفوظ'}
                   </button>
-                  <button type="button" className="tx-title-edit-btn" aria-label={`تعديل عنوان ${item.title || 'التفريغ'}`} title="تعديل العنوان" onClick={() => startTitleEdit(item)} disabled={busy}>
+                  <button type="button" className="tx-title-edit-btn" aria-label={`تعديل عنوان ${item.title || 'التفريغ'}`} title={t('تعديل العنوان')} onClick={() => startTitleEdit(item)} disabled={busy}>
                     <Pencil size={13} />
                   </button>
                 </div>}
@@ -1057,7 +1060,7 @@ export function Transcribe() {
             <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void openSaved(item.id)} disabled={openingId === item.id || busy}>
               {openingId === item.id ? 'بيفتح…' : 'افتح'}
             </button>
-            <button type="button" className="tx-btn tx-btn-quiet" aria-label={`حذف تفريغ ${item.url}`} title="حذف" onClick={() => setDeleteId(item.id)} disabled={busy}>
+            <button type="button" className="tx-btn tx-btn-quiet" aria-label={`حذف تفريغ ${item.url}`} title={t('حذف')} onClick={() => setDeleteId(item.id)} disabled={busy}>
               <Trash2 size={15} />
             </button>
           </div>
@@ -1086,7 +1089,7 @@ export function Transcribe() {
     {done && <div className="tx-results">
       {saveState !== 'idle' && <p className={`tx-save-note is-${saveState}`}>
         {saveState === 'saving' ? 'بنحفظ التفريغ في المساحة…' : saveState === 'saved' ? 'التفريغ اتحفظ في المساحة، وهتلاقيه في «تفريغاتك المحفوظة» من أي جهاز.' : saveNote}
-        {saveState === 'failed' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { if (lastPayload.current) void persist(lastPayload.current) }}>حفظ تاني</button>}
+        {saveState === 'failed' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { if (lastPayload.current) void persist(lastPayload.current) }}>{t('حفظ تاني')}</button>}
       </p>}
       {failedCount > 0 && <p className="tx-note">فيه {failedCount} مقطع فشل بعد محاولتين. النص المعروض ناقص الجزء ده، وباقي المقاطع مكتملة.</p>}
 
@@ -1106,8 +1109,8 @@ export function Transcribe() {
       {result && <section className="tx-card tx-dialect">
         <div className="tx-dialect-row">
           <label className="tx-dialect-field">
-            <span>لهجة التوليد</span>
-            <select value={dialectChoice} onChange={event => setDialectChoice(event.target.value)} aria-label="لهجة التوليد">
+            <span>{t('لهجة التوليد')}</span>
+            <select value={dialectChoice} onChange={event => setDialectChoice(event.target.value)} aria-label={t('لهجة التوليد')}>
               {dialectOptions(brandDialectCode ? dialectName(brandDialectCode) : 'مش محددة').map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
             </select>
           </label>
@@ -1131,13 +1134,13 @@ export function Transcribe() {
       </div>
 
       {tab === 'transcript' && <section className="tx-card">
-        <div className="tx-card-head"><h2>النص الكامل</h2><span>{result.transcript.length.toLocaleString('en-US')} حرف</span></div>
+        <div className="tx-card-head"><h2>{t('النص الكامل')}</h2><span>{result.transcript.length.toLocaleString('en-US')} حرف</span></div>
         {editingTranscript
           ? <>
-              <textarea className="tx-edit" dir="rtl" rows={14} value={draftTranscript} onChange={event => setDraftTranscript(event.target.value)} disabled={editBusy} aria-label="تعديل نص التفريغ" />
+              <textarea className="tx-edit" dir="rtl" rows={14} value={draftTranscript} onChange={event => setDraftTranscript(event.target.value)} disabled={editBusy} aria-label={t('تعديل نص التفريغ')} />
               <div className="tx-derived-actions">
                 <button type="button" className="tx-btn tx-btn-primary" onClick={() => void saveTranscriptEdit()} disabled={editBusy}>{editBusy ? 'بيتحفظ…' : 'حفظ التعديل'}</button>
-                <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTranscriptEdit} disabled={editBusy}>إلغاء</button>
+                <button type="button" className="tx-btn tx-btn-ghost" onClick={cancelTranscriptEdit} disabled={editBusy}>{t('إلغاء')}</button>
               </div>
               {editError && <p className="tx-error">{editError}</p>}
             </>
@@ -1145,30 +1148,30 @@ export function Transcribe() {
               <div className="tx-transcript" dir="rtl">{result.transcript}</div>
               <div className="tx-derived-actions">
                 <button type="button" className="tx-btn tx-btn-primary" onClick={() => void fillFromTranscript()} disabled={fillBusy}>{fillBusy ? 'بعبّي الطلب…' : 'املا الطلب من التفريغ'}</button>
-                <button type="button" className="tx-btn tx-btn-ghost" onClick={startTranscriptEdit}>عدّل النص</button>
+                <button type="button" className="tx-btn tx-btn-ghost" onClick={startTranscriptEdit}>{t('عدّل النص')}</button>
               </div>
               {fillError && <p className="tx-error">{fillError}</p>}
-              <p className="tx-hint">«املا الطلب» بيفتح الاستوديو بالنوع والمنصة والشكل والهدف، والنص بينزل في خانة «فكرة المحتوى» — تعدّله قبل التوليد.</p>
+              <p className="tx-hint">{t('«املا الطلب» بيفتح الاستوديو بالنوع والمنصة والشكل والهدف، والنص بينزل في خانة «فكرة المحتوى» — تعدّله قبل التوليد.')}</p>
             </>}
       </section>}
 
       {tab === 'summary' && <section className="tx-card">
-        <div className="tx-card-head"><h2>الملخص</h2><span className={result.summary ? '' : 'tx-missing'}>{result.summary ? 'جاهز' : 'ناقص'}</span></div>
-        {result.summary ? <p className="tx-summary">{result.summary}</p> : <p className="tx-empty">الملخص ما جاش. الزر تحت بيعيد النداء على النص المحفوظ — مش على الفيديو.</p>}
+        <div className="tx-card-head"><h2>{t('الملخص')}</h2><span className={result.summary ? '' : 'tx-missing'}>{result.summary ? 'جاهز' : 'ناقص'}</span></div>
+        {result.summary ? <p className="tx-summary">{result.summary}</p> : <p className="tx-empty">{t('الملخص ما جاش. الزر تحت بيعيد النداء على النص المحفوظ — مش على الفيديو.')}</p>}
         <div className="tx-derived-actions">
           <button type="button" className="tx-btn tx-btn-primary" onClick={() => void regenerateCore()} disabled={coreBusy || allState.running}>
             {coreBusy ? 'بيتولّد…' : result.summary ? 'أعد التوليد' : 'ولّد الملخص'}
           </button>
         </div>
         {coreError && <p className="tx-error">{coreError}</p>}
-        <p className="tx-hint">الملخص وأفكار ريل بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.</p>
+        <p className="tx-hint">{t('الملخص وأفكار ريل بيتولّدوا من نفس النداء، فلو واحد فيهم ناقص الزر بيجيب الاتنين.')}</p>
       </section>}
 
       {SHAPES.map(spec => tab === spec.id && <section className="tx-card" key={spec.id}>
         <div className="tx-card-head"><h2>{spec.label}</h2>
           <span className={derived[spec.id]?.ideas?.length ? '' : 'tx-missing'}>{derived[spec.id]?.ideas?.length ? `${arabicDigits(derived[spec.id].ideas!.length)} فكرة` : 'ناقص'}</span>
-          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx(spec.label, derived[spec.id].ideas!.map((idea, index) => ({ idea, body: derived[spec.id]?.pieces?.[String(index)]?.body, cta: derived[spec.id]?.pieces?.[String(index)]?.cta })), { brand: brand.brandName }) }}>تنزيل كل الأفكار (Word)</button>}
-          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>امسح اللي اتولد وابدأ من جديد</button>}
+          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadIdeasDocx(spec.label, derived[spec.id].ideas!.map((idea, index) => ({ idea, body: derived[spec.id]?.pieces?.[String(index)]?.body, cta: derived[spec.id]?.pieces?.[String(index)]?.cta })), { brand: brand.brandName }) }}>{t('تنزيل كل الأفكار (Word)')}</button>}
+          {!!derived[spec.id]?.ideas?.length && <button type="button" className="tx-btn tx-btn-quiet tx-clear" onClick={() => clearShape(spec.id)} disabled={busyShape !== null || allState.running}>{t('امسح اللي اتولد وابدأ من جديد')}</button>}
         </div>
         {spec.id === 'reel' && (() => {
           const base = reelTargetFor(result?.duration || 0, (result?.transcript || '').length)
@@ -1179,7 +1182,7 @@ export function Transcribe() {
               ? `افتراضي مقتبس من مدة الفيديو ${clock(result?.duration || 0)}`
               : 'افتراضي مقتبس من طول النص'
           return <div className="tx-reel-target">
-            <label htmlFor="tx-reel-target">طول الريل المستهدف</label>
+            <label htmlFor="tx-reel-target">{t('طول الريل المستهدف')}</label>
             <select id="tx-reel-target" value={value} onChange={event => setReelTarget(Number(event.target.value))}>
               {REEL_TARGET_CHOICES.map(choice => <option key={choice.seconds} value={choice.seconds}>{choice.label}</option>)}
               {!REEL_TARGET_CHOICES.some(choice => choice.seconds === value) && <option value={value}>{minutesLabel(value)}</option>}
@@ -1189,7 +1192,7 @@ export function Transcribe() {
         })()}
         {!(derived[spec.id]?.ideas?.length) ? <>
           <p className="tx-empty">{spec.hint}. الأول بنجيب قايمة أفكار من التفريغ (نداء واحد)، وبعدها أنت تختار اللي يتولّد.</p>
-          {!activeId && <p className="tx-note">التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.</p>}
+          {!activeId && <p className="tx-note">{t('التفريغ لسه ما اتحفظش على السيرفر، والأفكار بتتحفظ معاه. جرّب «حفظ تاني» فوق الأول.')}</p>}
           <div className="tx-derived-actions">
             {/* أفكار الريل بتيجي من نفس نداء الملخص: مكالمة واحدة، نفس التكلفة. */}
             <button type="button" className="tx-btn tx-btn-primary"
@@ -1222,8 +1225,8 @@ export function Transcribe() {
                     </span>}
                   </div>
                   <div className="tx-idea-btns">
-                    <button type="button" className="tx-btn tx-btn-quiet" onClick={() => { void navigator.clipboard?.writeText(`${idea.hook || idea.title}${idea.angle ? `\n${idea.angle}` : ''}`) }}>نسخ الفكرة</button>
-                    <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendToStudio({ title: idea.title, hook: idea.hook || '', angle: idea.angle || '', start: idea.start || '', end: idea.end || '', seconds: idea.seconds })}>ابدأ منها في الاستوديو</Link>
+                    <button type="button" className="tx-btn tx-btn-quiet" onClick={() => { void navigator.clipboard?.writeText(`${idea.hook || idea.title}${idea.angle ? `\n${idea.angle}` : ''}`) }}>{t('نسخ الفكرة')}</button>
+                    <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendToStudio({ title: idea.title, hook: idea.hook || '', angle: idea.angle || '', start: idea.start || '', end: idea.end || '', seconds: idea.seconds })}>{t('ابدأ منها في الاستوديو')}</Link>
                     {!piece && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
                       {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'ولّد'}
                     </button>}
@@ -1247,11 +1250,11 @@ export function Transcribe() {
                     {spec.id !== 'reel' && spec.id !== 'carousel' && <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index)} disabled={imgBusy !== null || allState.running}>
                       {imgBusy === rowKey ? 'بيتصوّر…' : images[rowKey] ? 'صورة تانية' : 'صورة'}
                     </button>}
-                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>نسخ</button>
-                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName, images: spec.id === 'carousel' ? Object.fromEntries(Object.entries(images).filter(([key]) => key.startsWith(`${rowKey}#`)).map(([key, value]) => [Number(key.split('#')[1]), value.composed])) : (images[rowKey] ? { 0: images[rowKey].composed } : {}) }) }}>تنزيل Word</button>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void navigator.clipboard?.writeText(shapeText(piece)) }}>{t('نسخ')}</button>
+                    <button type="button" className="tx-btn tx-btn-ghost" onClick={() => { void downloadShapeDocx(piece, spec.label, { brand: brand.brandName, images: spec.id === 'carousel' ? Object.fromEntries(Object.entries(images).filter(([key]) => key.startsWith(`${rowKey}#`)).map(([key, value]) => [Number(key.split('#')[1]), value.composed])) : (images[rowKey] ? { 0: images[rowKey].composed } : {}) }) }}>{t('تنزيل Word')}</button>
                     {spec.id === 'reel'
-                      ? <button type="button" className="tx-btn tx-btn-ghost" onClick={() => openReelInStudio(piece)}>افتح السكريبت في الاستوديو</button>
-                      : <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>ابدأ منه في الاستوديو</Link>}
+                      ? <button type="button" className="tx-btn tx-btn-ghost" onClick={() => openReelInStudio(piece)}>{t('افتح السكريبت في الاستوديو')}</button>
+                      : <Link className="tx-btn tx-btn-ghost" to="/content-studio" onClick={() => sendShapeToStudio(piece)}>{t('ابدأ منه في الاستوديو')}</Link>}
                     <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runIdea(spec.id, index)} disabled={busyShape !== null || allState.running}>
                       {busyShape === rowKey ? 'بيتولّد…' : failed ? 'حاول مرة أخرى' : 'أعد التوليد'}
                     </button>
@@ -1279,10 +1282,10 @@ export function Transcribe() {
                     <figcaption>
                       <span>{aspectFor(spec.id).label} · {spec.label}</span>
                       <span className="tx-image-actions">
-                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].composed, `siyaq-${spec.id}-${index + 1}.jpg`)}>تنزيل الصورة</button>
-                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].photo, `siyaq-${spec.id}-${index + 1}-photo.jpg`)}>الصورة الأصلية</button>
-                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index)} disabled={imgBusy !== null}>صورة تانية</button>
-                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => dropImage(rowKey)}>حذف الصورة</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].composed, `siyaq-${spec.id}-${index + 1}.jpg`)}>{t('تنزيل الصورة')}</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => downloadImage(images[rowKey].photo, `siyaq-${spec.id}-${index + 1}-photo.jpg`)}>{t('الصورة الأصلية')}</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => void runImage(spec.id, index)} disabled={imgBusy !== null}>{t('صورة تانية')}</button>
+                        <button type="button" className="tx-btn tx-btn-ghost" onClick={() => dropImage(rowKey)}>{t('حذف الصورة')}</button>
                       </span>
                     </figcaption>
                   </figure>}
@@ -1296,14 +1299,14 @@ export function Transcribe() {
     </div>}
 
     {deleting && <Modal
-      title="حذف تفريغ"
+      title={t('حذف تفريغ')}
       onClose={() => setDeleteId(null)}
       footer={<>
-        <button className="button button-outline" onClick={() => setDeleteId(null)}>إلغاء</button>
-        <button className="button button-danger" onClick={() => void removeSaved(deleting.id)}>حذف نهائي</button>
+        <button className="button button-outline" onClick={() => setDeleteId(null)}>{t('إلغاء')}</button>
+        <button className="button button-danger" onClick={() => void removeSaved(deleting.id)}>{t('حذف نهائي')}</button>
       </>}
     >
-      <p>هيتحذف التفريغ ده نهائيًا من المساحة: النص والملخص وأفكار الـReels. الحذف ما بيترجعش.</p>
+      <p>{t('هيتحذف التفريغ ده نهائيًا من المساحة: النص والملخص وأفكار الـReels. الحذف ما بيترجعش.')}</p>
       <p className="tx-saved-link" dir="ltr">{deleting.url}</p>
     </Modal>}
   </div>

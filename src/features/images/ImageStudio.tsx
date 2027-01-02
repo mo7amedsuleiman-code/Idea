@@ -4,6 +4,7 @@
 // واحد: المحرك بيكتب الست خانات، والوركر يبعتهم لـflux، وبعدها التطبيق بيركّب
 // النص العربي على الصورة في المتصفح. الصورة بتفضل في الذاكرة بس.
 
+import { t as tr } from '../../i18n'
 import { useMemo, useState } from 'react'
 import { Image as ImageIcon, Sparkles } from 'lucide-react'
 import { useSession } from '../../lib/session'
@@ -189,41 +190,41 @@ export function ImageStudio() {
 
   return <div className="img-page">
     <header className="img-head">
-      <span className="tx-eyebrow">توليد صور</span>
-      <h1>صورة من نصك أو من قطعة جاهزة</h1>
-      <p>المحرك بيكتب وصف الصورة، وموديل الصور بيرسمها، والتطبيق بيحط النص العربي عليها بخط العلامة — من غير أي حروف جوه الصورة نفسها.</p>
+      <span className="tx-eyebrow">{tr('توليد صور')}</span>
+      <h1>{tr('صورة من نصك أو من قطعة جاهزة')}</h1>
+      <p>{tr('المحرك بيكتب وصف الصورة، وموديل الصور بيرسمها، والتطبيق بيحط النص العربي عليها بخط العلامة — من غير أي حروف جوه الصورة نفسها.')}</p>
     </header>
 
     <section className="tx-card">
-      <div className="tx-card-head"><h2>المصدر</h2><span>{source === 'text' ? 'نص جديد' : chosen ? 'قطعة محفوظة' : 'اختار قطعة'}</span></div>
+      <div className="tx-card-head"><h2>{tr('المصدر')}</h2><span>{source === 'text' ? 'نص جديد' : chosen ? 'قطعة محفوظة' : 'اختار قطعة'}</span></div>
       <div className="img-source-tabs">
-        <button type="button" className={`img-chip ${source === 'text' ? 'is-on' : ''}`} onClick={() => setSource('text')}>نص جديد</button>
-        <button type="button" className={`img-chip ${source === 'piece' ? 'is-on' : ''}`} onClick={() => setSource('piece')}>من قطعة محفوظة</button>
+        <button type="button" className={`img-chip ${source === 'text' ? 'is-on' : ''}`} onClick={() => setSource('text')}>{tr('نص جديد')}</button>
+        <button type="button" className={`img-chip ${source === 'piece' ? 'is-on' : ''}`} onClick={() => setSource('piece')}>{tr('من قطعة محفوظة')}</button>
       </div>
 
       {source === 'text'
         ? <label className="img-field">
-          <span>النص</span>
-          <textarea rows={5} value={text} onChange={event => useText(event.target.value)} placeholder="اكتب الفكرة أو الفقرة اللي عايز صورة عنها" aria-label="نص الصورة" />
-          <small className="field-note">أول سطر قوي في النص هو اللي بيتحط على الصورة، وتقدر تعدّله تحت قبل التنزيل.</small>
+          <span>{tr('النص')}</span>
+          <textarea rows={5} value={text} onChange={event => useText(event.target.value)} placeholder={tr('اكتب الفكرة أو الفقرة اللي عايز صورة عنها')} aria-label={tr('نص الصورة')} />
+          <small className="field-note">{tr('أول سطر قوي في النص هو اللي بيتحط على الصورة، وتقدر تعدّله تحت قبل التنزيل.')}</small>
         </label>
         : <>
           <label className="img-field">
-            <span>القطعة</span>
-            <select value={pieceId} onChange={event => pickPiece(event.target.value)} aria-label="قطعة محفوظة">
-              <option value="">اختار قطعة…</option>
+            <span>{tr('القطعة')}</span>
+            <select value={pieceId} onChange={event => pickPiece(event.target.value)} aria-label={tr('قطعة محفوظة')}>
+              <option value="">{tr('اختار قطعة…')}</option>
               {pieces.map(piece => <option key={piece.id} value={piece.id}>
                 {`${piece.formatLabel || piece.typeLabel || 'محتوى'} — ${piece.title || 'بدون عنوان'}`}
               </option>)}
             </select>
-            {pieces.length === 0 && <small className="field-note">مفيش قطع محفوظة في المكتبة لسه. اكتب نصك في «نص جديد» أو ولّد قطعة من الاستوديو.</small>}
+            {pieces.length === 0 && <small className="field-note">{tr('مفيش قطع محفوظة في المكتبة لسه. اكتب نصك في «نص جديد» أو ولّد قطعة من الاستوديو.')}</small>}
           </label>
           {chosen && <p className="img-piece-preview">{String(chosen.body || '').slice(0, 220)}{String(chosen.body || '').length > 220 ? '…' : ''}</p>}
         </>}
 
       <div className="img-row">
         <div className="img-field img-field-inline">
-          <span>المقاس</span>
+          <span>{tr('المقاس')}</span>
           <div className="img-chips">
             {ASPECT_CHOICES.map(choice => <button type="button" key={choice.id} className={`img-chip ${aspectId === choice.id ? 'is-on' : ''}`} onClick={() => setAspectId(choice.id)}>
               {choice.label}<small>{choice.hint}</small>
@@ -233,18 +234,18 @@ export function ImageStudio() {
       </div>
 
       <label className="img-field">
-        <span>ستايل الصور (اختياري)</span>
-        <textarea rows={2} value={styleOverride} onChange={event => setStyleOverride(event.target.value)} placeholder={brand.profile?.imageStyle || 'ستايل العلامة الافتراضي'} aria-label="ستايل الصور" />
-        <small className="field-note">فاضي = ستايل العلامة المحفوظ في البروفايل، ولو هو كمان فاضي بنستخدم الستايل الافتراضي.</small>
+        <span>{tr('ستايل الصور (اختياري)')}</span>
+        <textarea rows={2} value={styleOverride} onChange={event => setStyleOverride(event.target.value)} placeholder={brand.profile?.imageStyle || 'ستايل العلامة الافتراضي'} aria-label={tr('ستايل الصور')} />
+        <small className="field-note">{tr('فاضي = ستايل العلامة المحفوظ في البروفايل، ولو هو كمان فاضي بنستخدم الستايل الافتراضي.')}</small>
       </label>
 
       <label className="img-field">
-        <span>اربط الصورة بقطعة (اختياري)</span>
-        <select value={linkPieceId} onChange={event => setLinkPieceId(event.target.value)} aria-label="اربط بقطعة">
-          <option value="">بدون ربط</option>
+        <span>{tr('اربط الصورة بقطعة (اختياري)')}</span>
+        <select value={linkPieceId} onChange={event => setLinkPieceId(event.target.value)} aria-label={tr('اربط بقطعة')}>
+          <option value="">{tr('بدون ربط')}</option>
           {pieces.map(piece => <option key={piece.id} value={piece.id}>{`${piece.formatLabel || piece.typeLabel || 'محتوى'} — ${piece.title || 'بدون عنوان'}`}</option>)}
         </select>
-        <small className="field-note">لو ربطتها، بتظهر مع نص القطعة في نفس إدخال المكتبة، وبتنزل معاها عند الاعتماد.</small>
+        <small className="field-note">{tr('لو ربطتها، بتظهر مع نص القطعة في نفس إدخال المكتبة، وبتنزل معاها عند الاعتماد.')}</small>
       </label>
 
       <div className="img-actions">
@@ -257,40 +258,40 @@ export function ImageStudio() {
     </section>
 
     <section className="tx-card">
-      <div className="tx-card-head"><h2>النص على الصورة</h2><span>{aspect.w}×{aspect.h}</span></div>
+      <div className="tx-card-head"><h2>{tr('النص على الصورة')}</h2><span>{aspect.w}×{aspect.h}</span></div>
       <div className="img-row">
         <label className="img-field">
-          <span>العنوان على الصورة</span>
-          <input value={heading} onChange={event => setHeading(event.target.value)} placeholder="عنوان قصير" aria-label="العنوان على الصورة" />
+          <span>{tr('العنوان على الصورة')}</span>
+          <input value={heading} onChange={event => setHeading(event.target.value)} placeholder={tr('عنوان قصير')} aria-label={tr('العنوان على الصورة')} />
         </label>
         <label className="img-field">
-          <span>السطر تحت العنوان</span>
-          <input value={line} onChange={event => setLine(event.target.value)} placeholder="سطر واحد" aria-label="السطر على الصورة" />
+          <span>{tr('السطر تحت العنوان')}</span>
+          <input value={line} onChange={event => setLine(event.target.value)} placeholder={tr('سطر واحد')} aria-label={tr('السطر على الصورة')} />
         </label>
       </div>
       <div className="img-actions">
-        <button type="button" className="button button-outline" onClick={() => void recompose()} disabled={!photo || busy}>طبّق النص</button>
+        <button type="button" className="button button-outline" onClick={() => void recompose()} disabled={!photo || busy}>{tr('طبّق النص')}</button>
         {composed && <button type="button" className="button button-outline" onClick={() => void saveToLibrary()} disabled={saving}>{saving ? 'بيتحفظ…' : 'حفظ في المكتبة'}</button>}
       </div>
       {savedNote && <p className="img-note">{savedNote}</p>}
 
       {composed
         ? <figure className="img-result">
-          <img src={composed} alt="الصورة بالنص العربي" />
+          <img src={composed} alt={tr('الصورة بالنص العربي')} />
           <figcaption>
             <span className="img-result-meta">{aspect.w}×{aspect.h} · {brand.brandName}</span>
             <span className="img-result-actions">
-              <button type="button" className="button button-outline button-small" onClick={() => downloadImage(composed, 'siyaq-image.jpg')}>تنزيل الصورة</button>
-              <button type="button" className="button button-outline button-small" onClick={() => downloadImage(photo, 'siyaq-image-photo.jpg')}>الصورة الأصلية</button>
-              <button type="button" className="button button-outline button-small" onClick={() => void generate()} disabled={busy}>صورة تانية</button>
-              <button type="button" className="button button-outline button-small" onClick={() => { setPhoto(''); setComposed(''); setPrompt(''); setSavedNote(''); setNote('الصورة اتشالت من الشاشة. تقدر تولّد واحدة تانية.'); }}>حذف الصورة</button>
+              <button type="button" className="button button-outline button-small" onClick={() => downloadImage(composed, 'siyaq-image.jpg')}>{tr('تنزيل الصورة')}</button>
+              <button type="button" className="button button-outline button-small" onClick={() => downloadImage(photo, 'siyaq-image-photo.jpg')}>{tr('الصورة الأصلية')}</button>
+              <button type="button" className="button button-outline button-small" onClick={() => void generate()} disabled={busy}>{tr('صورة تانية')}</button>
+              <button type="button" className="button button-outline button-small" onClick={() => { setPhoto(''); setComposed(''); setPrompt(''); setSavedNote(''); setNote('الصورة اتشالت من الشاشة. تقدر تولّد واحدة تانية.'); }}>{tr('حذف الصورة')}</button>
             </span>
           </figcaption>
         </figure>
-        : <p className="tx-empty"><ImageIcon size={16} /> لسه مفيش صورة. اكتب نص أو اختار قطعة، وبعدها اضغط «ولّد الصورة».</p>}
+        : <p className="tx-empty"><ImageIcon size={16} />{tr('لسه مفيش صورة. اكتب نص أو اختار قطعة، وبعدها اضغط «ولّد الصورة».')}</p>}
 
-      {prompt && <details className="img-prompt"><summary>البرومبت اللي راح للموديل</summary><p dir="ltr">{prompt}</p></details>}
-      {composed && !savedNote && <p className="img-note">الصورة في الشاشة بس لحد ما تحفظها: لو عملت تحديث للصفحة، بتروح وبتتولد تاني. لو ربطتها بقطعة، بتتحفظ معاها على طول.</p>}
+      {prompt && <details className="img-prompt"><summary>{tr('البرومبت اللي راح للموديل')}</summary><p dir="ltr">{prompt}</p></details>}
+      {composed && !savedNote && <p className="img-note">{tr('الصورة في الشاشة بس لحد ما تحفظها: لو عملت تحديث للصفحة، بتروح وبتتولد تاني. لو ربطتها بقطعة، بتتحفظ معاها على طول.')}</p>}
     </section>
   </div>
 }

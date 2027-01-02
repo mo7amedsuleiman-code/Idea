@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, CheckCircle2, FileText, Globe2, History, IdCard, LifeBuoy, Plus, Save, ShieldCheck, Trash2, Users } from 'lucide-react'
@@ -52,10 +53,10 @@ export function BrandIntelligence() {
 
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
-    title="هوية علامتك التجارية"
-    subtitle="المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في نسخة واحدة."
+    title={tr('هوية علامتك التجارية')}
+    subtitle={tr('المرجع المعتمد لهوية علامتك، جمهورها، نبرتها، وقيودها في نسخة واحدة.')}
     actions={<>
-      <button className="button button-outline" onClick={() => store.saveNow()}><Save size={16} /> حفظ</button>
+      <button className="button button-outline" onClick={() => store.saveNow()}><Save size={16} />{tr('حفظ')}</button>
     </>}
   />
 
@@ -65,10 +66,10 @@ export function BrandIntelligence() {
   // بيفتح حاجة.
   const identityActions = <div className="bi-identity-pair">
     <div className="bi-identity-buttons">
-      <Link className="button button-primary" to="/discovery"><IdCard size={16} /> ابني هوية (DNA) العلامة</Link>
+      <Link className="button button-primary" to="/discovery"><IdCard size={16} />{tr('ابني هوية (DNA) العلامة')}</Link>
       <button type="button" className="button button-outline bi-help-inert" aria-disabled="true" tabIndex={-1}><LifeBuoy size={16} /> اطلب مساعدة {PRODUCT.name}</button>
     </div>
-    <p>البناء ذاتي ومجاني، والمساعدة اختيارية.</p>
+    <p>{tr('البناء ذاتي ومجاني، والمساعدة اختيارية.')}</p>
   </div>
 
   if (state === 'loading') return <div className="brand-page">{head}<Skeletons rows={4} /></div>
@@ -76,7 +77,7 @@ export function BrandIntelligence() {
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty' || store.fields.length === 0) return <div className="brand-page">{head}
     {identityActions}
-    <EmptyState title="ملف العلامة فاضي" text="لسه مفيش هوية محفوظة. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." icon={<FileText size={20} />} />
+    <EmptyState title={tr('ملف العلامة فاضي')} text="لسه مفيش هوية محفوظة. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل الاعتماد." icon={<FileText size={20} />} />
   </div>
 
   return <div className="brand-page">
@@ -88,17 +89,17 @@ export function BrandIntelligence() {
         <div className="panel bi-tab-panel">
           <Tabs items={tabs.map(t => ({ ...t, badge: pendingInTab(t.id) ? arabicDigits(pendingInTab(t.id)) : undefined }))} value={tab} onChange={setTab} />
           <p className="bi-layer-note">{layerNotes[tab]} السوق في شاشة «الأسواق واللهجات»، والقناة بتتحدد في كل طلب.</p>
-          {store.extracts.filter(extract => !extract.accepted).length > 0 && <p className="bi-note">فيه {arabicDigits(store.extracts.filter(extract => !extract.accepted).length)} حقل مستخرج من مستنداتك لسه محتاج مراجعة قبل ما يدخل الهوية. <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
+          {store.extracts.filter(extract => !extract.accepted).length > 0 && <p className="bi-note">فيه {arabicDigits(store.extracts.filter(extract => !extract.accepted).length)} حقل مستخرج من مستنداتك لسه محتاج مراجعة قبل ما يدخل الهوية. <Link className="text-button" to="/discovery">{tr('افتح استوديو الاكتشاف')}<ArrowDownLeft size={14} /></Link></p>}
           <div className="bi-fields">
             {tabFields.map(field => <FieldBlock key={field.id} field={field} />)}
-            {tabEmpty && <p className="muted-note">مفيش حقول في القسم ده لسه. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل ما تعتمدها: <Link className="text-button" to="/discovery">افتح استوديو الاكتشاف <ArrowDownLeft size={14} /></Link></p>}
+            {tabEmpty && <p className="muted-note">{tr('مفيش حقول في القسم ده لسه. ابدأ جلسة اكتشاف، والمنصة تستخرج الحقول وتوريك إياها قبل ما تعتمدها:')}<Link className="text-button" to="/discovery">{tr('افتح استوديو الاكتشاف')}<ArrowDownLeft size={14} /></Link></p>}
           </div>
 
           {tab === 'audience' && <EntrySection tab="audience" />}
 
           {tab === 'voice' && <div className="bi-rules">
-            <div className="bi-subhead"><h3>قواعد النبرة</h3><Link className="text-button" to="/writing-profiles">أنماط الكتابة <ArrowDownLeft size={14} /></Link></div>
-            <p className="muted-note">قواعد النبرة بقت جوه نمط الكتابة نفسه: افتح «أنماط الكتابة» واكتب «نقول» و«لا نقول» في النمط اللي بتستخدمه.</p>
+            <div className="bi-subhead"><h3>{tr('قواعد النبرة')}</h3><Link className="text-button" to="/writing-profiles">{tr('أنماط الكتابة')}<ArrowDownLeft size={14} /></Link></div>
+            <p className="muted-note">{tr('قواعد النبرة بقت جوه نمط الكتابة نفسه: افتح «أنماط الكتابة» واكتب «نقول» و«لا نقول» في النمط اللي بتستخدمه.')}</p>
           </div>}
 
           {tab === 'facts' && <EntrySection tab="facts" />}
@@ -110,7 +111,7 @@ export function BrandIntelligence() {
           <div className="bi-completion-top">
             <div>
               <Badge tone="success">النسخة الحالية: {store.versionOrdinalOf(store.activeVersion?.id)}</Badge>
-              <h3>اكتمال الهوية</h3>
+              <h3>{tr('اكتمال الهوية')}</h3>
               <p>{arabicDigits(store.fields.filter(f => f.value.trim().length > 0).length)} من {arabicDigits(store.fields.length)} حقلًا مكتملًا</p>
             </div>
             <div className="bi-donut" style={{ background: `conic-gradient(var(--primary) 0 ${store.completion}%,var(--border) ${store.completion}% 100%)` }}>
@@ -129,21 +130,21 @@ export function BrandIntelligence() {
             })}
           </div>
           <div className="bi-completion-foot">
-            <span>آخر تحديث: بيتحفظ تلقائيًا</span>
-            <Link className="text-button" to="/dna-versions"><History size={14} /> نسخ الهوية</Link>
+            <span>{tr('آخر تحديث: بيتحفظ تلقائيًا')}</span>
+            <Link className="text-button" to="/dna-versions"><History size={14} />{tr('نسخ الهوية')}</Link>
           </div>
         </section>
 
         <section className="panel bi-side-card">
-          <h3>روابط سريعة</h3>
-          <Link to="/writing-profiles"><Pen /> أنماط الكتابة<span>٣ أنماط</span></Link>
-          <Link to="/markets"><Globe2 size={15} /> الأسواق واللهجات<span>٤ أسواق</span></Link>
-          <Link to="/discovery"> استوديو الاكتشاف<span>٧ أسئلة</span></Link>
+          <h3>{tr('روابط سريعة')}</h3>
+          <Link to="/writing-profiles"><Pen />{tr('أنماط الكتابة')}<span>{tr('٣ أنماط')}</span></Link>
+          <Link to="/markets"><Globe2 size={15} />{tr('الأسواق واللهجات')}<span>{tr('٤ أسواق')}</span></Link>
+          <Link to="/discovery">{tr('استوديو الاكتشاف')}<span>{tr('٧ أسئلة')}</span></Link>
         </section>
 
         <section className="panel bi-side-card">
-          <h3>الحفظ</h3>
-          <p>أي تعديل في الهوية بيتحفظ فورًا وبيدخل التوليد على طول — مفيش خطوة اعتماد.</p>
+          <h3>{tr('الحفظ')}</h3>
+          <p>{tr('أي تعديل في الهوية بيتحفظ فورًا وبيدخل التوليد على طول — مفيش خطوة اعتماد.')}</p>
         </section>
       </aside>
     </div>
@@ -214,7 +215,7 @@ function FieldBlock({ field }: { field: DnaField }) {
       ? <>
           {field.value.trim()
             ? <p className="bi-field-value">{field.value}</p>
-            : <p className="bi-field-value bi-field-empty">لسه فاضي. اضغط «اكتب» واملأه، وهيتحفظ معتمد على طول.</p>}
+            : <p className="bi-field-value bi-field-empty">{tr('لسه فاضي. اضغط «اكتب» واملأه، وهيتحفظ معتمد على طول.')}</p>}
           <div className="bi-field-actions">
             <button className="button button-outline button-small" onClick={start}>{field.value.trim() ? 'تعديل' : 'اكتب'}</button>
           </div>
@@ -222,12 +223,12 @@ function FieldBlock({ field }: { field: DnaField }) {
       : <>
           <GrowingTextarea value={draft} onChange={setDraft} label={field.label} max={max} />
           <div className="bi-field-actions">
-            <button className="button button-primary button-small" onClick={() => { store.editField(field.id, draft); setEditing(false) }}>حفظ التعديل</button>
-            {approved && <button className="button button-outline button-small" onClick={() => { setDraft(field.value); setEditing(false) }}>إلغاء</button>}
+            <button className="button button-primary button-small" onClick={() => { store.editField(field.id, draft); setEditing(false) }}>{tr('حفظ التعديل')}</button>
+            {approved && <button className="button button-outline button-small" onClick={() => { setDraft(field.value); setEditing(false) }}>{tr('إلغاء')}</button>}
           </div>
         </>}
     <small className="bi-field-meta">
-      {field.source ? <><FileText size={12} /> المصدر: {field.source}</> : <>مصدر غير محدد</>}
+      {field.source ? <><FileText size={12} /> المصدر: {field.source}</> : <>{tr('مصدر غير محدد')}</>}
       {field.hint ? <em> · {field.hint}</em> : null}
       {max === undefined
         ? <span className="bi-field-count bi-field-open">{arabicDigits(shown.length)} حرفًا · قائمة بلا حد</span>
@@ -292,11 +293,11 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
       <button className="button button-outline" onClick={() => { void store.suggestSegments() }} disabled={store.suggesting}> {store.suggesting ? 'بجيب اقتراحات…' : 'اقترح شرائح'}
       </button>
       {/* الحصة مشتركة والمكالمة الفاشلة بتتحسب: الشخص لازم يعرف إن الضغطة مكالمة. */}
-      <small className="bi-suggest-note">ضغطة واحدة = مكالمة واحدة للمحرك، وما بتتكررش لوحدها. الاقتراحات بتوصلك للمراجعة هنا، وما بتتحطش في الهوية غير لما تقبلها.</small>
+      <small className="bi-suggest-note">{tr('ضغطة واحدة = مكالمة واحدة للمحرك، وما بتتكررش لوحدها. الاقتراحات بتوصلك للمراجعة هنا، وما بتتحطش في الهوية غير لما تقبلها.')}</small>
     </div>}
     {tab === 'audience' && store.segmentIdeas.length > 0 && <div className="bi-ideas">
       <div className="bi-subhead">
-        <h3> اقتراحات من الهوية</h3>
+        <h3>{tr('اقتراحات من الهوية')}</h3>
         <span>{arabicDigits(store.segmentIdeas.length)} اقتراح — مش في الهوية لسه</span>
       </div>
       {store.segmentIdeas.map(idea => <div className="bi-entry bi-idea" key={idea.id}>
@@ -307,8 +308,8 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
           <textarea rows={3} maxLength={DEFAULT_FIELD_MAX} value={idea.detail} onChange={event => store.editIdea(idea.id, { detail: event.target.value })} />
         </label>
         <div className="bi-field-actions">
-          <button className="button button-primary button-small" disabled={!idea.name.trim() || !idea.detail.trim()} onClick={() => store.acceptIdea(idea.id)}><Plus size={14} /> أضف للهوية</button>
-          <button className="button button-outline button-small bi-entry-remove" onClick={() => store.dropIdea(idea.id)}><Trash2 size={14} /> حذف</button>
+          <button className="button button-primary button-small" disabled={!idea.name.trim() || !idea.detail.trim()} onClick={() => store.acceptIdea(idea.id)}><Plus size={14} />{tr('أضف للهوية')}</button>
+          <button className="button button-outline button-small bi-entry-remove" onClick={() => store.dropIdea(idea.id)}><Trash2 size={14} />{tr('حذف')}</button>
         </div>
       </div>)}
     </div>}
@@ -327,8 +328,8 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
                   <textarea rows={3} value={editText} onChange={e => setEditText(e.target.value)} />
                 </label>
                 <div className="bi-field-actions">
-                  <button className="button button-primary button-small" disabled={!editName.trim()} onClick={() => { store.editField(row.id, editText, editName); setEditingId(null) }}>حفظ التعديل</button>
-                  <button className="button button-outline button-small" onClick={() => setEditingId(null)}>إلغاء</button>
+                  <button className="button button-primary button-small" disabled={!editName.trim()} onClick={() => { store.editField(row.id, editText, editName); setEditingId(null) }}>{tr('حفظ التعديل')}</button>
+                  <button className="button button-outline button-small" onClick={() => setEditingId(null)}>{tr('إلغاء')}</button>
                 </div>
               </>
             : <>
@@ -336,8 +337,8 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
                 <p className="bi-entry-text">{row.value.trim() || 'لسه فاضي.'}</p>
                 {trail.length > 0 && <small className="bi-field-trail"><History size={12} /> {trail.join(' · ')}</small>}
                 <div className="bi-field-actions">
-                  <button className="button button-outline button-small" onClick={() => { setEditingId(row.id); setEditName(row.label); setEditText(row.value) }}>تعديل</button>
-                  <button className="button button-outline button-small bi-entry-remove" onClick={() => setConfirmId(row.id)}><Trash2 size={14} /> حذف</button>
+                  <button className="button button-outline button-small" onClick={() => { setEditingId(row.id); setEditName(row.label); setEditText(row.value) }}>{tr('تعديل')}</button>
+                  <button className="button button-outline button-small bi-entry-remove" onClick={() => setConfirmId(row.id)}><Trash2 size={14} />{tr('حذف')}</button>
                 </div>
               </>}
         </div>
@@ -353,13 +354,13 @@ function EntrySection({ tab }: { tab: 'audience' | 'facts' }) {
           </label>
           <div className="bi-field-actions">
             <button className="button button-primary button-small" disabled={!name.trim() || !text.trim()} onClick={saveNew}>{copy.save}</button>
-            <button className="button button-outline button-small" onClick={() => { setAdding(false); setName(''); setText('') }}>إلغاء</button>
+            <button className="button button-outline button-small" onClick={() => { setAdding(false); setName(''); setText('') }}>{tr('إلغاء')}</button>
           </div>
         </div>
       : <button className="button button-outline bi-entry-add" onClick={() => setAdding(true)}><Plus size={15} /> {copy.add}</button>}
     {target && <Modal title={`حذف «${target.label}»`} onClose={() => setConfirmId(null)} footer={<>
-      <button className="button button-outline" onClick={() => setConfirmId(null)}>إلغاء</button>
-      <button className="button button-primary" onClick={() => { store.removeEntry(target.id); setConfirmId(null) }}>احذف</button>
+      <button className="button button-outline" onClick={() => setConfirmId(null)}>{tr('إلغاء')}</button>
+      <button className="button button-primary" onClick={() => { store.removeEntry(target.id); setConfirmId(null) }}>{tr('احذف')}</button>
     </>}>
       <p>هيتشال «{target.label}» من الهوية، وما هيتبعتش مع أي طلب جديد. النسخ القديمة في السجل بتفضل زي ما هي.</p>
     </Modal>}

@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownLeft, Download, Globe2, Languages, Plus, Save, Trash2, Upload } from 'lucide-react'
@@ -33,12 +34,12 @@ export function Markets() {
 
   const head = <ScreenHead
     eyebrow="إدارة العلامة"
-    title="الأسواق واللهجات واللغات"
-    subtitle="اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد."
+    title={tr('الأسواق واللهجات واللغات')}
+    subtitle={tr('اضبط لغة كل سوق ولهجته ومعجمه المحلي لضمان دقة المصطلحات قبل وبعد التوليد.')}
     actions={<>
       <Badge tone="info">{arabicDigits(store.markets.length)} أسواق</Badge>
       {store.workspaceMarketId && <Badge tone="success">سوق المساحة: {store.markets.find(m => m.id === store.workspaceMarketId)?.name ?? '—'}</Badge>}
-      <Link className="button button-outline" to="/writing-profiles">أنماط الكتابة <ArrowDownLeft size={16} /></Link>
+      <Link className="button button-outline" to="/writing-profiles">{tr('أنماط الكتابة')}<ArrowDownLeft size={16} /></Link>
     </>}
   />
 
@@ -46,7 +47,7 @@ export function Markets() {
   if (state === 'error') return <div className="brand-page">{head}<ErrorState onRetry={retry} /></div>
   if (state === 'forbidden') return <div className="brand-page">{head}<ForbiddenState /></div>
   if (state === 'empty') return <div className="brand-page">{head}
-    <EmptyState title="مفيش أسواق مضافة" text="أضف سوقًا واحدًا على الأقل، وحدّد لغته ولهجته، وابدأ معجم مصطلحاته. التوليد بعد كده بيمشي على لهجة السوق." action={<button className="button button-primary" onClick={retry}>أضف سوقًا <Plus size={16} /></button>} icon={<Globe2 size={20} />} />
+    <EmptyState title={tr('مفيش أسواق مضافة')} text="أضف سوقًا واحدًا على الأقل، وحدّد لغته ولهجته، وابدأ معجم مصطلحاته. التوليد بعد كده بيمشي على لهجة السوق." action={<button className="button button-primary" onClick={retry}>{tr('أضف سوقًا')}<Plus size={16} /></button>} icon={<Globe2 size={20} />} />
   </div>
 
   return <div className="brand-page">
@@ -58,7 +59,7 @@ export function Markets() {
           <span className="bi-market-flag"><Globe2 size={17} /></span>
           <div><strong>{m.name}</strong><small>{m.code} · {PROFILE_LANGUAGES.find(l => l.id === m.language)?.label}</small></div>
           {m.id === store.workspaceMarketId
-            ? <Badge tone="success">سوق المساحة</Badge>
+            ? <Badge tone="success">{tr('سوق المساحة')}</Badge>
             : <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>}
         </div>
         <div className="bi-market-meta"><Languages size={13} /> اللهجة: {dialectName(m.dialect)} · {arabicDigits(m.glossary.length)} مصطلحات{seedCount(m.glossary) ? ` (${arabicDigits(seedCount(m.glossary))} بذرة غير مراجعة)` : ''}</div>
@@ -67,7 +68,7 @@ export function Markets() {
       </button>)}
     </div>
 
-    {!market && <p className="bi-note">اختار سوقًا من فوق عشان تعدّل لغته ولهجته ومعجمه. مفيش سوق مفتوح لوحده.</p>}
+    {!market && <p className="bi-note">{tr('اختار سوقًا من فوق عشان تعدّل لغته ولهجته ومعجمه. مفيش سوق مفتوح لوحده.')}</p>}
 
     {market && <div className="bi-layout bi-market-detail">
       <section className="panel bi-main">
@@ -79,7 +80,7 @@ export function Markets() {
               <span className="muted-note">الاستوديو هيفتح على السوق ده، ونمط الكتابة الافتراضي هيتبع لهجته ({dialectName(marketDialectCode(market))}) — من غير ما تختاره في كل توليد.</span>
             </div>}
         <div className="form-grid">
-          <label className="field"><span>اللغة</span>
+          <label className="field"><span>{tr('اللغة')}</span>
             <select value={market.language} onChange={e => {
               const language = e.target.value as ProfileLanguage
               store.updateMarket(market.id, { language, dialect: PROFILE_DIALECTS[language][0].id })
@@ -87,15 +88,15 @@ export function Markets() {
               {PROFILE_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
           </label>
-          <label className="field"><span>اللهجة</span>
+          <label className="field"><span>{tr('اللهجة')}</span>
             <select value={market.dialect} onChange={e => store.updateMarket(market.id, { dialect: e.target.value })}>
               {PROFILE_DIALECTS[market.language].map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
             </select>
           </label>
         </div>
 
-        <div className="bi-subhead bi-subhead-spaced"><h3>معجم المصطلحات المحلي</h3><span>· المعتمد يُطبَّق في النص، والبذرة تتبعت للمحرك كإشارة لهجة</span></div>
-        <p className="bi-note">بنك لهجة السوق من بنك «{PRODUCT.name}» المشترك — <strong>مولّد وراجعه محمد</strong>، ومش بنك مكتوب بإيد مراجع من السوق. المحرك بياخد منه حتى ٤٨ مصطلح لكل نص حسب الفكرة، ومعاهم ٣–٥ أمثلة من نوع المحتوى{market.id === 'jo' ? '؛ وبنك الأردن هو البنك الشامي' : ''}.</p>
+        <div className="bi-subhead bi-subhead-spaced"><h3>{tr('معجم المصطلحات المحلي')}</h3><span>{tr('· المعتمد يُطبَّق في النص، والبذرة تتبعت للمحرك كإشارة لهجة')}</span></div>
+        <p className="bi-note">بنك لهجة السوق من بنك «{PRODUCT.name}» المشترك — <strong>{tr('مولّد وراجعه محمد')}</strong>، ومش بنك مكتوب بإيد مراجع من السوق. المحرك بياخد منه حتى ٤٨ مصطلح لكل نص حسب الفكرة، ومعاهم ٣–٥ أمثلة من نوع المحتوى{market.id === 'jo' ? '؛ وبنك الأردن هو البنك الشامي' : ''}.</p>
 
         <div className="bi-import">
           <div className="bi-import-actions">
@@ -110,8 +111,8 @@ export function Markets() {
               link.download = 'قالب-مصطلحات-السوق.csv'
               link.click()
               URL.revokeObjectURL(url)
-            }}><Download size={15} /> تنزيل القالب</button>
-            <span className="muted-note">CSV أو XLSX أو DOCX · عمودان: «المصطلح» و«المقابل المحلي» (والملاحظة اختيارية).</span>
+            }}><Download size={15} />{tr('تنزيل القالب')}</button>
+            <span className="muted-note">{tr('CSV أو XLSX أو DOCX · عمودان: «المصطلح» و«المقابل المحلي» (والملاحظة اختيارية).')}</span>
           </div>
           <input
             ref={fileRef}
@@ -141,12 +142,12 @@ export function Markets() {
           {importError && <div className="inline-warn">{importError}</div>}
           {read && <div className="bi-import-preview">
             <div className="bi-subhead">
-              <h4>معاينة قبل الحفظ</h4>
+              <h4>{tr('معاينة قبل الحفظ')}</h4>
               <span>{read.source} · {arabicDigits(read.rows.length)} صفًا صالحًا{read.skipped ? ` · ${arabicDigits(read.skipped)} صفًا اتشال لنقص عمود` : ''}</span>
             </div>
             <div className="responsive-table">
               <table>
-                <thead><tr><th>المصطلح</th><th>المقابل المحلي</th><th>ملاحظة</th></tr></thead>
+                <thead><tr><th>{tr('المصطلح')}</th><th>{tr('المقابل المحلي')}</th><th>{tr('ملاحظة')}</th></tr></thead>
                 <tbody>
                   {read.rows.slice(0, 8).map((row, i) => <tr key={i}>
                     <td>{row.term}</td>
@@ -158,7 +159,7 @@ export function Markets() {
             </div>
             {read.rows.length > 8 && <span className="muted-note">وباقي {arabicDigits(read.rows.length - 8)} صفًا بتتحفظ معاهم.</span>}
             <div className="bi-step-actions">
-              <button className="button button-outline" onClick={() => setRead(null)}>إلغاء</button>
+              <button className="button button-outline" onClick={() => setRead(null)}>{tr('إلغاء')}</button>
               <button className="button button-primary" onClick={() => { store.addTerms(market.id, read.rows); setRead(null) }}>
                 حفظ {arabicDigits(read.rows.length)} مصطلحًا
               </button>
@@ -168,7 +169,7 @@ export function Markets() {
 
         <div className="responsive-table">
           <table>
-            <thead><tr><th>المصطلح</th><th>المقابل المحلي</th><th>ملاحظة</th><th /></tr></thead>
+            <thead><tr><th>{tr('المصطلح')}</th><th>{tr('المقابل المحلي')}</th><th>{tr('ملاحظة')}</th><th /></tr></thead>
             <tbody>
               {market.glossary.map(t => <tr key={t.id}>
                 <td>{t.term}</td>
@@ -184,20 +185,20 @@ export function Markets() {
           <Plus size={14} /> {manualOpen ? 'إخفاء الإدخال اليدوي' : 'إضافة مصطلح يدوياً'}
         </button>
         {manualOpen && <div className="form-grid bi-editor-grid">
-          <label className="field"><span>المصطلح</span><input value={term.term} onChange={e => setTerm({ ...term, term: e.target.value })} placeholder="مصطلح" /></label>
-          <label className="field"><span>المقابل المحلي</span><input value={term.local} onChange={e => setTerm({ ...term, local: e.target.value })} placeholder="المقابل المحلي" /></label>
-          <label className="field"><span>ملاحظة</span><input value={term.note} onChange={e => setTerm({ ...term, note: e.target.value })} placeholder="ملاحظة الاستخدام" /></label>
+          <label className="field"><span>{tr('المصطلح')}</span><input value={term.term} onChange={e => setTerm({ ...term, term: e.target.value })} placeholder={tr('مصطلح')} /></label>
+          <label className="field"><span>{tr('المقابل المحلي')}</span><input value={term.local} onChange={e => setTerm({ ...term, local: e.target.value })} placeholder={tr('المقابل المحلي')} /></label>
+          <label className="field"><span>{tr('ملاحظة')}</span><input value={term.note} onChange={e => setTerm({ ...term, note: e.target.value })} placeholder={tr('ملاحظة الاستخدام')} /></label>
           <div className="field"><span>&nbsp;</span>
-            <button className="button button-outline" disabled={!term.term.trim() || !term.local.trim()} onClick={() => { store.addTerm(market.id, term); setTerm({ term: '', local: '', note: '' }) }}>إضافة مصطلح</button>
+            <button className="button button-outline" disabled={!term.term.trim() || !term.local.trim()} onClick={() => { store.addTerm(market.id, term); setTerm({ term: '', local: '', note: '' }) }}>{tr('إضافة مصطلح')}</button>
           </div>
         </div>}
 
-        <div className="bi-step-actions"><span className="muted-note">التغييرات هنا تُحدّث تغطية السوق مباشرة، والزرار بيثبّتها في مساحة العمل.</span><button className="button button-primary" onClick={() => store.saveNow(`إعدادات سوق ${market.name}`)}><Save size={15} /> حفظ إعدادات السوق</button></div>
+        <div className="bi-step-actions"><span className="muted-note">{tr('التغييرات هنا تُحدّث تغطية السوق مباشرة، والزرار بيثبّتها في مساحة العمل.')}</span><button className="button button-primary" onClick={() => store.saveNow(`إعدادات سوق ${market.name}`)}><Save size={15} />{tr('حفظ إعدادات السوق')}</button></div>
       </section>
 
       <aside className="bi-aside">
         <section className="panel bi-side-card">
-          <h3>تغطية الأسواق</h3>
+          <h3>{tr('تغطية الأسواق')}</h3>
           <div className="bi-coverage-list">
             {store.markets.map(m => <div key={m.id}>
               <div><span>{m.name}</span><strong>{arabicDigits(m.coverage)}٪</strong></div>
@@ -206,9 +207,9 @@ export function Markets() {
           </div>
         </section>
         <section className="panel bi-side-card">
-          <h3>ماذا يعني هذا؟</h3>
-          <p className="bi-side-text">التغطية بتحسب المصطلحات المعتمدة. البذرة غير المراجعة بتوصل للمحرك كإشارة لهجة، وما بتتبدّلش في النص لحد ما مراجع من نفس البلد يعتمدها. وقيود الهوية الإقليمية بتتطبّق فوق إعدادات السوق.</p>
-          <Link className="text-button" to="/brand-intelligence">قيود المحتوى في هوية علامتك التجارية <ArrowDownLeft size={14} /></Link>
+          <h3>{tr('ماذا يعني هذا؟')}</h3>
+          <p className="bi-side-text">{tr('التغطية بتحسب المصطلحات المعتمدة. البذرة غير المراجعة بتوصل للمحرك كإشارة لهجة، وما بتتبدّلش في النص لحد ما مراجع من نفس البلد يعتمدها. وقيود الهوية الإقليمية بتتطبّق فوق إعدادات السوق.')}</p>
+          <Link className="text-button" to="/brand-intelligence">{tr('قيود المحتوى في هوية علامتك التجارية')}<ArrowDownLeft size={14} /></Link>
         </section>
       </aside>
     </div>}

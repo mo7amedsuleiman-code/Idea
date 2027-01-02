@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { PRODUCT } from '../../data/product'
 // The one moment the recovery codes exist in readable form.
 //
@@ -46,15 +47,13 @@ export function RecoveryCodes({ codes, email, onDone }: { codes: string[]; email
   }
 
   return <div className="pub-recovery">
-    <h1>احفظ أكواد الاسترجاع</h1>
-    <p className="pub-sub">هذه هي المرة الوحيدة التي تظهر فيها هذه الأكواد. احفظها خارج المتصفح، في مكان تجده بعد شهور.</p>
+    <h1>{tr('احفظ أكواد الاسترجاع')}</h1>
+    <p className="pub-sub">{tr('هذه هي المرة الوحيدة التي تظهر فيها هذه الأكواد. احفظها خارج المتصفح، في مكان تجده بعد شهور.')}</p>
 
     <div className="pub-warn" role="alert">
       <ShieldAlert size={17} />
       <div>
-        <strong>لا يوجد بريد تأكيد ولا استرجاع بكلمة المرور</strong>
-        إذا نسيت كلمة المرور، فلا طريق للعودة إلى الحساب إلا واحد من هذه الأكواد. عشر أكواد، كل واحد يُستخدم مرة واحدة.
-      </div>
+        <strong>{tr('لا يوجد بريد تأكيد ولا استرجاع بكلمة المرور')}</strong>{tr('إذا نسيت كلمة المرور، فلا طريق للعودة إلى الحساب إلا واحد من هذه الأكواد. عشر أكواد، كل واحد يُستخدم مرة واحدة.')}</div>
     </div>
 
     <ul className="pub-codes">
@@ -67,13 +66,11 @@ export function RecoveryCodes({ codes, email, onDone }: { codes: string[]; email
         {copied ? 'تم النسخ' : 'نسخ الأكواد'}
       </button>
       <button type="button" className="pub-btn pub-btn-outline" onClick={download}>
-        <Download size={15} />
-        تنزيل كملف
-      </button>
+        <Download size={15} />{tr('تنزيل كملف')}</button>
     </div>
 
-    <button type="button" className="pub-submit" onClick={onDone}>حفظتها، افتح مساحة العمل</button>
-    <p className="pub-note">لن تظهر هذه الأكواد مرة أخرى، ولا يمكن إعادة إرسالها إلى بريدك.</p>
+    <button type="button" className="pub-submit" onClick={onDone}>{tr('حفظتها، افتح مساحة العمل')}</button>
+    <p className="pub-note">{tr('لن تظهر هذه الأكواد مرة أخرى، ولا يمكن إعادة إرسالها إلى بريدك.')}</p>
   </div>
 }
 

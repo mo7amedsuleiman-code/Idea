@@ -1,3 +1,4 @@
+import { t as tr, getLang, num, t, tf, useLang } from '../i18n'
 import { ArrowDownLeft, Check, CheckCircle2, Clock3, FileText, Pencil, PenLine, Plus, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
@@ -11,7 +12,7 @@ import { WelcomePopup } from './WelcomePopup'
 
 const count = (n: number) => (n === 0 ? '—' : arabicDigits(n))
 
-const fieldCount = (n: number) => (n === 1 ? 'حقل واحد' : n === 2 ? 'حقلان' : `${arabicDigits(n)} حقول`)
+const fieldCount = (n: number) => (n === 1 ? t('حقل واحد') : n === 2 ? t('حقلان') : tf('{n} حقول', { n: num(n) }))
 
 const dayKey = (iso: string) => {
   const d = new Date(iso)
@@ -26,6 +27,8 @@ const fieldValue = (fields: { id: string; tab: string; label: string; value: str
 }
 
 export function Dashboard() {
+  // تبديل اللغة بيعيد رسم الشاشة كلها.
+  useLang()
   // رسالة الترحيب بتظهر مرة واحدة في الجلسة، فوق الشاشة، من غير ما توقف الشغل.
 
   const store = useBrandData()
@@ -45,16 +48,16 @@ export function Dashboard() {
 
   // الخمس خطوات: كل رقم فيها مقروء من الشغل المحفوظ، ومفيش رقم مزوّق.
   const steps = [
-    { n: '١', title: 'هوية العلامة', sub: 'النبرة والجمهور', to: '/brand-intelligence',
-      state: store.fields.length ? (store.completion === 100 ? 'جاهزة' : `${arabicDigits(store.completion)}٪ مكتملة`) : 'لسه فاضية' },
-    { n: '٢', title: 'الإنشاء', sub: 'منشورات ونصوص', to: '/content-studio',
-      state: drafts ? `${arabicDigits(drafts)} مسودة` : 'مفيش مسودات' },
-    { n: '٣', title: 'المراجعة', sub: 'قرارك قبل الاعتماد', to: '/approvals',
-      state: review.length ? `${arabicDigits(review.length)} بانتظارك` : 'مفيش حاجة' },
-    { n: '٤', title: 'الاعتماد', sub: 'نصوص جاهزة للتنفيذ', to: '/approvals',
-      state: approved ? `${arabicDigits(approved)} معتمد` : 'مفيش معتمد' },
-    { n: '٥', title: 'الجدولة', sub: 'متى تخرج', to: '/calendar',
-      state: scheduled ? `${arabicDigits(scheduled)} مجدول` : published ? `${arabicDigits(published)} منشور` : 'مفيش مجدول' },
+    { n: num(1), title: 'هوية العلامة', sub: 'النبرة والجمهور', to: '/brand-intelligence',
+      state: store.fields.length ? (store.completion === 100 ? t('جاهزة') : tf('{n}٪ مكتملة', { n: num(store.completion) })) : t('لسه فاضية') },
+    { n: num(2), title: 'الإنشاء', sub: 'منشورات ونصوص', to: '/content-studio',
+      state: drafts ? tf('{n} مسودة', { n: num(drafts) }) : t('مفيش مسودات') },
+    { n: num(3), title: 'المراجعة', sub: 'قرارك قبل الاعتماد', to: '/approvals',
+      state: review.length ? tf('{n} بانتظارك', { n: num(review.length) }) : t('مفيش حاجة') },
+    { n: num(4), title: 'الاعتماد', sub: 'نصوص جاهزة للتنفيذ', to: '/approvals',
+      state: approved ? tf('{n} معتمد', { n: num(approved) }) : t('مفيش معتمد') },
+    { n: num(5), title: 'الجدولة', sub: 'متى تخرج', to: '/calendar',
+      state: scheduled ? tf('{n} مجدول', { n: num(scheduled) }) : published ? tf('{n} منشور', { n: num(published) }) : t('مفيش مجدول') },
   ]
 
   // الشرائح اللي الشخص بيكتبها بنفسه (أو يقبلها من الاقتراح) بتتخزن كأسطر في
@@ -74,12 +77,12 @@ export function Dashboard() {
     ?? null
   const marketRow = store.markets.find(market => market.id === store.workspaceMarketId) ?? null
   const dnaRows = [
-    { label: 'القطاع', value: fieldValue(store.fields, 'f-sector', 'identity', 'القطاع') },
-    { label: 'نبرة العلامة', value: fieldValue(store.fields, 'f-tone', 'voice', 'نبرة') },
-    { label: 'الجمهور المستهدف', value: audienceSummary },
-    { label: 'نمط الكتابة', value: activeProfile?.name ?? '' },
-    { label: 'لهجة السوق', value: marketRow ? `${marketRow.name} · ${dialectLabel((marketRow.language as 'ar' | 'en') ?? 'ar', marketRow.dialect ?? '')}` : '' },
-    { label: 'كلمات ممنوعة', value: fieldValue(store.fields, 'f-banned', 'voice', 'ممنوعة') },
+    { label: tr('القطاع'), value: fieldValue(store.fields, 'f-sector', 'identity', 'القطاع') },
+    { label: tr('نبرة العلامة'), value: fieldValue(store.fields, 'f-tone', 'voice', 'نبرة') },
+    { label: tr('الجمهور المستهدف'), value: audienceSummary },
+    { label: tr('نمط الكتابة'), value: activeProfile?.name ?? '' },
+    { label: tr('لهجة السوق'), value: marketRow ? `${tr(marketRow.name)} · ${tr(dialectLabel((marketRow.language as 'ar' | 'en') ?? 'ar', marketRow.dialect ?? ''))}` : '' },
+    { label: tr('كلمات ممنوعة'), value: fieldValue(store.fields, 'f-banned', 'voice', 'ممنوعة') },
   ]
 
   // الرسم بيعُد القطع الحقيقية في آخر سبعة أيام. مفيش بيانات = حالة فاضية،
@@ -90,7 +93,7 @@ export function Dashboard() {
     return d
   })
   const chartData = days.map(d => ({
-    name: new Intl.DateTimeFormat('ar-EG', { weekday: 'short' }).format(d),
+    name: new Intl.DateTimeFormat(getLang() === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'short' }).format(d),
     value: pieces.filter(p => dayKey(p.createdAt) === dayKey(d.toISOString())).length,
   }))
 
@@ -100,34 +103,34 @@ export function Dashboard() {
   const tasks = [...executionTasks, ...reviewTasks]
 
   const headline = review.length
-    ? `${arabicDigits(review.length)} ${review.length === 1 ? 'قطعة' : 'قطع'} في انتظارك.`
-    : 'مفيش حاجة في انتظارك.'
+    ? tf(review.length === 1 ? '{n} قطعة في انتظارك.' : '{n} قطع في انتظارك.', { n: num(review.length) })
+    : tr('مفيش حاجة في انتظارك.')
 
   return <div className="dashboard-page">
     <WelcomePopup />
     <div className="home-head">
       <div>
-        <div className="eyebrow"> مساحة عملك</div>
+        <div className="eyebrow">{t('مساحة عملك')}</div>
         <h1>{headline}</h1>
-        <p>كل قطعة تُراجَع على هوية علامتك قبل أن تُعتمد.</p>
+        <p>{t('كل قطعة تُراجَع على هوية علامتك قبل أن تُعتمد.')}</p>
       </div>
-      <Link className="button button-primary" to="/content-studio"><Plus size={17} /> إنشاء محتوى جديد</Link>
+      <Link className="button button-primary" to="/content-studio"><Plus size={17} />{t('إنشاء محتوى جديد')}</Link>
     </div>
 
     <section className="dna-hero">
       <div className="dna-hero-main">
-        <div className="dna-top"><span>هوية العلامة{store.brandName ? ` · ${store.brandName}` : ''}</span><Link className="dna-edit" to="/brand-intelligence"><Pencil size={13} /> تعديل</Link></div>
-        <strong className="dna-score">{arabicDigits(store.completion)}٪</strong>
-        <span className="dna-state">{store.fields.length ? (store.completion === 100 ? 'جاهزة للتوليد' : 'ناقصة') : 'لسه مفيش حقول'}</span>
+        <div className="dna-top"><span>{t('هوية العلامة')}{store.brandName ? ` · ${tr(store.brandName)}` : ''}</span><Link className="dna-edit" to="/brand-intelligence"><Pencil size={13} />{t('تعديل')}</Link></div>
+        <strong className="dna-score">{tf('{n}٪', { n: num(store.completion) })}</strong>
+        <span className="dna-state">{store.fields.length ? (store.completion === 100 ? t('جاهزة للتوليد') : t('ناقصة')) : t('لسه مفيش حقول')}</span>
         <div className="dna-bar"><i style={{ width: `${store.completion}%` }} /></div>
         <div className="dna-actions">
-          <Link className="button dna-button dna-button-solid" to="/content-studio"> ابدأ التوليد من الهوية</Link>
-          <Link className="button dna-button dna-button-ghost" to="/brand-intelligence">تعديل الهوية</Link>
+          <Link className="button dna-button dna-button-solid" to="/content-studio">{t('ابدأ التوليد من الهوية')}</Link>
+          <Link className="button dna-button dna-button-ghost" to="/brand-intelligence">{t('تعديل الهوية')}</Link>
         </div>
       </div>
       <dl className="dna-facts">
-        {dnaRows.map(row => <div key={row.label}>
-          <dt>{row.label}</dt>
+        {dnaRows.map(row => <div key={tr(row.label)}>
+          <dt>{tr(row.label)}</dt>
           <dd>{row.value || '—'}</dd>
         </div>)}
       </dl>
@@ -136,8 +139,8 @@ export function Dashboard() {
     <div className="home-steps">
       {steps.map(step => <Link className="home-step" key={step.n} to={step.to}>
         <span className="home-step-n">{step.n}</span>
-        <h4>{step.title}</h4>
-        <p>{step.sub}</p>
+        <h4>{tr(step.title)}</h4>
+        <p>{tr(step.sub)}</p>
         <span className="home-step-state">{step.state}</span>
       </Link>)}
     </div>
@@ -145,37 +148,37 @@ export function Dashboard() {
     <div className="home-main">
       <section className="panel review-panel">
         <div className="panel-heading">
-          <div><h3>المراجعة والاعتماد</h3><p>قطع محتاجة قرارك قبل ما تخرج</p></div>
-          <Link className="text-button" to="/approvals">كل المراجعات <ArrowDownLeft size={15} /></Link>
+          <div><h3>{t('المراجعة والاعتماد')}</h3><p>{t('قطع محتاجة قرارك قبل ما تخرج')}</p></div>
+          <Link className="text-button" to="/approvals">{t('كل المراجعات')}<ArrowDownLeft size={15} /></Link>
         </div>
         {review.length === 0
-          ? <div className="empty-piece compact"><ShieldCheck size={20} /><strong>مفيش حاجة بانتظار قرارك</strong><span>أي قطعة تتبعت للمراجعة تظهر هنا بزرار تعديل واعتماد.</span></div>
+          ? <div className="empty-piece compact"><ShieldCheck size={20} /><strong>{t('مفيش حاجة بانتظار قرارك')}</strong><span>{t('أي قطعة تتبعت للمراجعة تظهر هنا بزرار تعديل واعتماد.')}</span></div>
           : <div className="review-list">{review.slice(0, 5).map(p => <div className="review-row" key={p.id}>
-            <span className="review-platform">{p.channels?.[0] || p.channelLabel || p.typeLabel}</span>
+            <span className="review-platform">{tr(p.channels?.[0] || p.channelLabel || p.typeLabel || '')}</span>
             <div className="review-copy">
               <strong title={p.title || undefined}>{p.title || '—'}</strong>
-              <small>{p.typeLabel} · {p.profileName}{p.scheduledAt ? ` · مجدول ${formatWhen(p.scheduledAt)}` : ` · ${formatWhen(p.updatedAt)}`}</small>
+              <small>{tr(p.typeLabel ?? '')} · {tr(p.profileName ?? '')}{p.scheduledAt ? ` · ${t('مجدول')} ${formatWhen(p.scheduledAt)}` : ` · ${formatWhen(p.updatedAt)}`}</small>
             </div>
-            <Link className="button button-outline button-small" to={`/content-studio/${p.id}`}><PenLine size={14} /> تعديل</Link>
-            <button className="button button-primary button-small" onClick={() => store.approvePiece(p.id)}><Check size={14} /> اعتماد</button>
+            <Link className="button button-outline button-small" to={`/content-studio/${p.id}`}><PenLine size={14} />{t('تعديل')}</Link>
+            <button className="button button-primary button-small" onClick={() => store.approvePiece(p.id)}><Check size={14} />{t('اعتماد')}</button>
           </div>)}</div>}
       </section>
 
       <section className="panel tasks-panel">
-        <SectionTitle title="المهام المطلوبة" subtitle="أشياء تحتاج إلى انتباهك" action={<Badge tone={tasks.length ? 'warning' : 'success'}>{tasks.length ? `${arabicDigits(tasks.length)} بانتظار إجراء` : 'لا شيء'}</Badge>} />
+        <SectionTitle title={t('المهام المطلوبة')} subtitle={t('أشياء تحتاج إلى انتباهك')} action={<Badge tone={tasks.length ? 'warning' : 'success'}>{tasks.length ? tf('{n} بانتظار إجراء', { n: num(tasks.length) }) : t('لا شيء')}</Badge>} />
         <div className="task-list">
           {tasks.map(p => <Link className="task-row" key={p.id} to={p.execution ? `/content-studio/${p.id}` : '/content-library'}>
             <span className="task-priority high" />
-            <div><strong>{p.title || '—'}</strong><small>{p.typeLabel} · {p.profileName}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)} · ${executionStateText(p.execution)}` : ''}</small></div>
-            <Badge tone={p.execution ? 'info' : 'warning'}>{p.execution ? 'تنفيذ' : 'مراجعة'}</Badge>
+            <div><strong>{p.title || '—'}</strong><small>{tr(p.typeLabel ?? '')} · {tr(p.profileName ?? '')}{p.execution ? ` · طلب تنفيذ: ${executionLabel(p.execution.type)} · ${executionStateText(p.execution)}` : ''}</small></div>
+            <Badge tone={p.execution ? 'info' : 'warning'}>{p.execution ? t('تنفيذ') : t('مراجعة')}</Badge>
           </Link>)}
           {store.pendingFields.length > 0 && <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>اعتماد تعديلات الهوية</strong><small>{fieldCount(store.pendingFields.length)} معدّل · {store.versionName(store.activeVersion?.id)}</small></div>
-            <Badge tone="info">اعتماد</Badge>
+            <div><strong>{t('اعتماد تعديلات الهوية')}</strong><small>{store.pendingFields.length === 1 ? tf('حقل واحد معدّل · {v}', { v: tr(store.versionName(store.activeVersion?.id)) }) : tf('{n} حقول معدّلة · {v}', { n: num(store.pendingFields.length), v: tr(store.versionName(store.activeVersion?.id)) })}</small></div>
+            <Badge tone="info">{t('اعتماد')}</Badge>
           </Link>}
-          {tasks.length === 0 && store.pendingFields.length === 0 && <p className="tasks-empty"><CheckCircle2 size={14} /> كل المهام مكتملة.</p>}
-          {deliveredCount > 0 && <p className="muted-note" style={{ paddingTop: 10 }}>تم تسليم {arabicDigits(deliveredCount)} مخرجًا — الملفات في مكتبة المحتوى.</p>}
+          {tasks.length === 0 && store.pendingFields.length === 0 && <p className="tasks-empty"><CheckCircle2 size={14} />{t('كل المهام مكتملة.')}</p>}
+          {deliveredCount > 0 && <p className="muted-note" style={{ paddingTop: 10 }}>{tf('تم تسليم {n} مخرجًا — الملفات في مكتبة المحتوى.', { n: num(deliveredCount) })}</p>}
         </div>
       </section>
 
@@ -184,12 +187,12 @@ export function Dashboard() {
     <div className="home-lower">
       <section className="panel chart-panel">
         <div className="panel-heading">
-          <div><h3>نشاط إنتاج المحتوى</h3><p>المنشورات التي أُنشئت في آخر سبعة أيام</p></div>
+          <div><h3>{t('نشاط إنتاج المحتوى')}</h3><p>{t('المنشورات التي أُنشئت في آخر سبعة أيام')}</p></div>
         </div>
         {pieces.length === 0
-          ? <div className="empty-piece compact"><FileText size={20} /><strong>لا بيانات بعد</strong><span>سيظهر هنا ما تولّد فعليًا من الاستوديو.</span></div>
+          ? <div className="empty-piece compact"><FileText size={20} /><strong>{t('لا بيانات بعد')}</strong><span>{t('سيظهر هنا ما تولّد فعليًا من الاستوديو.')}</span></div>
           : <>
-            <div className="chart-summary"><strong>{arabicDigits(pieces.length)}</strong><small>منشور في المكتبة</small></div>
+            <div className="chart-summary"><strong>{arabicDigits(pieces.length)}</strong><small>{t('منشور في المكتبة')}</small></div>
             <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 10, right: 10, left: -22, bottom: 0 }}><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} /><stop offset="100%" stopColor="var(--primary)" stopOpacity={0.01} /></linearGradient></defs><CartesianGrid stroke="var(--border)" vertical={false} /><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} allowDecimals={false} domain={[0, (dataMax: number) => Math.max(1, dataMax)]} tick={{ fill: 'var(--subtle)', fontSize: 11 }} /><Tooltip contentStyle={{ border: '1px solid var(--border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 12 }} /><Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2.5} fill="url(#chartFill)" /></AreaChart></ResponsiveContainer></div>
           </>}
       </section>
@@ -200,19 +203,19 @@ export function Dashboard() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>الباقات</h3>
-            <p>الباقات قيد التحديث</p>
+            <h3>{t('الباقات')}</h3>
+            <p>{t('الباقات قيد التحديث')}</p>
           </div>
         </div>
-        <p className="muted-note">الباقات القديمة اتشالت وبنجهّز صيغة جديدة، وترجع هنا لما تتحدد. الشغل في مساحتك شغال زي ما هو، ومفيش حد على عدد المنشورات.</p>
+        <p className="muted-note">{t('الباقات القديمة اتشالت وبنجهّز صيغة جديدة، وترجع هنا لما تتحدد. الشغل في مساحتك شغال زي ما هو، ومفيش حد على عدد المنشورات.')}</p>
       </section>
     </div>
 
     <div className="home-lower">
       <section className="panel activity-panel">
-        <SectionTitle title="آخر الأنشطة" subtitle="من سجل الهوية والمحتوى" action={<Link className="text-button" to="/dna-versions">نسخ الهوية <ArrowDownLeft size={15} /></Link>} />
+        <SectionTitle title={t('آخر الأنشطة')} subtitle={t('من سجل الهوية والمحتوى')} action={<Link className="text-button" to="/dna-versions">{t('نسخ الهوية')}<ArrowDownLeft size={15} /></Link>} />
         {store.audit.length === 0
-          ? <p className="muted-note" style={{ paddingTop: 12 }}>لا نشاط مسجّل بعد.</p>
+          ? <p className="muted-note" style={{ paddingTop: 12 }}>{t('لا نشاط مسجّل بعد.')}</p>
           : <div className="activity-list">{store.audit.slice(0, 4).map(entry => <div className="activity-row" key={entry.id}>
             <div className="activity-icon info"><CheckCircle2 size={17} /></div>
             <div className="activity-copy"><strong>{entry.action}</strong><p>{store.versionNameByLabel(entry.target)}</p></div>
@@ -223,7 +226,7 @@ export function Dashboard() {
     </div>
 
     <p className="muted-note" style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4 }}>
-      <Clock3 size={13} /> {pieces.length ? `آخر تحديث للمحتوى ${formatWhen(pieces[0].updatedAt)}.` : 'لا يوجد محتوى بعد — ابدأ من الاستوديو.'}
+      <Clock3 size={13} /> {pieces.length ? tf('آخر تحديث للمحتوى {when}.', { when: formatWhen(pieces[0].updatedAt) }) : t('لا يوجد محتوى بعد — ابدأ من الاستوديو.')}
     </p>
   </div>
 }

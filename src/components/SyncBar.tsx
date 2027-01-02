@@ -4,6 +4,7 @@
 // waiting for a yes or a no, an upload that has not landed, or two copies that
 // disagree. A workspace in step shows nothing at all.
 
+import { t as tr, tf } from '../i18n'
 import { Check, CloudOff, HardDriveDownload, RefreshCw, TriangleAlert } from 'lucide-react'
 import { formatWhen } from '../data/content'
 import { useBrandData } from '../features/brand/store'
@@ -40,9 +41,9 @@ export function SyncBar() {
           <p>{what} نقله إلى حسابك يحفظه على السيرفر ويفتحه من أي جهاز. النسخة الحالية على الجهاز تبقى كما هي حتى توافق.</p>
         </div>
         <div className="sync-bar-actions">
-          <button className="button button-primary button-small" onClick={store.syncAcceptImport}>انقل شغلي إلى الحساب</button>
+          <button className="button button-primary button-small" onClick={store.syncAcceptImport}>{tr('انقل شغلي إلى الحساب')}</button>
           {!sync.dismissed && (
-            <button className="button button-outline button-small" onClick={store.syncDeclineImport}>ليس الآن</button>
+            <button className="button button-outline button-small" onClick={store.syncDeclineImport}>{tr('ليس الآن')}</button>
           )}
         </div>
       </div>
@@ -50,18 +51,20 @@ export function SyncBar() {
   }
 
   if (sync.status === 'conflict') {
-    const when = formatWhen(sync.conflict?.savedAt ?? undefined)
-    const who = sync.conflict?.updatedBy ? ` بواسطة ${sync.conflict.updatedBy}` : ''
+    const rawWhen = formatWhen(sync.conflict?.savedAt ?? undefined)
+    const when = rawWhen && rawWhen !== '—' ? rawWhen : ''
+    const who = sync.conflict?.updatedBy ? ` ${tr('بواسطة')} ${sync.conflict.updatedBy}` : ''
+    const stamp = when ? `، ${when}${who}` : ''
     return (
       <div className="sync-bar is-alert" role="status">
         <span className="sync-bar-icon"><TriangleAlert size={16} /></span>
         <div className="sync-bar-copy">
-          <strong>هناك نسخة أحدث على السيرفر</strong>
-          <p>حُفظت نسخة على السيرفر بعد نسختك، {when}{who}. نسختك على هذا الجهاز محفوظة. اختر أي النسختين تفتح، والأخرى تبقى في أرشيف المساحة.</p>
+          <strong>{tr('هناك نسخة أحدث على السيرفر')}</strong>
+          <p>{tf('حُفظت نسخة على السيرفر بعد نسختك{stamp}. نسختك على هذا الجهاز محفوظة. اختر أي النسختين تفتح، والأخرى تبقى في أرشيف المساحة.', { stamp })}</p>
         </div>
         <div className="sync-bar-actions">
-          <button className="button button-outline button-small" onClick={store.syncTakeServer}>افتح نسخة السيرفر</button>
-          <button className="button button-primary button-small" onClick={store.syncKeepMine}>ارفع نسختي</button>
+          <button className="button button-outline button-small" onClick={store.syncTakeServer}>{tr('افتح نسخة السيرفر')}</button>
+          <button className="button button-primary button-small" onClick={store.syncKeepMine}>{tr('ارفع نسختي')}</button>
         </div>
       </div>
     )
@@ -72,7 +75,7 @@ export function SyncBar() {
       <div className="sync-bar is-alert" role="status">
         <span className="sync-bar-icon"><TriangleAlert size={16} /></span>
         <div className="sync-bar-copy">
-          <strong>لم نفتح نسخة السيرفر</strong>
+          <strong>{tr('لم نفتح نسخة السيرفر')}</strong>
           <p>{sync.message ?? 'نسخة السيرفر محفوظة بإصدار أحدث من هذا التطبيق. حدّث الصفحة قبل أن تكتب فوقها.'}</p>
         </div>
       </div>
@@ -83,13 +86,12 @@ export function SyncBar() {
     <div className="sync-bar is-quiet" role="status">
       <span className="sync-bar-icon"><CloudOff size={16} /></span>
       <div className="sync-bar-copy">
-        <strong>غير متزامن</strong>
+        <strong>{tr('غير متزامن')}</strong>
         <p>{sync.message ?? 'تعذّر الوصول إلى السيرفر.'} التغييرات محفوظة على هذا الجهاز، وسنرفعها حين يعود الاتصال.</p>
       </div>
       <div className="sync-bar-actions">
         <button className="button button-outline button-small" onClick={store.syncRetry}>
-          <RefreshCw size={13} /> إعادة المحاولة
-        </button>
+          <RefreshCw size={13} />{tr('إعادة المحاولة')}</button>
       </div>
     </div>
   )

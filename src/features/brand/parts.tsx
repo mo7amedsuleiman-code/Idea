@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Loader2, Lock, Plus, RefreshCw } from 'lucide-react'
@@ -56,7 +57,7 @@ export function Toast({ message }: { message: string }) {
 }
 
 export function Skeletons({ rows = 3 }: { rows?: number }) {
-  return <div className="bi-skeleton-wrap" aria-busy="true" aria-label="جارٍ التحميل">
+  return <div className="bi-skeleton-wrap" aria-busy="true" aria-label={tr('جارٍ التحميل')}>
     <div className="bi-skeleton bi-skeleton-head" />
     <div className="bi-skeleton-grid">
       {Array.from({ length: rows }).map((_, i) => <div className="bi-skeleton bi-skeleton-card" key={i} />)}
@@ -82,18 +83,18 @@ export function EmptyState({ title, text, action, icon }: { title: string; text:
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return <div className="bi-state">
     <div className="bi-state-icon danger"><AlertTriangle size={20} /></div>
-    <h3>تعذّر تحميل بيانات العلامة</h3>
-    <p>انقطع الاتصال بخدمة هوية العلامة التجارية. لا يوجد أي تغيير محفوظ من هذه المحاولة.</p>
-    <button className="button button-outline" onClick={onRetry}><RefreshCw size={15} /> إعادة المحاولة</button>
+    <h3>{tr('تعذّر تحميل بيانات العلامة')}</h3>
+    <p>{tr('انقطع الاتصال بخدمة هوية العلامة التجارية. لا يوجد أي تغيير محفوظ من هذه المحاولة.')}</p>
+    <button className="button button-outline" onClick={onRetry}><RefreshCw size={15} />{tr('إعادة المحاولة')}</button>
   </div>
 }
 
 export function ForbiddenState() {
   return <div className="bi-state">
     <div className="bi-state-icon warning"><Lock size={20} /></div>
-    <h3>مفيش صلاحية للوصول</h3>
-    <p>دورك الحالي «مشاهد للقراءة فقط». تعديل هوية العلامة التجارية متاح لمدير العلامة ومالك المساحة.</p>
-    <button className="button button-outline" onClick={() => window.history.back()}>رجوع</button>
+    <h3>{tr('مفيش صلاحية للوصول')}</h3>
+    <p>{tr('دورك الحالي «مشاهد للقراءة فقط». تعديل هوية العلامة التجارية متاح لمدير العلامة ومالك المساحة.')}</p>
+    <button className="button button-outline" onClick={() => window.history.back()}>{tr('رجوع')}</button>
   </div>
 }
 
@@ -113,7 +114,7 @@ export function Progress({ value, tone = 'blue' }: { value: number; tone?: 'blue
 export function Modal({ title, children, onClose, footer }: { title: string; children: ReactNode; onClose: () => void; footer: ReactNode }) {
   return <div className="modal-backdrop" onClick={onClose}>
     <div className="modal-card bi-modal" onClick={e => e.stopPropagation()}>
-      <div className="modal-head"><h3>{title}</h3><button className="icon-button" onClick={onClose} aria-label="إغلاق">×</button></div>
+      <div className="modal-head"><h3>{title}</h3><button className="icon-button" onClick={onClose} aria-label={tr('إغلاق')}>×</button></div>
       {children}
       <div className="bi-modal-footer">{footer}</div>
     </div>

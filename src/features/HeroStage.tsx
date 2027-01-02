@@ -1,3 +1,4 @@
+import { t, useLang } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { SPLASH_BADGE } from './splash-copy'
 import '../styles/hero-stage.css'
@@ -17,17 +18,21 @@ const CHIPS = [
 ]
 
 export function HeroStage({ line1, line2 }: { line1: string; line2: string }) {
+  const { lang } = useLang()
   return <h1 className="pub-home-head hsx" aria-label={`${line1}، ${line2}`}>
     <span className="hsx-line1">{line1}</span>
     <span className="stage">
       <span className="words">
-        <span>{line2.split(' ')[0]}</span>
-        <span className="big">{line2.split(' ').slice(1).join(' ')}</span>
+        {/* العربي كلمتين بيتحركوا مع بعض؛ الإنجليزي جملة واحدة بتكبر كلها،
+            عشان الكلمتين ما يلزقوش في بعض في اتجاه LTR. */}
+        {lang === 'en'
+          ? <span className="big">{line2}</span>
+          : <><span>{line2.split(' ')[0]}</span>{' '}<span className="big">{line2.split(' ').slice(1).join(' ')}</span></>}
       </span>
       <svg className="hsx-svg" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
         <path className="line" pathLength={100} d="M395 70 L310 52 L245 62 L160 32 L105 42 L10 6 M36 4 L10 6 L22 27" />
       </svg>
-      {CHIPS.map(c => <span key={c.cls} className={`chip ${c.cls}`} aria-hidden="true">{c.text}</span>)}
+      {CHIPS.map(c => <span key={c.cls} className={`chip ${c.cls}`} aria-hidden="true">{t(c.text)}</span>)}
       <span className="coin" style={{ left: '6%' }} aria-hidden="true">$</span>
       <span className="coin" style={{ left: '17%', animationDelay: '.8s' }} aria-hidden="true">$</span>
       <span className="coin" style={{ right: '8%', animationDelay: '1.6s' }} aria-hidden="true">$</span>
@@ -39,13 +44,12 @@ export function HeroStage({ line1, line2 }: { line1: string; line2: string }) {
 // مفيش كونتينر ولا زرار ولا أي حاجة شكلها حقل إدخال — وده كومبوننت لوحده عشان
 // ينفع ينقل مكانه من غير ما يتلمس.
 export function HeroStatus() {
+  useLang()
   if (!HERO_STATS_ENABLED) return null
   return <div className="hsx-status">
     <p className="hsx-status-line">
-      <span className="hsx-status-dot" aria-hidden="true" />
-      جاهزية النشر والمراجعة ١٠٠٪ · بانتظار موافقتك
-    </p>
-    <div className="hsx-status-bar" role="progressbar" aria-label="جاهزية النشر والمراجعة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
+      <span className="hsx-status-dot" aria-hidden="true" />{t('جاهزية النشر والمراجعة ١٠٠٪ · بانتظار موافقتك')}</p>
+    <div className="hsx-status-bar" role="progressbar" aria-label={t('جاهزية النشر والمراجعة')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
       <i style={{ width: '100%' }} />
     </div>
   </div>
@@ -80,6 +84,7 @@ const totalUpTo = (n: number) => {
 const money = (n: number) => n.toLocaleString('en-US')
 
 export function HeroLive() {
+  useLang()
   const [live, setLive] = useState(() => ({ placed: LIVE_START, total: totalUpTo(LIVE_START) }))
   const sumRef = useRef<HTMLElement>(null)
 
@@ -108,19 +113,19 @@ export function HeroLive() {
     return { i, ...orderAt(i) }
   })
 
-  return <aside className="hsx-live" aria-label="محاكاة توضيحية لطلبات العملاء">
-    <span>مبيعات من المحتوى</span>
-    <b ref={sumRef}>{money(total)} ج.م</b>
+  return <aside className="hsx-live" aria-label={t('محاكاة توضيحية لطلبات العملاء')}>
+    <span>{t('مبيعات من المحتوى')}</span>
+    <b ref={sumRef}>{money(total)} {t('ج.م')}</b>
     <div className="hsx-live-list">
       <ul>
         {rows.map(row => <li key={row.i}>
-          <span>{row.label}</span>
+          <span>{t(row.label)}</span>
           <span>+{money(row.amount)}</span>
         </li>)}
       </ul>
-      <small className="hsx-live-cap">آخر ٣ طلبات</small>
+      <small className="hsx-live-cap">{t('آخر ٣ طلبات')}</small>
     </div>
-    <small className="hsx-live-note">محاكاة توضيحية، مش أرباح فعلية ولا مضمونة</small>
+    <small className="hsx-live-note">{t('محاكاة توضيحية، مش أرباح فعلية ولا مضمونة')}</small>
   </aside>
 }
 

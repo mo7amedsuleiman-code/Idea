@@ -1,3 +1,4 @@
+import { t as tr, num, t, tf, useLang } from '../../i18n'
 import { DismissableDetails } from '../calendar/menus'
 import { useEffect, useState } from 'react'
 import { Modal } from '../brand/parts'
@@ -15,7 +16,7 @@ import { foreignLineSnippet, foreignProseLines } from './language'
 import './library-images.css'
 
 const filters: { id: 'all' | PieceStatus; label: string }[] = [
-  { id: 'all', label: 'الكل' },
+  { id: 'all', label: tr('الكل') },
   { id: 'idea', label: statusLabel.idea },
   { id: 'draft', label: statusLabel.draft },
   { id: 'review', label: statusLabel.review },
@@ -24,6 +25,8 @@ const filters: { id: 'all' | PieceStatus; label: string }[] = [
 ]
 
 export function Library() {
+  // تبديل اللغة بيعيد رسم الشاشة كلها.
+  useLang()
   const store = useBrandData()
   const { token, activeWorkspace } = useSession()
   // صور المكتبة: بتتخزن في D1، والقايمة بترجع من غير البيانات — الثامبنيل
@@ -135,13 +138,13 @@ export function Library() {
   return <div className="content-page">
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><FileText size={14} /> مكتبة المحتوى</div>
-        <h1>مكتبة المحتوى</h1>
-        <p>{counts.all ? `${counts.all} منشور · ${counts.in_progress + counts.published} جاهز · ${counts.review} قيد المراجعة` : 'جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.'}</p>
+        <div className="eyebrow"><FileText size={14} />{t('مكتبة المحتوى')}</div>
+        <h1>{t('مكتبة المحتوى')}</h1>
+        <p>{counts.all ? tf('{all} منشور · {ready} جاهز · {review} قيد المراجعة', { all: num(counts.all), ready: num(counts.in_progress + counts.published), review: num(counts.review) }) : tr('جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.')}</p>
       </div>
       <div className="welcome-actions">
-        <button className="button button-outline" onClick={() => { setAdding(true); setEditing(false); setSelectedId(null) }}><Plus size={16} /> أضف محتوى من بره</button>
-        <Link className="button button-primary" to="/content-studio"> إنشاء محتوى</Link>
+        <button className="button button-outline" onClick={() => { setAdding(true); setEditing(false); setSelectedId(null) }}><Plus size={16} />{t('أضف محتوى من بره')}</button>
+        <Link className="button button-primary" to="/content-studio">{t('إنشاء محتوى')}</Link>
       </div>
     </div>
 
@@ -159,16 +162,16 @@ export function Library() {
     />}
 
     <div className="chip-row">
-      <button className={`chip ${tab === 'text' ? 'active' : ''}`} onClick={() => setTab('text')}>النصوص <span>{store.pieces.length}</span></button>
-      <button className={`chip ${tab === 'images' ? 'active' : ''}`} onClick={() => setTab('images')}>الصور <span>{images.length}</span></button>
+      <button className={`chip ${tab === 'text' ? 'active' : ''}`} onClick={() => setTab('text')}>{t('النصوص')}<span>{store.pieces.length}</span></button>
+      <button className={`chip ${tab === 'images' ? 'active' : ''}`} onClick={() => setTab('images')}>{t('الصور')}<span>{images.length}</span></button>
     </div>
 
     {tab === 'images' && <section className="panel table-panel">
-      <SectionTitle title="صور المكتبة" subtitle="كل صورة محفوظة من «توليد صور»: JPEG مضغوط، بحد ٤٠٠ ك.ب للصورة." />
+      <SectionTitle title={t('صور المكتبة')} subtitle={t('كل صورة محفوظة من «توليد صور»: JPEG مضغوط، بحد ٤٠٠ ك.ب للصورة.')} />
       {imageNote && <p className="muted-note" style={{ padding: '0 0 10px' }}>{imageNote}</p>}
       {imagesState === 'error' && <p className="inline-warn" role="alert">{imagesError}</p>}
-      {imagesState === 'loading' && images.length === 0 && <p className="muted-note">بنجيب الصور…</p>}
-      {imagesState === 'idle' && images.length === 0 && <p className="muted-note">مفيش صور محفوظة لسه. ولّد صورة من «توليد صور» واضغط «حفظ في المكتبة».</p>}
+      {imagesState === 'loading' && images.length === 0 && <p className="muted-note">{t('بنجيب الصور…')}</p>}
+      {imagesState === 'idle' && images.length === 0 && <p className="muted-note">{t('مفيش صور محفوظة لسه. ولّد صورة من «توليد صور» واضغط «حفظ في المكتبة».')}</p>}
       <div className="lib-images">
         {images.map(image => <article className="lib-image-card" key={image.id}>
           <button type="button" className="lib-image-open" onClick={() => void openLibraryImage(image.id)} onMouseEnter={() => void loadThumb(image.id)} aria-label={`فتح صورة ${image.title || ''}`}>
@@ -181,63 +184,63 @@ export function Library() {
             <small>{image.width}×{image.height} · {Math.round(image.bytes / 1024)} ك.ب</small>
           </div>
           <div className="lib-image-actions">
-            <button type="button" className="button button-outline button-small" onClick={() => void openLibraryImage(image.id)}>فتح</button>
-            <button type="button" className="icon-button row-delete" title="حذف" aria-label={`حذف صورة ${image.title || ''}`} onClick={() => setDeleteImageId(image.id)}><Trash2 size={15} /></button>
+            <button type="button" className="button button-outline button-small" onClick={() => void openLibraryImage(image.id)}>{t('فتح')}</button>
+            <button type="button" className="icon-button row-delete" title={t('حذف')} aria-label={`حذف صورة ${image.title || ''}`} onClick={() => setDeleteImageId(image.id)}><Trash2 size={15} /></button>
           </div>
         </article>)}
       </div>
     </section>}
 
     {deleteImageId && <Modal
-      title="حذف صورة"
+      title={t('حذف صورة')}
       onClose={() => setDeleteImageId(null)}
       footer={<>
-        <button className="button button-outline" onClick={() => setDeleteImageId(null)}>إلغاء</button>
-        <button className="button button-danger" onClick={() => void removeLibraryImage(deleteImageId)}>حذف نهائي</button>
+        <button className="button button-outline" onClick={() => setDeleteImageId(null)}>{t('إلغاء')}</button>
+        <button className="button button-danger" onClick={() => void removeLibraryImage(deleteImageId)}>{t('حذف نهائي')}</button>
       </>}
     >
-      <p>الصورة هتتشال من مكتبة المساحة نهائيًا. الحذف ما بيترجعش.</p>
+      <p>{t('الصورة هتتشال من مكتبة المساحة نهائيًا. الحذف ما بيترجعش.')}</p>
     </Modal>}
 
-    {openImage && <Modal title="صورة من المكتبة" onClose={() => setOpenImage(null)} footer={<>
-      <button className="button button-outline" onClick={() => setOpenImage(null)}>إغلاق</button>
-      <a className="button button-primary" href={openImage.data} download={`siyaq-${openImage.id}.jpg`}>تنزيل الصورة</a>
+    {openImage && <Modal title={t('صورة من المكتبة')} onClose={() => setOpenImage(null)} footer={<>
+      <button className="button button-outline" onClick={() => setOpenImage(null)}>{t('إغلاق')}</button>
+      <a className="button button-primary" href={openImage.data} download={`siyaq-${openImage.id}.jpg`}>{t('تنزيل الصورة')}</a>
     </>}>
-      <img className="lib-image-full" src={openImage.data} alt="صورة من المكتبة" />
+      <img className="lib-image-full" src={openImage.data} alt={tr('صورة من المكتبة')} />
     </Modal>}
 
     <div className="chip-row">
       {filters.map(f => <button key={f.id} className={`chip ${filter === f.id ? 'active' : ''}`} onClick={() => setFilter(f.id)}>
-        {f.label} <span>{counts[f.id]}</span>
+        {tr(f.label)} <span>{counts[f.id]}</span>
       </button>)}
     </div>
 
     {tab === 'text' && (store.pieces.length === 0 ? <section className="panel empty-piece">
       <FileText size={22} />
-      <strong>المكتبة فاضية</strong>
-      <span>أول نص يخرج من الاستوديو ويُعتمد سيظهر هنا.</span>
-      <Link className="button button-primary" to="/content-studio">ابدأ من الاستوديو</Link>
+      <strong>{t('المكتبة فاضية')}</strong>
+      <span>{t('أول نص يخرج من الاستوديو ويُعتمد سيظهر هنا.')}</span>
+      <Link className="button button-primary" to="/content-studio">{t('ابدأ من الاستوديو')}</Link>
     </section> : <div className="library-grid">
       <section className="panel table-panel">
-        <SectionTitle title="مكتبة المحتوى" subtitle="جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد." />
+        <SectionTitle title={t('مكتبة المحتوى')} subtitle={t('جميع المنشورات والمسودات المرتبطة بهوية علامتك في مكان واحد.')} />
         <div className="table-toolbar">
-          <div className="search-field"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث في العنوان أو النص..." /></div>
+          <div className="search-field"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('ابحث في العنوان أو النص...')} /></div>
         </div>
         <div className="responsive-table">
           <table className="library-table">
-            <thead><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th>{t('العنوان')}</th><th>{t('النوع')}</th><th>{t('الحالة')}</th><th>{t('آخر تحديث')}</th><th>{t('إجراءات')}</th></tr></thead>
             <tbody>
               {visible.map(p => <tr key={p.id} className={selectedId === p.id ? 'row-active' : ''} onClick={() => { setSelectedId(p.id); setNote('') }}>
-                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong>{p.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}</div></td>
-                <td>{p.typeLabel}</td>
-                <td><Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge></td>
+                <td><div className="table-name"><span className="table-file-icon"><FileText size={16} /></span><strong>{p.title || '—'}</strong>{p.origin === 'manual' && <Badge tone="neutral">{t('مضاف يدويًا')}</Badge>}</div></td>
+                <td>{tr(p.typeLabel)}</td>
+                <td><Badge tone={statusTone[p.status]}>{tr(statusLabel[p.status])}</Badge></td>
                 <td>{formatWhen(p.updatedAt)}</td>
                 <td className="row-actions">
                   <button
                     type="button"
                     className="icon-button row-delete"
                     aria-label={`حذف «${p.title || 'من غير عنوان'}»`}
-                    title="حذف"
+                    title={t('حذف')}
                     onClick={event => { event.stopPropagation(); setDeleteId(p.id) }}
                   ><Trash2 size={15} /></button>
                 </td>
@@ -245,7 +248,7 @@ export function Library() {
             </tbody>
           </table>
         </div>
-        {visible.length === 0 && <p className="muted-note" style={{ padding: '14px 0' }}>لا يوجد منشور يطابق هذا الفلتر.</p>}
+        {visible.length === 0 && <p className="muted-note" style={{ padding: '14px 0' }}>{t('لا يوجد منشور يطابق هذا الفلتر.')}</p>}
       </section>
 
       <section className="panel piece-panel">
@@ -269,15 +272,15 @@ export function Library() {
         />}
         {!selected ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>اختر منشورًا للمعاينة</strong>
-          <span>سيظهر النص هنا مع مصادره وإجراءاته.</span>
+          <strong>{t('اختر منشورًا للمعاينة')}</strong>
+          <span>{t('سيظهر النص هنا مع مصادره وإجراءاته.')}</span>
         </div> : editing ? null : <>
           <div className="piece-head">
             <div>
-              <Badge tone={statusTone[selected.status]}>{statusLabel[selected.status]}</Badge>
-              {selected.origin === 'manual' && <Badge tone="neutral">مضاف يدويًا</Badge>}
+              <Badge tone={statusTone[selected.status]}>{tr(statusLabel[selected.status])}</Badge>
+              {selected.origin === 'manual' && <Badge tone="neutral">{t('مضاف يدويًا')}</Badge>}
               {selected.title && <h3>{selected.title}</h3>}
-              <p>{selected.typeLabel}{selected.formatLabel ? ` · ${selected.formatLabel}` : ''} · {selected.objectiveLabel} · {selected.channelLabel} · {selected.marketName}</p>
+              <p>{tr(selected.typeLabel)}{selected.formatLabel ? ` · ${tr(selected.formatLabel)}` : ''} · {tr(selected.objectiveLabel)} · {tr(selected.channelLabel)} · {tr(selected.marketName)}</p>
             </div>
             <span className="piece-version">نسخة {arabicDigits(selected.version)}</span>
           </div>
@@ -292,14 +295,14 @@ export function Library() {
             <span>طلب التنفيذ: {executionStateText(selected.execution)}</span>
             {selected.execution.deliverable
               ? <a className="button button-outline button-small" href={selected.execution.deliverable.url} download={selected.execution.deliverable.name}>تنزيل المخرج ({selected.execution.deliverable.name})</a>
-              : <span className="muted-note">لم يُرفع مخرج بعد.</span>}
+              : <span className="muted-note">{t('لم يُرفع مخرج بعد.')}</span>}
           </div>}
 
           {(() => {
             const foreign = foreignProseLines(selected.body)
             if (!foreign.length) return null
             return <div className="inline-warn lang-guard" role="alert">
-              <strong>النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح</strong>
+              <strong>{t('النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح')}</strong>
               <ul className="lang-guard-lines">
                 {foreign.map(line => <li key={line.line}>سطر {arabicDigits(line.line)}: «{foreignLineSnippet(line.text)}»</li>)}
               </ul>
@@ -311,8 +314,8 @@ export function Library() {
             return <div className="piece-images">
               <span className="piece-images-head">صور القطعة ({arabicDigits(ids.length)})</span>
               <div className="piece-images-grid">
-                {ids.map(id => <button type="button" key={id} className="piece-image" onClick={() => void openLibraryImage(id)} title="فتح الصورة">
-                  {thumbs[id] ? <img src={thumbs[id]} alt="صورة القطعة" /> : <span className="piece-image-ph"><ImageIcon size={16} /></span>}
+                {ids.map(id => <button type="button" key={id} className="piece-image" onClick={() => void openLibraryImage(id)} title={t('فتح الصورة')}>
+                  {thumbs[id] ? <img src={thumbs[id]} alt={tr('صورة القطعة')} /> : <span className="piece-image-ph"><ImageIcon size={16} /></span>}
                 </button>)}
               </div>
             </div>
@@ -325,31 +328,31 @@ export function Library() {
           </ul>}
 
           {selected.status === 'review' && <>
-            <label className="field"><span>ملاحظة الإرجاع (اختياري)</span>
-              <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="ما الذي يحتاج تعديلًا؟" />
+            <label className="field"><span>{t('ملاحظة الإرجاع (اختياري)')}</span>
+              <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={t('ما الذي يحتاج تعديلًا؟')} />
             </label>
             <div className="piece-actions">
-              <button className="button button-outline" onClick={() => store.returnPiece(selected.id, note)}><RotateCcw size={15} /> إعادة إلى المسودة</button>
-              <button className="button button-primary" onClick={() => store.approvePiece(selected.id)}><CheckCircle2 size={15} /> اعتماد</button>
+              <button className="button button-outline" onClick={() => store.returnPiece(selected.id, note)}><RotateCcw size={15} />{t('إعادة إلى المسودة')}</button>
+              <button className="button button-primary" onClick={() => store.approvePiece(selected.id)}><CheckCircle2 size={15} />{t('اعتماد')}</button>
             </div>
           </>}
 
           {isApproved(selected.status) && <p className="piece-approved">اعتُمد في {formatWhen(selected.approvedAt)} بواسطة {selected.approvedBy}.</p>}
           {selected.status === 'draft' && <div className="piece-actions">
-            <Link className="button button-outline" to={`/content-studio/${selected.id}`}>فتح في الاستوديو</Link>
+            <Link className="button button-outline" to={`/content-studio/${selected.id}`}>{t('فتح في الاستوديو')}</Link>
           </div>}
 
           <div className="piece-actions">
-            {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} /> عدّل بنفسك</button>}
-            {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}> ظبّط على البراند</Link>}
-            <button className="button button-outline" onClick={() => { setEditNote(''); setEditRequest(selected.id) }}><PenLine size={15} /> اطلب تعديل من الفريق</button>
-            <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} /> حذف</button>
+            {selected.origin === 'manual' && <button className="button button-outline" onClick={() => setEditing(true)}><PencilLine size={15} />{t('عدّل بنفسك')}</button>}
+            {selected.origin === 'manual' && <Link className="button button-outline" to={`/content-studio?retouch=${selected.id}`}>{t('ظبّط على البراند')}</Link>}
+            <button className="button button-outline" onClick={() => { setEditNote(''); setEditRequest(selected.id) }}><PenLine size={15} />{t('اطلب تعديل من الفريق')}</button>
+            <button className="button button-outline" onClick={() => setDeleteId(selected.id)}><Trash2 size={15} />{t('حذف')}</button>
           </div>
 
           <div className="piece-foot">
-            <span>أُنشئت {formatWhen(selected.createdAt)} · آخر تحديث {formatWhen(selected.updatedAt)}</span>
+            <span>{tf('أُنشئت {a} · آخر تحديث {b}', { a: formatWhen(selected.createdAt), b: formatWhen(selected.updatedAt) })}</span>
           </div>
-          <DismissableDetails className="trace-box" summary={<>مصادر الصياغة والمراجعة ({selected.trace.length})</>}>
+          <DismissableDetails className="trace-box" summary={<>{tf('مصادر الصياغة والمراجعة ({n})', { n: num(selected.trace.length) })}</>}>
             <p className="muted-note">الطلب: {selected.brief}</p>
             <ul className="trace">
               {selected.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
@@ -359,31 +362,31 @@ export function Library() {
       </section>
     </div>)}
 
-    {editRequest && <Modal title="اطلب تعديل من الفريق" onClose={() => setEditRequest(null)} footer={<>
-      <button className="button button-outline" onClick={() => setEditRequest(null)}>إلغاء</button>
+    {editRequest && <Modal title={t('اطلب تعديل من الفريق')} onClose={() => setEditRequest(null)} footer={<>
+      <button className="button button-outline" onClick={() => setEditRequest(null)}>{t('إلغاء')}</button>
       <button className="button button-primary" onClick={() => {
         store.requestExecution(editRequest, 'edit', editNote)
         setEditRequest(null)
         setEditNote('')
-      }}>ابعت الطلب</button>
+      }}>{t('ابعت الطلب')}</button>
     </>}>
-      <p className="muted-note">الطلب بيوصل للفريق في «طلبات التنفيذ» ومعاه اسم علامتك والقطعة والملاحظة اللي هتكتبها. المحتوى نفسه ما بيتبعتش لحد تاني.</p>
-      <label className="field full-field"><span>إيه اللي عايز يتظبط؟ <small className="field-optional">اختياري</small></span>
+      <p className="muted-note">{t('الطلب بيوصل للفريق في «طلبات التنفيذ» ومعاه اسم علامتك والقطعة والملاحظة اللي هتكتبها. المحتوى نفسه ما بيتبعتش لحد تاني.')}</p>
+      <label className="field full-field"><span>{t('إيه اللي عايز يتظبط؟')}<small className="field-optional">{t('اختياري')}</small></span>
         <textarea rows={3} maxLength={300} value={editNote} onChange={e => setEditNote(e.target.value)}
-          placeholder="مثال: النص طويل شوية، عايزه أقصر وأقرب للهجة السعودية." />
+          placeholder={t('مثال: النص طويل شوية، عايزه أقصر وأقرب للهجة السعودية.')} />
         <small className="field-note">{arabicDigits(editNote.trim().length)} من ٣٠٠ حرفًا.</small>
       </label>
     </Modal>}
     {deleting && <Modal
-      title="حذف منشور من المكتبة"
+      title={t('حذف منشور من المكتبة')}
       onClose={() => setDeleteId(null)}
       footer={<>
-        <button className="button button-outline" onClick={() => setDeleteId(null)}>إلغاء</button>
+        <button className="button button-outline" onClick={() => setDeleteId(null)}>{t('إلغاء')}</button>
         <button className="button button-danger" onClick={() => {
           store.deletePiece(deleting.id)
           if (selectedId === deleting.id) setSelectedId(null)
           setDeleteId(null)
-        }}>حذف نهائي</button>
+        }}>{t('حذف نهائي')}</button>
       </>}
     >
       <p>هيتحذف «{deleting.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({deleting.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
@@ -421,47 +424,47 @@ function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: 
     ? (current.length > 1 ? current.filter(x => x !== id) : current)
     : [...current, id])
   return <section className="panel manual-form">
-    <SectionTitle title="محتوى من بره المنصة" subtitle="محتوى قديم أو اتعمل بره: اكتبه هنا، ينزل المكتبة زي أي قطعة، وتقدر تحطه في التقويم." />
+    <SectionTitle title={t('محتوى من بره المنصة')} subtitle={t('محتوى قديم أو اتعمل بره: اكتبه هنا، ينزل المكتبة زي أي قطعة، وتقدر تحطه في التقويم.')} />
     <div className="form-grid">
-      <label className="field full-field"><span>الموضوع / الكابشن</span>
-        <textarea rows={3} value={title} onChange={e => setTitle(e.target.value)} placeholder="اكتب الموضوع أو الكابشن زي ما هو" />
+      <label className="field full-field"><span>{t('الموضوع / الكابشن')}</span>
+        <textarea rows={3} value={title} onChange={e => setTitle(e.target.value)} placeholder={t('اكتب الموضوع أو الكابشن زي ما هو')} />
       </label>
-      <label className="field full-field"><span>النص الكامل (اختياري)</span>
-        <textarea rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder="لو فيه نص أطول، حطه هنا" />
+      <label className="field full-field"><span>{t('النص الكامل (اختياري)')}</span>
+        <textarea rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder={t('لو فيه نص أطول، حطه هنا')} />
       </label>
-      <div className="field full-field"><span>المنصات</span>
+      <div className="field full-field"><span>{t('المنصات')}</span>
         <div className="chip-row">
           {PLATFORM_MARKS.map(mark => <button type="button" key={mark.id} className={`chip ${channels.includes(mark.id) ? 'active' : ''}`} onClick={() => toggle(mark.id)}>{mark.label}</button>)}
         </div>
       </div>
-      <label className="field"><span>نوع المحتوى</span>
+      <label className="field"><span>{t('نوع المحتوى')}</span>
         <select value={typeId} onChange={e => {
           const next = CONTENT_TYPES.find(t => t.id === e.target.value)
           setTypeId(e.target.value)
           setFormatId(next && next.formats.length === 1 ? next.formats[0].id : '')
         }}>
-          {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+          {CONTENT_TYPES.map(ct => <option key={ct.id} value={ct.id}>{tr(ct.label)}</option>)}
         </select>
       </label>
       {formats.length > 0 && <label className="field"><span>الشكل {allowApproved && formats.length > 1 ? <i className="req">*</i> : null}</span>
         <select value={chosenFormat?.id ?? ''} onChange={e => setFormatId(e.target.value)}>
-          {formats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
-          {formats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+          {formats.length > 1 && !chosenFormat && <option value="">{t('اختر…')}</option>}
+          {formats.map(f => <option key={f.id} value={f.id}>{tr(f.label)}</option>)}
         </select>
       </label>}
-      <label className="field"><span>السوق</span>
+      <label className="field"><span>{t('السوق')}</span>
         <select value={marketId} onChange={e => setMarketId(e.target.value)}>
           {store.markets.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>
-      <label className="field"><span>الحالة</span>
+      <label className="field"><span>{t('الحالة')}</span>
         <select value={status} onChange={e => setStatus(e.target.value as PieceStatus)}>
-          {(['idea', 'draft', 'review'] as PieceStatus[]).map(state => <option key={state} value={state}>{statusLabel[state]}</option>)}
-          {allowApproved && <option value="approved">معتمد</option>}
+          {(['idea', 'draft', 'review'] as PieceStatus[]).map(state => <option key={state} value={state}>{tr(statusLabel[state])}</option>)}
+          {allowApproved && <option value="approved">{t('معتمد')}</option>}
         </select>
       </label>
-      <label className="field full-field"><span>بريف المصمم</span>
-        <textarea rows={2} value={brief} onChange={e => setBrief(e.target.value)} placeholder="إيه اللي التصميم محتاجه؟" />
+      <label className="field full-field"><span>{t('بريف المصمم')}</span>
+        <textarea rows={2} value={brief} onChange={e => setBrief(e.target.value)} placeholder={t('إيه اللي التصميم محتاجه؟')} />
       </label>
     </div>
     <div className="form-actions">
@@ -470,9 +473,9 @@ function PieceForm({ initial, submitLabel, allowApproved, onSubmit, onCancel }: 
         status: status === 'approved' ? 'published' : status,
         approved: status === 'approved',
       })}>{submitLabel}</button>
-      {formatMissing && <span className="muted-note">اختار الشكل الأول — ريل وكاروسيل ومنشور صورة مش مخرَج واحد.</span>}
-      {status === 'approved' && <span className="muted-note">هيتحفظ «منشور» بتاريخ اعتماد، وبيدخل أمثلة الأسلوب في التوليد.</span>}
-      <button className="button button-outline" onClick={onCancel}>إلغاء</button>
+      {formatMissing && <span className="muted-note">{t('اختار الشكل الأول — ريل وكاروسيل ومنشور صورة مش مخرَج واحد.')}</span>}
+      {status === 'approved' && <span className="muted-note">{t('هيتحفظ «منشور» بتاريخ اعتماد، وبيدخل أمثلة الأسلوب في التوليد.')}</span>}
+      <button className="button button-outline" onClick={onCancel}>{t('إلغاء')}</button>
     </div>
   </section>
 }

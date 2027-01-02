@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { PRODUCT, productTitle } from '../../data/product'
 // /auth — the real account screen, built on the .pub-auth styles that were
 // ported from the approved mockup (public.css), so it is the same product as
@@ -202,71 +203,71 @@ export function AuthPage() {
       </div>
 
       <div className="pub-card">
-        <Link className="pub-auth-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
+        <Link className="pub-auth-back" to="/"><ArrowRight size={14} />{tr('العودة إلى الصفحة الرئيسية')}</Link>
         {codes
           ? <RecoveryCodes codes={codes} email={normalizeEmail(email)} onDone={() => navigate(goToBilling ? '/billing' : returnTo, { replace: true })} />
           : <>
-            <div className="pub-tabs" role="tablist" aria-label="إنشاء حساب أو تسجيل الدخول">
+            <div className="pub-tabs" role="tablist" aria-label={tr('إنشاء حساب أو تسجيل الدخول')}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'signup'}
                 className={mode === 'signup' ? 'pub-tab active' : 'pub-tab'}
                 onClick={() => switchMode('signup')}
-              >إنشاء حساب</button>
+              >{tr('إنشاء حساب')}</button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'signin'}
                 className={mode === 'signin' ? 'pub-tab active' : 'pub-tab'}
                 onClick={() => switchMode('signin')}
-              >تسجيل الدخول</button>
+              >{tr('تسجيل الدخول')}</button>
             </div>
 
             <h1 className="pub-auth-head">{resetOpen ? 'استرجاع كلمة المرور' : mode === 'signup' ? 'إنشاء حساب' : 'تسجيل الدخول'}</h1>
 
-            {resetDone && <p className="pub-field-hint" role="status">تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</p>}
+            {resetDone && <p className="pub-field-hint" role="status">{tr('تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.')}</p>}
 
             {resetOpen ? <form onSubmit={submitReset} noValidate>
-              <p className="pub-sub">اكتب بريدك، وكود استرجاع واحد من العشرة التي ظهرت عند إنشاء الحساب، وكلمة مرور جديدة. الكود يُستهلك مرة واحدة، والباقي يبقى صالحًا.</p>
+              <p className="pub-sub">{tr('اكتب بريدك، وكود استرجاع واحد من العشرة التي ظهرت عند إنشاء الحساب، وكلمة مرور جديدة. الكود يُستهلك مرة واحدة، والباقي يبقى صالحًا.')}</p>
               <div className={field === 'email' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">البريد الإلكتروني</span>
-                <input type="email" dir="auto" inputMode="email" autoComplete="email" aria-label="البريد الإلكتروني" placeholder="بريدك الإلكتروني" value={email} onChange={e => setEmail(e.target.value)} />
+                <span className="pub-field-label">{tr('البريد الإلكتروني')}</span>
+                <input type="email" dir="auto" inputMode="email" autoComplete="email" aria-label={tr('البريد الإلكتروني')} placeholder={tr('بريدك الإلكتروني')} value={email} onChange={e => setEmail(e.target.value)} />
               </div>
               <div className={field === 'recovery' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">كود الاسترجاع</span>
-                <input type="text" dir="ltr" autoComplete="off" aria-label="كود الاسترجاع" placeholder="XXXX-XXXX" value={recoveryCode} onChange={e => setRecoveryCode(e.target.value)} />
+                <span className="pub-field-label">{tr('كود الاسترجاع')}</span>
+                <input type="text" dir="ltr" autoComplete="off" aria-label={tr('كود الاسترجاع')} placeholder="XXXX-XXXX" value={recoveryCode} onChange={e => setRecoveryCode(e.target.value)} />
               </div>
               <div className={field === 'password' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">كلمة المرور الجديدة</span>
-                <input type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" aria-label="كلمة المرور الجديدة" value={password} onChange={e => setPassword(e.target.value)} />
+                <span className="pub-field-label">{tr('كلمة المرور الجديدة')}</span>
+                <input type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete="new-password" aria-label={tr('كلمة المرور الجديدة')} value={password} onChange={e => setPassword(e.target.value)} />
               </div>
               {error && <p className="pub-error" role="alert">{error.message}</p>}
               <button className="pub-submit" type="submit" disabled={busy}>{busy ? 'جارٍ التغيير…' : 'تغيير كلمة المرور'}</button>
-              <button type="button" className="pub-link-button" onClick={() => { setResetOpen(false); setError(null); setField(null) }}>رجوع لتسجيل الدخول</button>
+              <button type="button" className="pub-link-button" onClick={() => { setResetOpen(false); setError(null); setField(null) }}>{tr('رجوع لتسجيل الدخول')}</button>
             </form> : <form onSubmit={submit} noValidate>
               <div className={field === 'email' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">البريد الإلكتروني</span>
+                <span className="pub-field-label">{tr('البريد الإلكتروني')}</span>
                 <input
                   type="email"
                   dir="auto"
                   inputMode="email"
                   autoComplete="email"
-                  aria-label="البريد الإلكتروني"
-                  placeholder="بريدك الإلكتروني"
+                  aria-label={tr('البريد الإلكتروني')}
+                  placeholder={tr('بريدك الإلكتروني')}
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                 />
               </div>
 
               <div className={field === 'password' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">كلمة المرور</span>
+                <span className="pub-field-label">{tr('كلمة المرور')}</span>
                 <span className="pub-input-wrap">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     dir="ltr"
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                    aria-label="كلمة المرور"
+                    aria-label={tr('كلمة المرور')}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                   />
@@ -277,41 +278,41 @@ export function AuthPage() {
                     onClick={() => setShowPassword(v => !v)}
                   >{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                 </span>
-                {mode === 'signin' && <button type="button" className="pub-link-button" onClick={() => { setResetOpen(true); setError(null); setField(null) }}>نسيت كلمة المرور؟</button>}
+                {mode === 'signin' && <button type="button" className="pub-link-button" onClick={() => { setResetOpen(true); setError(null); setField(null) }}>{tr('نسيت كلمة المرور؟')}</button>}
               </div>
 
               {mode === 'signup' && inviteRequired && <div className={field === 'invite' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">كود الدعوة</span>
+                <span className="pub-field-label">{tr('كود الدعوة')}</span>
                 <input
                   type="text"
                   dir="auto"
                   autoComplete="off"
-                  aria-label="كود الدعوة"
-                  placeholder="كود الدعوة"
+                  aria-label={tr('كود الدعوة')}
+                  placeholder={tr('كود الدعوة')}
                   value={invite}
                   onChange={e => setInvite(e.target.value)}
                 />
-                <span className="pub-field-hint">الكود يصل من إدارة المنصة.</span>
+                <span className="pub-field-hint">{tr('الكود يصل من إدارة المنصة.')}</span>
               </div>}
 
               {mode === 'signup' && <div className={field === 'workspace' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">اسم مساحة العمل</span>
+                <span className="pub-field-label">{tr('اسم مساحة العمل')}</span>
                 <input
                   type="text"
-                  aria-label="اسم مساحة العمل"
-                  placeholder="مساحة علامتي"
+                  aria-label={tr('اسم مساحة العمل')}
+                  placeholder={tr('مساحة علامتي')}
                   value={workspaceName}
                   onChange={e => setWorkspaceName(e.target.value)}
                 />
               </div>}
 
               {mode === 'signup' && <div className={field === 'phone' ? 'pub-field is-error' : 'pub-field'}>
-                <span className="pub-field-label">رقم التليفون</span>
+                <span className="pub-field-label">{tr('رقم التليفون')}</span>
                 <input
                   type="tel"
                   dir="ltr"
                   autoComplete="tel"
-                  aria-label="رقم التليفون"
+                  aria-label={tr('رقم التليفون')}
                   placeholder="+966501234567"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
@@ -339,8 +340,8 @@ export function AuthPage() {
 
             <p className="pub-switch">
               {mode === 'signup'
-                ? <>لديك حساب بالفعل؟ <button type="button" onClick={() => switchMode('signin')}>سجّل الدخول</button></>
-                : <>ليس لديك حساب؟ <button type="button" onClick={() => switchMode('signup')}>أنشئ حسابًا</button></>}
+                ? <>{tr('لديك حساب بالفعل؟')}<button type="button" onClick={() => switchMode('signin')}>{tr('سجّل الدخول')}</button></>
+                : <>{tr('ليس لديك حساب؟')}<button type="button" onClick={() => switchMode('signup')}>{tr('أنشئ حسابًا')}</button></>}
             </p>
 
           </>}
@@ -356,15 +357,14 @@ export function AuthPage() {
         <h2>{BRAND_HEAD}</h2>
         <p>{BRAND_SUB}</p>
         <ul className="pub-points">
-          <li><i><Check size={12} strokeWidth={3} /></i> اسم مساحة العمل وعلامتك محفوظة باسم حسابك</li>
-          <li><i><Check size={12} strokeWidth={3} /></i> أكواد استرجاع بدل بريد التأكيد</li>
-          <li><i><Check size={12} strokeWidth={3} /></i> كلمة المرور تُشفّر في متصفحك ولا تُرسل كما هي</li>
+          <li><i><Check size={12} strokeWidth={3} /></i>{tr('اسم مساحة العمل وعلامتك محفوظة باسم حسابك')}</li>
+          <li><i><Check size={12} strokeWidth={3} /></i>{tr('أكواد استرجاع بدل بريد التأكيد')}</li>
+          <li><i><Check size={12} strokeWidth={3} /></i>{tr('كلمة المرور تُشفّر في متصفحك ولا تُرسل كما هي')}</li>
         </ul>
       </div>
 
       <div className="pub-aside-foot">
-        <span className="pub-eyebrow" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--nav-text)' }}> التسجيل بالدعوة حاليًا
-        </span>
+        <span className="pub-eyebrow" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--nav-text)' }}>{tr('التسجيل بالدعوة حاليًا')}</span>
       </div>
     </aside>
   </div>

@@ -6,6 +6,7 @@
 // A backend can later replace this file with API calls and the screens keep
 // their shapes.
 
+import { t as tr, tf } from '../../i18n'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   auditLog as seedAudit,
@@ -771,7 +772,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
       const label = dialectName(dialect)
       const profile: WritingProfile = {
         id: `p-${dialect}-${Date.now()}`,
-        name: `عربي / ${label}`,
+        name: tf('عربي / {dialect}', { dialect: label }),
         marketId: id,
         language: 'ar',
         dialect,
@@ -1730,7 +1731,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return index < 0 ? '—' : versionOrdinal(versions.length - 1 - index)
   }
   const versionName = (versionId?: string | null) =>
-    versionOrdinalOf(versionId) === '—' ? '—' : `النسخة ${versionOrdinalOf(versionId)}`
+    versionOrdinalOf(versionId) === '—' ? '—' : tf('النسخة {ord}', { ord: versionOrdinalOf(versionId) })
   const versionNameByLabel = (label: string) => {
     const index = versions.findIndex(v => v.label === label)
     return index < 0 ? label : `النسخة ${versionOrdinal(versions.length - 1 - index)}`
@@ -1776,7 +1777,7 @@ export function BrandDataProvider({ children }: { children: ReactNode }) {
     return (
       <div className="sync-boot" role="status">
         <span className="sync-boot-mark" aria-hidden="true" />
-        <p>نجلب مساحة عملك من السيرفر…</p>
+        <p>{tr('نجلب مساحة عملك من السيرفر…')}</p>
       </div>
     )
   }

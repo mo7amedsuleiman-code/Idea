@@ -1,3 +1,4 @@
+import { t as tr, t, useLang } from '../i18n'
 import { PRODUCT } from '../data/product'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -9,6 +10,7 @@ import { useSession } from '../lib/session'
 const HOME = import.meta.env.BASE_URL
 
 export function PublicNav({ intro = false }: { intro?: boolean }) {
+  const { lang, setLang } = useLang()
   const [menu, setMenu] = useState(false)
   const { signedIn } = useSession()
   const { pathname } = useLocation()
@@ -22,41 +24,46 @@ export function PublicNav({ intro = false }: { intro?: boolean }) {
         <span className="pub-brand-copy"><strong>{PRODUCT.name}</strong></span>
       </Link>
       <nav className="pub-nav-links">
-        <Link to="/how">كيف يعمل</Link>
-        <a href={at('markets')}>الأسواق</a>
-        <Link to="/vision">رؤيتنا</Link>
-        <Link to="/our-team">فريق العمل</Link>
+        <Link to="/how">{t('كيف يعمل')}</Link>
+        <a href={at('markets')}>{t('الأسواق')}</a>
+        <Link to="/vision">{t('رؤيتنا')}</Link>
+        <Link to="/our-team">{t('فريق العمل')}</Link>
       </nav>
       <div className="pub-nav-actions">
+        <div className="lang-switch" role="group" aria-label={t('لغة الواجهة')}>
+          <button type="button" className={lang === 'ar' ? 'on' : ''} onClick={() => setLang('ar')} aria-pressed={lang === 'ar'}>{tr('ع')}</button>
+          <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')} aria-pressed={lang === 'en'}>EN</button>
+        </div>
         {signedIn
-          ? <Link className="pub-btn pub-btn-primary" to="/dashboard">مساحتي</Link>
-          : <><Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">إنشاء حساب</Link>
-            <Link className="pub-nav-signin" to="/auth?tab=signin">تسجيل الدخول</Link></>}
-        <button className="pub-nav-menu" aria-label={menu ? 'إغلاق القائمة' : 'القائمة'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
+          ? <Link className="pub-btn pub-btn-primary" to="/dashboard">{t('مساحتي')}</Link>
+          : <><Link className="pub-btn pub-btn-primary" to="/auth?tab=signup">{t('إنشاء حساب')}</Link>
+            <Link className="pub-nav-signin" to="/auth?tab=signin">{t('تسجيل الدخول')}</Link></>}
+        <button className="pub-nav-menu" aria-label={menu ? t('إغلاق القائمة') : t('القائمة')} aria-expanded={menu} onClick={() => setMenu(v => !v)}>
           {menu ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
       {menu && <div className="pub-nav-sheet">
-        <Link to="/how" onClick={closeMenu}>كيف يعمل</Link>
-        <a href={at('markets')} onClick={closeMenu}>الأسواق</a>
-        <Link to="/vision" onClick={closeMenu}>رؤيتنا</Link>
-        <Link to="/our-team" onClick={closeMenu}>فريق العمل</Link>
+        <Link to="/how" onClick={closeMenu}>{t('كيف يعمل')}</Link>
+        <a href={at('markets')} onClick={closeMenu}>{t('الأسواق')}</a>
+        <Link to="/vision" onClick={closeMenu}>{t('رؤيتنا')}</Link>
+        <Link to="/our-team" onClick={closeMenu}>{t('فريق العمل')}</Link>
         {signedIn
-          ? <Link to="/dashboard" onClick={closeMenu}>مساحتي</Link>
-          : <><Link to="/auth?tab=signup" onClick={closeMenu}>إنشاء حساب</Link>
-            <Link to="/auth?tab=signin" onClick={closeMenu}>تسجيل الدخول</Link></>}
+          ? <Link to="/dashboard" onClick={closeMenu}>{t('مساحتي')}</Link>
+          : <><Link to="/auth?tab=signup" onClick={closeMenu}>{t('إنشاء حساب')}</Link>
+            <Link to="/auth?tab=signin" onClick={closeMenu}>{t('تسجيل الدخول')}</Link></>}
       </div>}
     </div>
   </header>
 }
 
 export function PublicFooter() {
+  useLang()
   return <footer className="pub-footer">
     <div className="pub-wrap pub-footer-inner">
       <span className="pub-footer-brand">
-        {PRODUCT.name}: منصة كتابة العلامة وصناعة المحتوى
+        {PRODUCT.name}{t(': منصة كتابة العلامة وصناعة المحتوى')}
       </span>
-      <span>© ٢٠٢٦ {PRODUCT.name}. جميع الحقوق محفوظة.</span>
+      <span>© ٢٠٢٦ {PRODUCT.name}{t('. جميع الحقوق محفوظة.')}</span>
     </div>
   </footer>
 }

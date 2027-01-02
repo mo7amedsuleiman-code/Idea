@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:pages": "tsc -b && vite build --base=/Idea/ && node scripts/pages-404.mjs",
-    "preview": "vite preview"
+    "build": "node scripts/check-i18n.mjs && tsc -b && vite build",
+    "build:pages": "node scripts/check-i18n.mjs && tsc -b && vite build --base=/Idea/ && node scripts/pages-404.mjs",
+    "preview": "vite preview",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "build:no-i18n-check": "tsc -b && vite build --base=/Idea/ && node scripts/pages-404.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

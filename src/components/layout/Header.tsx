@@ -1,3 +1,4 @@
+import { t as tr, t, useLang } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../../lib/session'
@@ -11,6 +12,8 @@ import { flushPending } from '../../lib/sync'
 import { PRODUCT } from '../../data/product'
 
 export function Header({onMenu}:{onMenu:()=>void}) {
+  // اللغة: التبديل بيعيد رسم الهيدر والزرار نفسه.
+  const { lang, setLang } = useLang()
   const [searchOpen,setSearchOpen]=useState(false)
   const [noticeOpen,setNoticeOpen]=useState(false)
   const [profileOpen,setProfileOpen]=useState(false)
@@ -67,45 +70,49 @@ export function Header({onMenu}:{onMenu:()=>void}) {
   useEffect(()=>{const sync=()=>{setPlanId(readStoredPlanId());setActivePlan(readActivePlan())};window.addEventListener('siyaq:workspace',sync);window.addEventListener('siyaq:plan',sync);return()=>{window.removeEventListener('siyaq:workspace',sync);window.removeEventListener('siyaq:plan',sync)}},[])
   return <header className="topbar">
     <div className="topbar-start">
-      <button className="icon-button mobile-menu" onClick={onMenu} aria-label="فتح القائمة"><Menu size={20}/></button>
+      <button className="icon-button mobile-menu" onClick={onMenu} aria-label={t('فتح القائمة')}><Menu size={20}/></button>
       <div className="context-wrap">
         {workspaces.length>1
-          ? <button className="context-button" onClick={()=>setSwitchOpen(v=>!v)} aria-expanded={switchOpen}>{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span><ChevronDown size={14}/></button>
-          : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>مساحة العمل</small><strong>{workspaceName}</strong></span></span>}
-        {signedIn&&<button className="add-brand-button" onClick={()=>{setBrandError('');setAddBrandOpen(true)}} title="أضف براند"><Plus size={14}/><span>أضف براند</span></button>}
+          ? <button className="context-button" onClick={()=>setSwitchOpen(v=>!v)} aria-expanded={switchOpen}>{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>{t('مساحة العمل')}</small><strong>{workspaceName}</strong></span><ChevronDown size={14}/></button>
+          : <span className="context-button is-static">{logo?<span className="context-icon has-logo"><img src={logo} alt=""/></span>:<span className="context-icon"><Building2 size={16}/></span>}<span><small>{t('مساحة العمل')}</small><strong>{workspaceName}</strong></span></span>}
+        {signedIn&&<button className="add-brand-button" onClick={()=>{setBrandError('');setAddBrandOpen(true)}} title={t('أضف براند')}><Plus size={14}/><span>{t('أضف براند')}</span></button>}
         {switchOpen&&workspaces.length>1&&<div className="dropdown workspace-switch">{workspaces.map(w=><button key={w.id} className={w.id===activeWorkspace?.id?'is-current':''} onClick={()=>{setActiveWorkspace(w.id);setSwitchOpen(false);navigate('/dashboard')}}><span>{w.name||'مساحة العمل'}</span><small>{w.id===primaryBrandId?'الأساسي':'فرعي'}</small></button>)}</div>}
       </div>
     </div>
     <div className="topbar-search-wrap">
       <div className="topbar-search">
         <Search size={16}/>
-        <input value={q} onChange={e=>{setQ(e.target.value);setSearchOpen(true)}} onFocus={()=>setSearchOpen(true)} onBlur={()=>setTimeout(()=>setSearchOpen(false),140)} placeholder="ابحث في الشاشات والقطع" aria-label="بحث في المساحة"/>
-        {q&&<button className="search-clear" onMouseDown={e=>e.preventDefault()} onClick={()=>{setQ('');setSearchOpen(false)}} aria-label="مسح البحث"><X size={14}/></button>}
+        <input value={q} onChange={e=>{setQ(e.target.value);setSearchOpen(true)}} onFocus={()=>setSearchOpen(true)} onBlur={()=>setTimeout(()=>setSearchOpen(false),140)} placeholder={t('ابحث في الشاشات والقطع')} aria-label={t('بحث في المساحة')}/>
+        {q&&<button className="search-clear" onMouseDown={e=>e.preventDefault()} onClick={()=>{setQ('');setSearchOpen(false)}} aria-label={t('مسح البحث')}><X size={14}/></button>}
       </div>
       {searchOpen&&query&&<div className="search-results" onMouseDown={e=>e.preventDefault()}>
-        {screenHits.map(item=>{const Icon=item.icon;return <button key={item.id} className="search-item" onClick={()=>{navigate(item.path);setQ('');setSearchOpen(false)}}><Icon size={15}/>{item.label}<small>شاشة</small></button>})}
-        {pieceHits.map(p=><button key={p.id} className="search-item" onClick={()=>{navigate(`/content-studio/${p.id}`);setQ('');setSearchOpen(false)}}><FileText size={15}/>{p.title||'—'}<small>{p.typeLabel}</small></button>)}
+        {screenHits.map(item=>{const Icon=item.icon;return <button key={item.id} className="search-item" onClick={()=>{navigate(item.path);setQ('');setSearchOpen(false)}}><Icon size={15}/>{item.label}<small>{t('شاشة')}</small></button>})}
+        {pieceHits.map(p=><button key={p.id} className="search-item" onClick={()=>{navigate(`/content-studio/${p.id}`);setQ('');setSearchOpen(false)}}><FileText size={15}/>{p.title||'—'}<small>{tr(p.typeLabel)}</small></button>)}
         {!screenHits.length&&!pieceHits.length&&<p className="search-empty">مفيش نتائج لـ«{query}»</p>}
       </div>}
     </div>
     <div className="topbar-end">
+      <div className="lang-switch" role="group" aria-label={t('لغة الواجهة')}>
+        <button type="button" className={lang==='ar'?'on':''} onClick={()=>setLang('ar')} aria-pressed={lang==='ar'}>{tr('ع')}</button>
+        <button type="button" className={lang==='en'?'on':''} onClick={()=>setLang('en')} aria-pressed={lang==='en'}>EN</button>
+      </div>
       
-      <button className={`icon-button notification-trigger ${noticeOpen?'selected':''}`} onClick={()=>setNoticeOpen(!noticeOpen)} aria-label="التنبيهات"><Bell size={19}/><i/></button>
+      <button className={`icon-button notification-trigger ${noticeOpen?'selected':''}`} onClick={()=>setNoticeOpen(!noticeOpen)} aria-label={t('التنبيهات')}><Bell size={19}/><i/></button>
       <a className="icon-button help-button" aria-label={`المساعدة: كيف يعمل ${PRODUCT.name}`} href={`${import.meta.env.BASE_URL}#how`} target="_blank" rel="noreferrer"><CircleHelp size={19}/></a>
-      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span><ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small></div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>تسجيل الدخول أو حساب جديد</button>}<button onClick={() => { setProfileOpen(false); navigate('/settings') }}>إعدادات الحساب</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>إدارة الحسابات</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>تسجيل الخروج</button>:<button onClick={()=>navigate('/welcome')}>تسجيل الخروج</button>}</div>}</div>
+      <div className="context-wrap"><button className="profile-button" onClick={()=>setProfileOpen(!profileOpen)}><span className="avatar">{initial}</span><span className="profile-name"><strong title={accountEmail??undefined}>{accountEmail??'مدير مساحة العمل'}</strong><small>{accountWorkspace??'مسؤول النظام'}</small></span><ChevronDown size={15}/></button>{profileOpen&&<div className="dropdown profile-dropdown">{signedIn&&<div className="dropdown-account"><strong>{accountEmail}</strong><small>{accountWorkspace}</small></div>}{!signedIn&&<button onClick={()=>{setProfileOpen(false);navigate('/auth?returnTo='+encodeURIComponent(location.pathname))}}>{t('تسجيل الدخول أو حساب جديد')}</button>}<button onClick={() => { setProfileOpen(false); navigate('/settings') }}>{t('إعدادات الحساب')}</button>{signedIn&&user?.admin&&<button onClick={()=>{setProfileOpen(false);navigate('/admin')}}>{t('إدارة الحسابات')}</button>}{signedIn?<button onClick={async()=>{setProfileOpen(false);await signOut();navigate('/')}}>{t('تسجيل الخروج')}</button>:<button onClick={()=>navigate('/welcome')}>{t('تسجيل الخروج')}</button>}</div>}</div>
     </div>
     
-    {noticeOpen&&<div className="notification-popover"><div className="popover-heading"><strong>التنبيهات</strong></div><p className="muted-note" style={{padding:'10px 2px'}}>مفيش تنبيهات لسه. أول ما يبقى فيه حاجة محتاجة انتباهك هتظهر هنا.</p></div>}
+    {noticeOpen&&<div className="notification-popover"><div className="popover-heading"><strong>{t('التنبيهات')}</strong></div><p className="muted-note" style={{padding:'10px 2px'}}>{t('مفيش تنبيهات لسه. أول ما يبقى فيه حاجة محتاجة انتباهك هتظهر هنا.')}</p></div>}
     {addBrandOpen&&<div className="modal-backdrop" role="presentation" onClick={()=>setAddBrandOpen(false)}>
       <div className="modal add-brand-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
-        <div className="modal-head"><h3>أضف براند</h3><button className="icon-button" onClick={()=>setAddBrandOpen(false)} aria-label="قفل"><X size={16}/></button></div>
-        <p className="muted-note">براند جديد بيبدأ فاضي: هوية وجمهور ونبرة وأنماط ومحتوى من الأول، ومش نسخة من براند تاني. تقدر تبدّل بينهم من المبدّل فوق.</p>
-        <label className="field"><span>اسم البراند</span>
-          <input value={brandName} onChange={e=>setBrandName(e.target.value)} placeholder="براند جديد" maxLength={60} autoFocus/>
+        <div className="modal-head"><h3>{t('أضف براند')}</h3><button className="icon-button" onClick={()=>setAddBrandOpen(false)} aria-label={t('قفل')}><X size={16}/></button></div>
+        <p className="muted-note">{t('براند جديد بيبدأ فاضي: هوية وجمهور ونبرة وأنماط ومحتوى من الأول، ومش نسخة من براند تاني. تقدر تبدّل بينهم من المبدّل فوق.')}</p>
+        <label className="field"><span>{t('اسم البراند')}</span>
+          <input value={brandName} onChange={e=>setBrandName(e.target.value)} placeholder={t('براند جديد')} maxLength={60} autoFocus/>
         </label>
         {brandError&&<p className="inline-warn">{brandError}</p>}
         <div className="modal-foot">
-          <button className="button button-outline" onClick={()=>setAddBrandOpen(false)}>إلغاء</button>
+          <button className="button button-outline" onClick={()=>setAddBrandOpen(false)}>{t('إلغاء')}</button>
           <button className="button button-primary" onClick={()=>void submitBrand()} disabled={brandBusy}>{brandBusy?'بينشئ…':'أنشئ البراند'}</button>
         </div>
       </div>

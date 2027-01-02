@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Copy, Eye, Loader2 } from 'lucide-react'
@@ -50,11 +51,11 @@ export function RequestPanel(props: {
   return <div className="examples-block request-panel">
     <div className="examples-head">
       <div>
-        <h3><Eye size={14} /> ما يُرسل للمحرك</h3>
-        <p>كل طبقة تقدر تقفلها لهذا الطلب وحده. المقفول بيتشال من الطلب خالص، والهوية نفسها ما تتغيّرش.</p>
+        <h3><Eye size={14} />{t('ما يُرسل للمحرك')}</h3>
+        <p>{t('كل طبقة تقدر تقفلها لهذا الطلب وحده. المقفول بيتشال من الطلب خالص، والهوية نفسها ما تتغيّرش.')}</p>
       </div>
       <button type="button" className="button button-outline button-small" onClick={onPreview} disabled={busy || locked}>
-        {busy ? <><Loader2 size={14} /> بجهّز المعاينة…</> : <><Eye size={14} /> معاينة بالحرف</>}
+        {busy ? <><Loader2 size={14} />{t('بجهّز المعاينة…')}</> : <><Eye size={14} />{t('معاينة بالحرف')}</>}
       </button>
     </div>
 
@@ -76,13 +77,13 @@ export function RequestPanel(props: {
             ? <div className="request-switch-edit">
                 <textarea rows={2} value={draft} maxLength={220} onChange={event => setDraft(event.target.value)} />
                 <div className="bi-field-actions">
-                  <button type="button" className="button button-primary button-small" onClick={() => { onOverride(copy.editable as keyof LayerOverrides, draft); setEditing(null) }}>حفظ لهذا الطلب</button>
-                  <button type="button" className="button button-outline button-small" onClick={() => setEditing(null)}>إلغاء</button>
+                  <button type="button" className="button button-primary button-small" onClick={() => { onOverride(copy.editable as keyof LayerOverrides, draft); setEditing(null) }}>{t('حفظ لهذا الطلب')}</button>
+                  <button type="button" className="button button-outline button-small" onClick={() => setEditing(null)}>{t('إلغاء')}</button>
                 </div>
               </div>
             : <div className="request-switch-value">
                 <span>{value || 'لسه فاضي — هيتبعت من غير سطر.'}</span>
-                <button type="button" className="link-button" disabled={locked} onClick={() => { setDraft(overrides[copy.editable as keyof LayerOverrides] ?? value); setEditing(key) }}>تعديل لهذا الطلب</button>
+                <button type="button" className="link-button" disabled={locked} onClick={() => { setDraft(overrides[copy.editable as keyof LayerOverrides] ?? value); setEditing(key) }}>{t('تعديل لهذا الطلب')}</button>
               </div>)}
           {on && !copy.editable && <div className="request-switch-value">
             <span>{key === 'examples'
@@ -90,9 +91,9 @@ export function RequestPanel(props: {
               : key === 'framework'
                 ? (values.framework || 'المحرك يختار حسب الهدف والنوع')
                 : (value || 'لسه فاضي')}</span>
-            {key === 'examples' && <Link className="link-button" to="/content-studio">اختَر الأمثلة فوق</Link>}
+            {key === 'examples' && <Link className="link-button" to="/content-studio">{t('اختَر الأمثلة فوق')}</Link>}
           </div>}
-          {!on && <div className="request-switch-value request-switch-off">مقفول: مش هيتبعت مع الطلب ده.</div>}
+          {!on && <div className="request-switch-value request-switch-off">{t('مقفول: مش هيتبعت مع الطلب ده.')}</div>}
         </li>
       })}
     </ul>
@@ -102,15 +103,15 @@ export function RequestPanel(props: {
     {preview && <div className="request-preview">
       <div className="examples-head">
         <div>
-          <h3>المعاينة — بالحرف اللي المحرك هيستلمه</h3>
-          <p>دي رسالتين: رسالة النظام ورسالة المستخدم. الضغط على «معاينة» ما بيستهلكش أي مكالمة ولا حصة.</p>
+          <h3>{t('المعاينة — بالحرف اللي المحرك هيستلمه')}</h3>
+          <p>{t('دي رسالتين: رسالة النظام ورسالة المستخدم. الضغط على «معاينة» ما بيستهلكش أي مكالمة ولا حصة.')}</p>
         </div>
         <div className="request-preview-actions">
           <span className="muted-note">{arabicDigits(preview.meta?.promptChars ?? 0)} حرفًا · {arabicDigits(preview.sections.filter(s => !s.excluded).length)} شريحة</span>
           <button type="button" className="button button-outline button-small" onClick={() => void copyAll()}>
-            {copied ? <><Check size={14} /> اتنسخ</> : <><Copy size={14} /> انسخ الكل</>}
+            {copied ? <><Check size={14} />{t('اتنسخ')}</> : <><Copy size={14} />{t('انسخ الكل')}</>}
           </button>
-          <button type="button" className="button button-outline button-small" onClick={() => setOpen(true)}>افتح بالكامل</button>
+          <button type="button" className="button button-outline button-small" onClick={() => setOpen(true)}>{t('افتح بالكامل')}</button>
         </div>
       </div>
       <div className="request-sections">
@@ -126,14 +127,14 @@ export function RequestPanel(props: {
       </div>
     </div>}
 
-    {open && preview && <Modal title="اللي هيتبعت للمحرك" onClose={() => setOpen(false)} footer={<>
-      <button className="button button-outline" onClick={() => setOpen(false)}>قفل</button>
+    {open && preview && <Modal title={t('اللي هيتبعت للمحرك')} onClose={() => setOpen(false)} footer={<>
+      <button className="button button-outline" onClick={() => setOpen(false)}>{t('قفل')}</button>
       <button className="button button-primary" onClick={() => void copyAll()}>{copied ? 'اتنسخ' : 'انسخ الكل'}</button>
     </>}>
-      <p className="muted-note">دي الرسالتين كاملين، من غير أي تلخيص. ما فيش مكالمة اتصرفت عشان تشوفهم.</p>
-      <h4 className="request-msg-title">رسالة النظام</h4>
+      <p className="muted-note">{t('دي الرسالتين كاملين، من غير أي تلخيص. ما فيش مكالمة اتصرفت عشان تشوفهم.')}</p>
+      <h4 className="request-msg-title">{t('رسالة النظام')}</h4>
       <pre className="request-full-text">{preview.system}</pre>
-      <h4 className="request-msg-title">رسالة المستخدم</h4>
+      <h4 className="request-msg-title">{t('رسالة المستخدم')}</h4>
       <pre className="request-full-text">{preview.user}</pre>
     </Modal>}
   </div>

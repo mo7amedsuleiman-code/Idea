@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n'
 import { PRODUCT, productTitle } from '../../data/product'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,8 +25,8 @@ export function LegalPage({ path }: { path: string }) {
   if (!doc) {
     return <div className="legal-shell">
       <div className="legal-page">
-        <p>المستند ده مش موجود.</p>
-        <Link to="/">العودة إلى الصفحة الرئيسية</Link>
+        <p>{tr('المستند ده مش موجود.')}</p>
+        <Link to="/">{tr('العودة إلى الصفحة الرئيسية')}</Link>
       </div>
     </div>
   }
@@ -33,11 +34,11 @@ export function LegalPage({ path }: { path: string }) {
   return <div className="legal-shell">
     <header className="legal-bar">
       <Link className="legal-brand" to="/"><strong>{PRODUCT.name}</strong><small>{PRODUCT.tagline}</small></Link>
-      <Link className="legal-back" to="/"><ArrowRight size={14} /> العودة إلى الصفحة الرئيسية</Link>
+      <Link className="legal-back" to="/"><ArrowRight size={14} />{tr('العودة إلى الصفحة الرئيسية')}</Link>
     </header>
 
     <main className="legal-page">
-      {!LEGAL_PUBLISHED && <p className="legal-draft">نسخة للمراجعة — لسه مش منشورة، ومفيش لينك ليها من الموقع.</p>}
+      {!LEGAL_PUBLISHED && <p className="legal-draft">{tr('نسخة للمراجعة — لسه مش منشورة، ومفيش لينك ليها من الموقع.')}</p>}
 
       <h1>{doc.title}</h1>
       <p className="legal-summary">{doc.summary}</p>
@@ -49,7 +50,7 @@ export function LegalPage({ path }: { path: string }) {
       </section>)}
 
       <p className="legal-contact">
-        <FileText size={15} /> لأي سؤال بخصوص المستند ده: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        <FileText size={15} />{tr('لأي سؤال بخصوص المستند ده:')}<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </p>
 
       <nav className="legal-other">

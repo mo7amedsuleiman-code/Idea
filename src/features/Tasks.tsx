@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
@@ -33,14 +34,14 @@ export function Tasks() {
   return <div className="generic-page">
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><ClipboardList size={14} /> مساحة العمل</div>
-        <h1>المهام المطلوبة</h1>
-        <p>كل شيء مستني إجراء منك الآن: نص للمراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية للاعتماد.</p>
+        <div className="eyebrow"><ClipboardList size={14} />{tr('مساحة العمل')}</div>
+        <h1>{tr('المهام المطلوبة')}</h1>
+        <p>{tr('كل شيء مستني إجراء منك الآن: نص للمراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية للاعتماد.')}</p>
       </div>
       <Badge tone={total ? 'warning' : 'success'}>{total ? `${arabicDigits(total)} بانتظار إجراء` : 'لا شيء'}</Badge>
     </div>
 
-    <div className="task-filters" role="group" aria-label="تصفية المهام">
+    <div className="task-filters" role="group" aria-label={tr('تصفية المهام')}>
       {chips.map(chip => <button
         key={chip.id}
         className={`task-filter ${filter === chip.id ? 'is-active' : ''}`}
@@ -51,21 +52,21 @@ export function Tasks() {
 
     {show('execution') && <section className="panel table-panel">
       <SectionTitle
-        title="طلبات التنفيذ المفتوحة"
+        title={tr('طلبات التنفيذ المفتوحة')}
         subtitle={executionTasks.length ? `${arabicDigits(executionTasks.length)} طلب لسه مفتوح` : 'مفيش طلبات تنفيذ مفتوحة.'}
       />
       {executionTasks.length === 0
-        ? <p className="muted-note" style={{ padding: '12px 0' }}>كل طلبات التنفيذ اتسلّمت.</p>
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('كل طلبات التنفيذ اتسلّمت.')}</p>
         : <div className="responsive-table">
           <table>
-            <thead><tr><th>المنشور</th><th>النوع</th><th>الحالة</th><th>اتطلب</th><th></th></tr></thead>
+            <thead><tr><th>{tr('المنشور')}</th><th>{tr('النوع')}</th><th>{tr('الحالة')}</th><th>{tr('اتطلب')}</th><th></th></tr></thead>
             <tbody>
               {executionTasks.map(piece => <tr key={piece.id}>
                 <td><strong>{piece.title || 'بدون عنوان'}</strong><br /><small className="muted-note">{piece.profileName} · {piece.marketName}</small></td>
                 <td>{executionLabel(piece.execution!.type)}</td>
                 <td><Badge tone={executionStateOf(piece.execution) === 'in_progress' ? 'info' : 'warning'}>{executionStateText(piece.execution)}</Badge></td>
                 <td>{piece.execution?.at ? formatWhen(piece.execution.at) : '—'}</td>
-                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>افتح <ArrowLeft size={13} /></Link></td>
+                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>{tr('افتح')}<ArrowLeft size={13} /></Link></td>
               </tr>)}
             </tbody>
           </table>
@@ -74,20 +75,20 @@ export function Tasks() {
 
     {show('review') && <section className="panel table-panel">
       <SectionTitle
-        title="بانتظار المراجعة"
+        title={tr('بانتظار المراجعة')}
         subtitle={reviewTasks.length ? `${arabicDigits(reviewTasks.length)} نص محتاج قرارك` : 'مفيش نصوص بانتظار المراجعة.'}
       />
       {reviewTasks.length === 0
-        ? <p className="muted-note" style={{ padding: '12px 0' }}>مفيش نص بانتظار المراجعة.</p>
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('مفيش نص بانتظار المراجعة.')}</p>
         : <div className="responsive-table">
           <table>
-            <thead><tr><th>المنشور</th><th>النوع</th><th>آخر تحديث</th><th></th></tr></thead>
+            <thead><tr><th>{tr('المنشور')}</th><th>{tr('النوع')}</th><th>{tr('آخر تحديث')}</th><th></th></tr></thead>
             <tbody>
               {reviewTasks.map(piece => <tr key={piece.id}>
                 <td><strong>{piece.title || 'بدون عنوان'}</strong><br /><small className="muted-note">{piece.profileName} · {piece.marketName}</small></td>
-                <td>{piece.typeLabel}</td>
+                <td>{tr(piece.typeLabel ?? '')}</td>
                 <td>{formatWhen(piece.updatedAt)}</td>
-                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>راجع <ArrowLeft size={13} /></Link></td>
+                <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>{tr('راجع')}<ArrowLeft size={13} /></Link></td>
               </tr>)}
             </tbody>
           </table>
@@ -95,14 +96,14 @@ export function Tasks() {
     </section>}
 
     {show('identity') && <section className="panel table-panel">
-      <SectionTitle title="اعتماد تعديلات الهوية" subtitle={identityPending ? `${arabicDigits(identityPending)} تعديل مستني اعتماد` : 'مفيش تعديلات هوية معلّقة.'} />
+      <SectionTitle title={tr('اعتماد تعديلات الهوية')} subtitle={identityPending ? `${arabicDigits(identityPending)} تعديل مستني اعتماد` : 'مفيش تعديلات هوية معلّقة.'} />
       {identityPending === 0
-        ? <p className="muted-note" style={{ padding: '12px 0' }}>ملف الهوية معتمد زي ما هو.</p>
+        ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('ملف الهوية معتمد زي ما هو.')}</p>
         : <div className="task-list">
           <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>اعتماد تعديلات الهوية</strong><small>{arabicDigits(identityPending)} معدّل · {store.versionName(store.activeVersion?.id) === '—' ? 'بدون نسخة' : store.versionName(store.activeVersion?.id)}</small></div>
-            <Badge tone="info">اعتماد</Badge>
+            <div><strong>{tr('اعتماد تعديلات الهوية')}</strong><small>{arabicDigits(identityPending)} معدّل · {store.versionName(store.activeVersion?.id) === '—' ? 'بدون نسخة' : store.versionName(store.activeVersion?.id)}</small></div>
+            <Badge tone="info">{tr('اعتماد')}</Badge>
           </Link>
         </div>}
     </section>}
@@ -110,11 +111,11 @@ export function Tasks() {
     {total === 0 && <section className="panel">
       <div className="tasks-empty" style={{ padding: '24px 8px', textAlign: 'center' }}>
         <CheckCircle2 size={18} />
-        <p style={{ margin: '8px 0 0' }}>كل المهام مكتملة. مفيش حاجة مستنية إجراء منك.</p>
-        <p className="muted-note" style={{ margin: '6px 0 0' }}>أول ما يبقى فيه نص للمراجعة أو طلب تنفيذ، هيظهر هنا.</p>
+        <p style={{ margin: '8px 0 0' }}>{tr('كل المهام مكتملة. مفيش حاجة مستنية إجراء منك.')}</p>
+        <p className="muted-note" style={{ margin: '6px 0 0' }}>{tr('أول ما يبقى فيه نص للمراجعة أو طلب تنفيذ، هيظهر هنا.')}</p>
       </div>
     </section>}
 
-    {executionTasks.length > 0 && <p className="muted-note" style={{ paddingInline: 4 }}><Send size={13} /> طلبات التنفيذ بتتسلّم من الاستوديو: تفتح المنشور وترفع المخرج.</p>}
+    {executionTasks.length > 0 && <p className="muted-note" style={{ paddingInline: 4 }}><Send size={13} />{tr('طلبات التنفيذ بتتسلّم من الاستوديو: تفتح المنشور وترفع المخرج.')}</p>}
   </div>
 }

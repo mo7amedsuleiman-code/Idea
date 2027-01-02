@@ -1,3 +1,4 @@
+import { t, tf, num } from '../../i18n'
 import { clockOf, parseScript } from './script-docx'
 
 type CellColumn = 'screen' | 'shot'
@@ -50,11 +51,11 @@ export function ScriptTable({ text, title, targetSeconds, onCell, lockedNote }: 
     <div className={`script-head ${showTitle ? '' : 'is-duration-only'}`}>
       {showTitle && <b>{parsedTitle}</b>}
       {shown
-        ? <span className="script-duration">{shown}{shots.length ? ` · ${shots.length} لقطات` : ''}</span>
+        ? <span className="script-duration">{shown}{shots.length ? ` · ${tf('{n} لقطات', { n: num(shots.length) })}` : ''}</span>
         : hasTable
-          ? <span className="script-duration is-missing">مدة غير محسوبة</span>
-          : duration && <span className="script-duration">{duration} (من المحرك)</span>}
-      {drifted && <span className="script-drift">المستهدف {clockOf(targetSeconds!)}</span>}
+          ? <span className="script-duration is-missing">{t('مدة غير محسوبة')}</span>
+          : duration && <span className="script-duration">{tf('{d} (من المحرك)', { d: duration })}</span>}
+      {drifted && <span className="script-drift">{tf('المستهدف {v}', { v: clockOf(targetSeconds!) })}</span>}
     </div>
     {hasTable && totalSeconds === 0 && <p className="script-warn">
       عمود «الثواني» فاضي أو مش مقروء في اللقطات، فمش قادرين نحسب المدة من الجدول
@@ -76,22 +77,22 @@ export function ScriptTable({ text, title, targetSeconds, onCell, lockedNote }: 
         </colgroup>}
         <thead>
           <tr>
-            <th className="col-time">الثواني</th>
-            <th>الكلام</th>
-            <th className="col-screen">على الشاشة</th>
-            <th className="col-shot">اللقطة</th>
+            <th className="col-time">{t('الثواني')}</th>
+            <th>{t('الكلام')}</th>
+            <th className="col-screen">{t('على الشاشة')}</th>
+            <th className="col-shot">{t('اللقطة')}</th>
           </tr>
         </thead>
         <tbody>
           {shots.map((shot, index) => <tr key={index} className={isCta(shot, index) ? 'is-cta' : ''}>
-            <td className="col-time" data-label="الثواني">{shot.range}</td>
-            <td data-label="الكلام">{shot.speech}</td>
+            <td className="col-time" data-label={t('الثواني')}>{shot.range}</td>
+            <td data-label={t('الكلام')}>{shot.speech}</td>
             {onCell
-              ? editableCell(index, 'screen', shot.screen, 'col-screen', 'على الشاشة')
-              : <td className="col-screen" data-label="على الشاشة">{shot.screen}</td>}
+              ? editableCell(index, 'screen', shot.screen, 'col-screen', t('على الشاشة'))
+              : <td className="col-screen" data-label={t('على الشاشة')}>{shot.screen}</td>}
             {onCell
-              ? editableCell(index, 'shot', shot.shot, 'col-shot', 'اللقطة')
-              : <td className="col-shot" data-label="اللقطة">{shot.shot}</td>}
+              ? editableCell(index, 'shot', shot.shot, 'col-shot', t('اللقطة'))
+              : <td className="col-shot" data-label={t('اللقطة')}>{shot.shot}</td>}
           </tr>)}
         </tbody>
       </table>

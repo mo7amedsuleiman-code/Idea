@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n'
 import { PRODUCT } from '../data/product'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, Mail, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
@@ -152,15 +153,15 @@ export function Team() {
   return <div className="generic-page">
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"><Users size={14} /> مساحة العمل</div>
-        <h1>الفريق</h1>
-        <p>المدير بيدعو بإيميل، وبيعلّم لكل واحد اللي يقدر يعمله. الصلاحيات بتتفرض على السيرفر، مش بإخفاء أزرار بس.</p>
+        <div className="eyebrow"><Users size={14} />{tr('مساحة العمل')}</div>
+        <h1>{tr('الفريق')}</h1>
+        <p>{tr('المدير بيدعو بإيميل، وبيعلّم لكل واحد اللي يقدر يعمله. الصلاحيات بتتفرض على السيرفر، مش بإخفاء أزرار بس.')}</p>
       </div>
       <Badge tone={myCaps.manager ? 'success' : 'info'}>{myCaps.manager ? 'أنت المدير' : 'عضو'}</Badge>
     </div>
 
     {myInvites.length > 0 && <section className="panel">
-      <SectionTitle title="دعواتك" subtitle="دعوات لمساحات تانية اتبعتت لإيميلك ولسه مفتوحة." />
+      <SectionTitle title={tr('دعواتك')} subtitle={tr('دعوات لمساحات تانية اتبعتت لإيميلك ولسه مفتوحة.')} />
       <div className="invite-list">
         {myInvites.map(row => <div className="invite-row" key={row.id}>
           <div>
@@ -168,7 +169,7 @@ export function Team() {
             <p className="muted-note">{row.invitedBy ? `من ${row.invitedBy}` : ''}{row.createdAt ? ` · ${formatWhen(row.createdAt)}` : ''}</p>
             <div className="cap-chips">{CAP_ROWS.filter(c => row.caps[c.key as keyof typeof row.caps]).map(c => <span key={c.key}>{CAP_LABEL[c.key]}</span>)}</div>
           </div>
-          <button className="button button-primary button-small" disabled={busy === row.id} onClick={() => void accept(row)}><Check size={14} /> اقبل الدعوة</button>
+          <button className="button button-primary button-small" disabled={busy === row.id} onClick={() => void accept(row)}><Check size={14} />{tr('اقبل الدعوة')}</button>
         </div>)}
       </div>
     </section>}
@@ -177,20 +178,20 @@ export function Team() {
     {notice && <div className="inline-success">{notice}</div>}
 
     {!myCaps.manager ? <section className="panel">
-      <SectionTitle title="صلاحياتك في هذه المساحة" subtitle="بتتغير من مدير المساحة، والسيرفر بيرفض أي حاجة برّاها." />
+      <SectionTitle title={tr('صلاحياتك في هذه المساحة')} subtitle={tr('بتتغير من مدير المساحة، والسيرفر بيرفض أي حاجة برّاها.')} />
       <ul className="cap-list">
         {CAP_ROWS.map(row => <li key={row.key} className={myCaps[row.key as keyof Caps] ? 'on' : 'off'}>
           <span className="cap-mark">{myCaps[row.key as keyof Caps] ? <Check size={13} /> : '—'}</span>
           <div><strong>{CAP_LABEL[row.key]}</strong><small>{row.note}</small></div>
         </li>)}
       </ul>
-      <p className="muted-note" style={{ marginTop: 12 }}><ShieldCheck size={13} /> مش من صلاحياتك: إدارة الفريق، تغيير الباقة، وتعديل هوية العلامة إلا لو المدير فعّلها لك.</p>
+      <p className="muted-note" style={{ marginTop: 12 }}><ShieldCheck size={13} />{tr('مش من صلاحياتك: إدارة الفريق، تغيير الباقة، وتعديل هوية العلامة إلا لو المدير فعّلها لك.')}</p>
     </section> : <>
       <section className="panel">
-        <SectionTitle title="الأعضاء" subtitle={members === null ? 'بيقرأ…' : `${arabicDigits(members.length)} عضو`} />
+        <SectionTitle title={tr('الأعضاء')} subtitle={members === null ? 'بيقرأ…' : `${arabicDigits(members.length)} عضو`} />
         {members !== null && <div className="responsive-table">
           <table>
-            <thead><tr><th>العضو</th><th>توليد</th><th>مراجعة</th><th>اعتماد</th><th>كل الصلاحيات</th><th></th></tr></thead>
+            <thead><tr><th>{tr('العضو')}</th><th>{tr('توليد')}</th><th>{tr('مراجعة')}</th><th>{tr('اعتماد')}</th><th>{tr('كل الصلاحيات')}</th><th></th></tr></thead>
             <tbody>
               {members.map(member => <tr key={member.userId}>
                 <td>
@@ -210,8 +211,8 @@ export function Team() {
                 </td>)}
                 <td>
                   {member.manager
-                    ? <Badge tone="success">المالك</Badge>
-                    : <button className="button button-outline button-small" disabled={busy === member.userId} onClick={() => void remove(member)}><UserMinus size={13} /> إزالة</button>}
+                    ? <Badge tone="success">{tr('المالك')}</Badge>
+                    : <button className="button button-outline button-small" disabled={busy === member.userId} onClick={() => void remove(member)}><UserMinus size={13} />{tr('إزالة')}</button>}
                 </td>
               </tr>)}
             </tbody>
@@ -220,10 +221,10 @@ export function Team() {
       </section>
 
       <section className="panel">
-        <SectionTitle title="دعوة عضو" subtitle="الإيميل بياخد كود دعوة. لو عنده حساب بيقبلها من «الفريق»، ولو ماعندوش بيسجّل بنفس الإيميل." />
+        <SectionTitle title={tr('دعوة عضو')} subtitle={tr('الإيميل بياخد كود دعوة. لو عنده حساب بيقبلها من «الفريق»، ولو ماعندوش بيسجّل بنفس الإيميل.')} />
         <div className="invite-form">
           <label className="field">
-            <span>إيميل العضو</span>
+            <span>{tr('إيميل العضو')}</span>
             <input type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} placeholder="designer@example.com" />
           </label>
           <div className="cap-picker">
@@ -237,9 +238,9 @@ export function Team() {
       </section>
 
       <section className="panel">
-        <SectionTitle title="دعوات مفتوحة" subtitle={invites.length ? `${arabicDigits(invites.length)} دعوة مستنية القبول` : 'مفيش دعوات مفتوحة.'} />
+        <SectionTitle title={tr('دعوات مفتوحة')} subtitle={invites.length ? `${arabicDigits(invites.length)} دعوة مستنية القبول` : 'مفيش دعوات مفتوحة.'} />
         {invites.length === 0
-          ? <p className="muted-note" style={{ padding: '12px 0' }}>لما تبعت دعوة، هتظهر هنا بكودها لحد ما تتقبل.</p>
+          ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('لما تبعت دعوة، هتظهر هنا بكودها لحد ما تتقبل.')}</p>
           : <div className="invite-list">
             {invites.map(row => <div className="invite-row" key={row.id}>
               <div>
@@ -249,9 +250,9 @@ export function Team() {
                 <code className="invite-code" dir="ltr">{row.code}</code>
               </div>
               <div className="piece-actions">
-                <button className="button button-outline button-small" onClick={() => copy(row.code, row.id)}>{copied === row.id ? 'اتنسخ' : <><Copy size={13} /> انسخ الكود</>}</button>
-                <a className="button button-outline button-small" href={`mailto:${row.email}?subject=${encodeURIComponent(`دعوة للفريق · ${PRODUCT.name}`)}&body=${encodeURIComponent(`دعوتك لمساحة «${workspace?.name || ''}» في ${PRODUCT.name}.\nكود الدعوة: ${row.code}`)}`}><Mail size={13} /> إيميل</a>
-                <button className="button button-outline button-small" disabled={busy === row.id} onClick={() => void revoke(row)}>إلغاء</button>
+                <button className="button button-outline button-small" onClick={() => copy(row.code, row.id)}>{copied === row.id ? 'اتنسخ' : <><Copy size={13} />{tr('انسخ الكود')}</>}</button>
+                <a className="button button-outline button-small" href={`mailto:${row.email}?subject=${encodeURIComponent(`دعوة للفريق · ${PRODUCT.name}`)}&body=${encodeURIComponent(`دعوتك لمساحة «${workspace?.name || ''}» في ${PRODUCT.name}.\nكود الدعوة: ${row.code}`)}`}><Mail size={13} />{tr('إيميل')}</a>
+                <button className="button button-outline button-small" disabled={busy === row.id} onClick={() => void revoke(row)}>{tr('إلغاء')}</button>
               </div>
             </div>)}
           </div>}

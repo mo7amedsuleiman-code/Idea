@@ -1,3 +1,4 @@
+import { t as tr, num, t, tf, useLang } from '../../i18n'
 import { downloadScriptDocx, parseScript, setShotCell } from './script-docx'
 import { ScriptTable } from './ScriptTable'
 import { PRODUCT } from '../../data/product'
@@ -30,6 +31,8 @@ const shelfTone = (status: ShelfResult['status']): 'warning' | 'info' | 'success
   status === 'rejected' ? 'warning' : status === 'changed' ? 'info' : 'success'
 
 export function Studio() {
+  // تبديل اللغة بيعيد رسم الشاشة كلها.
+  useLang()
   const store = useBrandData()
   const caps = useCaps()
   const session = useSession()
@@ -227,10 +230,10 @@ export function Studio() {
   // الوركر، والقايمة اللي رجعت منه هي اللي بتحكم.
   const autoFramework = resolveGoalFramework(workerGoalFor(form.objectiveId), frameworks)
   const autoFrameworkLabel = !workerGoalFor(form.objectiveId)
-    ? 'تلقائي · المحرك يختار'
+    ? t('تلقائي · المحرك يختار')
     : autoFramework
-      ? `تلقائي · ${frameworkTitle(autoFramework)}`
-      : 'تلقائي · مفيش إطار للهدف في نوع المحتوى ده'
+      ? tf('تلقائي · {name}', { name: frameworkTitle(autoFramework) })
+      : t('تلقائي · مفيش إطار للهدف في نوع المحتوى ده')
   // الإطار ظاهر لأي حد على المنشور: الاسم التقني بيبان، ومصدره مكتوب تحته،
   // والاختيار البديل وإعادة التوليد لسه للمسوّقين بس.
   // «زيادة الثقة» belongs to marketing content only: a support reply or a UI
@@ -466,12 +469,12 @@ export function Studio() {
   // Every field the store needs before it can build a piece. The list lives
   // here so an empty field is pointed at, never a button that looks dead.
   const REQUIRED_FIELDS: { key: string; label: string }[] = [
-    { key: 'type', label: 'نوع المحتوى' },
-    { key: 'channel', label: 'القناة' },
-    { key: 'objective', label: 'الهدف' },
-    { key: 'market', label: 'السوق' },
-    { key: 'profile', label: 'نمط الكتابة' },
-    { key: 'brief', label: 'فكرة المحتوى أو الرسالة الأساسية' },
+    { key: 'type', label: t('نوع المحتوى') },
+    { key: 'channel', label: t('القناة') },
+    { key: 'objective', label: t('الهدف') },
+    { key: 'market', label: t('السوق') },
+    { key: 'profile', label: t('نمط الكتابة') },
+    { key: 'brief', label: t('فكرة المحتوى أو الرسالة الأساسية') },
   ]
   // The check reads the same lists the selects render, not the raw ids. A value
   // left over from a list that has since changed is not a choice: the select
@@ -486,7 +489,7 @@ export function Studio() {
   // «الشكل» مطلوب بس لما النوع له أكتر من شكل. النوع اللي له شكل واحد مفيش
   // اختيار فيه أصلاً، فما بيتحسبش ناقص.
   const requiredFields: { key: string; label: string }[] = typeFormats.length > 1
-    ? [...REQUIRED_FIELDS.slice(0, 2), { key: 'format', label: 'الشكل' }, ...REQUIRED_FIELDS.slice(2)]
+    ? [...REQUIRED_FIELDS.slice(0, 2), { key: 'format', label: t('الشكل') }, ...REQUIRED_FIELDS.slice(2)]
     : REQUIRED_FIELDS
   const chosenObjective = goalsForType.find(o => o.id === form.objectiveId)
   const chosenChannel = CHANNELS.find(c => c.id === form.channelId)
@@ -678,7 +681,7 @@ export function Studio() {
       setMissing(gaps)
       setError(!store.profiles.length && gaps.includes('profile')
         ? 'مفيش نمط كتابة في المساحة. اعمل نمط واعتمده من «أنماط الكتابة» الأول، وبعدين ولّد.'
-        : `لسه ناقص: ${gapLabels.join('، ')}.`)
+        : tf('لسه ناقص: {list}.', { list: gapLabels.join(t('، ')) }))
       const first = document.querySelector(`[data-missing="${gaps[0]}"]`)
       if (first) {
         first.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -766,24 +769,24 @@ export function Studio() {
   return <div className="content-page">
     <div className="welcome-row">
       <div>
-        <div className="eyebrow"> إنشاء محتوى</div>
-        <h1>إنشاء محتوى جديد</h1>
-        <p>حدد الفكرة والقناة، وسيتولى «{PRODUCT.name}» صياغتها وفق هوية علامتك.</p>
+        <div className="eyebrow">{t('إنشاء محتوى')}</div>
+        <h1>{t('إنشاء محتوى جديد')}</h1>
+        <p>{tf('حدد الفكرة والقناة، وسيتولى «{name}» صياغتها وفق هوية علامتك.', { name: PRODUCT.name })}</p>
       </div>
     </div>
 
     <div className="studio-grid">
       <section className="panel">
-        <SectionTitle title="الطلب" subtitle="كل حقل هنا يغيّر النص الناتج فعليًا." />
+        <SectionTitle title={t('الطلب')} subtitle={t('كل حقل هنا يغيّر النص الناتج فعليًا.')} />
         {trimmedFields.length > 0 && <div className="form-alert trim-alert" role="status">
           <strong><TriangleAlert size={14} /> {trimmedFields.length === 1
             ? 'حقل واحد في الهوية أطول من اللي بيتبعت'
             : `${arabicDigits(trimmedFields.length)} حقول في الهوية أطول من اللي بيتبعت`}</strong>
           <span>{trimmedFields.map(field => `«${field.label}» ${arabicDigits(field.length)} حرفًا من ${arabicDigits(field.limit)}`).join(' · ')}</span>
-          <span>اللي بيتبعت من القيمة هو الجمل الكاملة اللي تدخل في الحد، والباقي ما بيوصلش للمحرك. عشان تتبعت كاملة، اختصر القيمة من <Link className="link-button" to="/brand-intelligence">هوية علامتك التجارية</Link> أو اعتمد صيغة أقصر منها.</span>
+          <span>{t('اللي بيتبعت من القيمة هو الجمل الكاملة اللي تدخل في الحد، والباقي ما بيوصلش للمحرك. عشان تتبعت كاملة، اختصر القيمة من')}<Link className="link-button" to="/brand-intelligence">{t('هوية علامتك التجارية')}</Link>{t('أو اعتمد صيغة أقصر منها.')}</span>
         </div>}
         {missing.length > 0 && <div className="form-alert" role="alert">
-          <strong><TriangleAlert size={14} /> كمّل الحقول دي الأول</strong>
+          <strong><TriangleAlert size={14} />{t('كمّل الحقول دي الأول')}</strong>
           <span>{requiredFields.filter(field => missing.includes(field.key)).map(field => field.label).join(' · ')}</span>
         </div>}
         <div className="agent-strip">
@@ -791,17 +794,17 @@ export function Studio() {
             {listening ? <Square size={15} /> : <Mic size={17} />}
           </button>}
           <div className="agent-body">
-            <p className="agent-label">{spokenText ? 'اللي اتقال' : 'احكي طلبك مرة واحدة'}</p>
+            <p className="agent-label">{spokenText ? tr('اللي اتقال') : tr('احكي طلبك مرة واحدة')}</p>
             <p className={`agent-said${spokenText ? '' : ' is-empty'}`}>
-              {agentText.trim() || (agentInterim ? '' : (speechOk ? 'احكي طلبك، أو املأ الحقول بنفسك تحت.' : 'املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.'))}
+              {agentText.trim() || (agentInterim ? '' : (speechOk ? t('احكي طلبك، أو املأ الحقول بنفسك تحت.') : t('املأ الحقول بنفسك تحت. المايك شغال على كروم وEdge بس.')))}
               {agentInterim && <span className="agent-interim">{agentInterim}</span>}
             </p>
-            {listening && !agentRetrying && <p className="agent-live">بيسمع… اتكلم عادي، والسكتة مش بتوقف التسجيل. دوس الزرار تاني لما تخلص.</p>}
-            {listening && agentRetrying && <p className="agent-live">بيحاول يكمل… استنى لحظة وكمّل كلامك.</p>}
-            {!listening && agentStopped && <p className="agent-stopped">وقفت. اللي اتقال محفوظ زي ما هو، وتقدر تكمل بالمايك تاني.</p>}
+            {listening && !agentRetrying && <p className="agent-live">{t('بيسمع… اتكلم عادي، والسكتة مش بتوقف التسجيل. دوس الزرار تاني لما تخلص.')}</p>}
+            {listening && agentRetrying && <p className="agent-live">{t('بيحاول يكمل… استنى لحظة وكمّل كلامك.')}</p>}
+            {!listening && agentStopped && <p className="agent-stopped">{t('وقفت. اللي اتقال محفوظ زي ما هو، وتقدر تكمل بالمايك تاني.')}</p>}
           </div>
           <div className="agent-acts">
-            <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}> {agentBusy ? 'بعبّي…' : 'املا الطلب'}
+            <button type="button" className="button button-primary button-small" disabled={!spokenText || agentBusy} onClick={() => { void fillFromSentence() }}> {agentBusy ? tr('بعبّي…') : tr('املا الطلب')}
             </button>
           </div>
         </div>
@@ -815,20 +818,20 @@ export function Studio() {
         </div>}
         {agentError && <p className="inline-warn" role="status">{agentError}</p>}
         <div className="form-grid">
-          <label className="field"><span>العلامة التجارية</span>
-            <select value={store.brandName} disabled><option>{store.brandName}</option></select>
+          <label className="field"><span>{t('العلامة التجارية')}</span>
+            <select value={store.brandName} disabled><option>{tr(store.brandName)}</option></select>
           </label>
-          <label className={fieldClass('type')} data-missing="type"><span>نوع المحتوى <i className="req">*</i></span>
+          <label className={fieldClass('type')} data-missing="type"><span>{t('نوع المحتوى')} <i className="req">*</i></span>
             <select value={form.typeId} onChange={e => {
               const next = CONTENT_TYPES.find(t => t.id === e.target.value)
               // الشكل بيتبع النوع والمنصة: شكل واحد متاح بيتاخد، وأكتر من شكل بيرجع فاضي.
               const nextFormats = next ? formatsOnChannel(next, form.channelId) : []
               set({ typeId: e.target.value, formatId: nextFormats.length === 1 ? nextFormats[0].id : '' })
             }}>
-              {CONTENT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+              {CONTENT_TYPES.map(ct => <option key={ct.id} value={ct.id}>{tr(ct.label)}</option>)}
             </select>
           </label>
-          <label className={fieldClass('channel')} data-missing="channel"><span>القناة <i className="req">*</i></span>
+          <label className={fieldClass('channel')} data-missing="channel"><span>{t('القناة')} <i className="req">*</i></span>
             <select value={form.channelId} onChange={e => {
               // المنصة بتحدد الأشكال: شكل مش موجود عليها بيتشال، وشكل واحد متاح بيتاخد.
               const nextFormats = type ? formatsOnChannel(type, e.target.value) : []
@@ -837,159 +840,157 @@ export function Studio() {
                 : (nextFormats.length === 1 ? nextFormats[0].id : '')
               set({ channelId: e.target.value, formatId: keep })
             }}>
-              {!chosenChannel && <option value="">اختر…</option>}
-              {CHANNELS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+              {!chosenChannel && <option value="">{t('اختر…')}</option>}
+              {CHANNELS.map(c => <option key={c.id} value={c.id}>{tr(c.label)}</option>)}
             </select>
           </label>
-          {typeFormats.length > 0 && <label className={fieldClass('format')} data-missing="format"><span>الشكل {typeFormats.length > 1 && <i className="req">*</i>}</span>
+          {typeFormats.length > 0 && <label className={fieldClass('format')} data-missing="format"><span>{t('الشكل')} {typeFormats.length > 1 && <i className="req">*</i>}</span>
             <select value={chosenFormat?.id ?? ''} onChange={e => set({ formatId: e.target.value })}>
-              {typeFormats.length > 1 && !chosenFormat && <option value="">اختر…</option>}
-              {typeFormats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+              {typeFormats.length > 1 && !chosenFormat && <option value="">{t('اختر…')}</option>}
+              {typeFormats.map(f => <option key={f.id} value={f.id}>{tr(f.label)}</option>)}
             </select>
             {typeFormats.length > 1 && <small className="field-note">{typeFormats.length === (type?.formats.length ?? 0)
-              ? type?.formatHint
-              : typeFormats.map(f => `${f.label}: ${f.shape}`).join('، ')}</small>}
+              ? tr(type?.formatHint ?? '')
+              : typeFormats.map(f => `${tr(f.label)}: ${tr(f.shape ?? '')}`).join(t('، '))}</small>}
           </label>}
-          <label className={fieldClass('objective')} data-missing="objective"><span>الهدف <i className="req">*</i></span>
+          <label className={fieldClass('objective')} data-missing="objective"><span>{t('الهدف')} <i className="req">*</i></span>
             <select value={form.objectiveId} onChange={e => set({ objectiveId: e.target.value })}>
-              {goalsForType.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+              {goalsForType.map(o => <option key={o.id} value={o.id}>{tr(o.label)}</option>)}
             </select>
           </label>
-          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>إطارات تسويقية</span>
+          {(frameworksState === 'ok' || frameworksLoading) && <div className="field full-field"><span>{t('إطارات تسويقية')}</span>
             {frameworks.length > 0
               ? <select value={form.frameworkId} onChange={e => set({ frameworkId: e.target.value })} disabled={frameworksLoading}>
                   <option value="">{autoFrameworkLabel}</option>
                   {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
                 </select>
-              : <p className="field-note framework-empty">{frameworksLoading ? 'بيقرأ الإطارات…' : autoFrameworkLabel}</p>}
+              : <p className="field-note framework-empty">{frameworksLoading ? t('بيقرأ الإطارات…') : autoFrameworkLabel}</p>}
             <small className="field-note">{form.frameworkId
-              ? 'هيتكتب بالإطار اللي اخترته.'
-              : 'ده الإطار التسويقي اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.'}</small>
+              ? t('هيتكتب بالإطار اللي اخترته.')
+              : t('ده الإطار التسويقي اللي المحرك هيستخدمه قبل التوليد. تقدر تغيّره من القايمة.')}</small>
           </div>}
-          <label className={fieldClass('market')} data-missing="market"><span>السوق <i className="req">*</i></span>
+          <label className={fieldClass('market')} data-missing="market"><span>{t('السوق')} <i className="req">*</i></span>
             <select value={form.marketId} onChange={e => { setMarketPicked(true); set({ marketId: e.target.value }) }}>
-              {!chosenMarket && <option value="">اختر…</option>}
-              {store.markets.map(m => <option key={m.id} value={m.id}>{m.name} · {dialectName(marketDialectCode(m))}</option>)}
+              {!chosenMarket && <option value="">{t('اختر…')}</option>}
+              {store.markets.map(m => <option key={m.id} value={m.id}>{tr(m.name)} · {tr(dialectName(marketDialectCode(m)))}</option>)}
             </select>
           </label>
           {chosenMarket && chosenProfile && marketDialectCode(chosenMarket) !== speechOf(chosenProfile).dialect && <div className="field full-field">
-            <p className="inline-warn" role="status">السوق «{chosenMarket.name}» لهجته {dialectName(marketDialectCode(chosenMarket))}، والنمط المختار {profileTitle(chosenProfile)}. النص هيتكتب بلهجة النمط، ومصطلحات السوق هتتبعت كمرجع — لو مش ده المقصود، اختار نمطًا يطابق السوق أو غيّر السوق.</p>
+            <p className="inline-warn" role="status">{tf('السوق «{m}» لهجته {d}، والنمط المختار {p}. النص هيتكتب بلهجة النمط، ومصطلحات السوق هتتبعت كمرجع — لو مش ده المقصود، اختار نمطًا يطابق السوق أو غيّر السوق.', { m: chosenMarket.name, d: dialectName(marketDialectCode(chosenMarket)), p: profileTitle(chosenProfile) })}</p>
             <div className="form-actions">
               {store.profiles.filter(p => speechOf(p).dialect === marketDialectCode(chosenMarket)).length > 0
-                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => speechOf(p).dialect === marketDialectCode(chosenMarket)); if (match) set({ profileId: match.id }) }}>اختيار نمط يطابق السوق</button>
-                : <span className="muted-note">مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».</span>}
+                ? <button type="button" className="button button-outline button-small" onClick={() => { const match = store.profiles.find(p => speechOf(p).dialect === marketDialectCode(chosenMarket)); if (match) set({ profileId: match.id }) }}>{t('اختيار نمط يطابق السوق')}</button>
+                : <span className="muted-note">{t('مفيش نمط باللهجة دي — أنشئ نمطًا من «أنماط الكتابة».')}</span>}
             </div>
           </div>}
-          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>نمط الكتابة</span>
+          <label className={fieldClass('profile', 'full-field')} data-missing="profile"><span>{t('نمط الكتابة')}</span>
             <select value={form.profileId} onChange={e => { setProfilePicked(true); set({ profileId: e.target.value }) }}>
-              {!inheritedProfile && <option value="">اختر نمط الكتابة…</option>}
-              {store.profiles.map(p => <option key={p.id} value={p.id}>{profileTitle(p)}</option>)}
+              {!inheritedProfile && <option value="">{t('اختر نمط الكتابة…')}</option>}
+              {store.profiles.map(p => <option key={p.id} value={p.id}>{tr(profileTitle(p))}</option>)}
             </select>
             {inheritedProfile
               ? <small className="field-note">{profilePicked
-                  ? <>مختار يدويًا لهذه الجلسة. <button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>رجوع لنمط العلامة</button></>
-                  : 'ده نمط العلامة الافتراضي — غيّره من القائمة وقت ما تحتاج.'}</small>
-              : <small className="field-note">دي كل أنماط العلامة، وكلها متاحة. <Link className="link-button" to="/writing-profiles">أضف نمطًا</Link> لو محتاج.</small>}
+                  ? <>{t('مختار يدويًا لهذه الجلسة.')}<button type="button" className="link-button" onClick={() => { setProfilePicked(false); set({ profileId: inheritedProfile.id }) }}>{t('رجوع لنمط العلامة')}</button></>
+                  : t('ده نمط العلامة الافتراضي — غيّره من القائمة وقت ما تحتاج.')}</small>
+              : <small className="field-note">{t('دي كل أنماط العلامة، وكلها متاحة.')}<Link className="link-button" to="/writing-profiles">{t('أضف نمطًا')}</Link>{t('لو محتاج.')}</small>}
           </label>
           <div className="field full-field request-mode">
-            <span>إيه اللي عندك؟</span>
-            <div className="seg-pair" role="group" aria-label="وضع الطلب">
-              <button type="button" className={`seg-option${form.mode === 'brief' ? ' is-active' : ''}`} onClick={() => set({ mode: 'brief' })}>اكتب من بريف</button>
-              <button type="button" className={`seg-option${form.mode === 'retouch' ? ' is-active' : ''}`} onClick={() => set({ mode: 'retouch' })}>ظبّط نص جاهز</button>
+            <span>{t('إيه اللي عندك؟')}</span>
+            <div className="seg-pair" role="group" aria-label={t('وضع الطلب')}>
+              <button type="button" className={`seg-option${form.mode === 'brief' ? ' is-active' : ''}`} onClick={() => set({ mode: 'brief' })}>{t('اكتب من بريف')}</button>
+              <button type="button" className={`seg-option${form.mode === 'retouch' ? ' is-active' : ''}`} onClick={() => set({ mode: 'retouch' })}>{t('ظبّط نص جاهز')}</button>
             </div>
             <small className="field-note">{form.mode === 'retouch'
-              ? 'عندك نص مكتوب وجاهز؟ الصقه، والمحرك يعيد صياغته بصوت العلامة ولهجة سوقها وجمهورها — بنفس المعنى والأرقام والطول.'
-              : 'بتكتب من الأول: قول الفكرة، والمحرك يكتب النص كامل.'}</small>
+              ? t('عندك نص مكتوب وجاهز؟ الصقه، والمحرك يعيد صياغته بصوت العلامة ولهجة سوقها وجمهورها — بنفس المعنى والأرقام والطول.')
+              : t('بتكتب من الأول: قول الفكرة، والمحرك يكتب النص كامل.')}</small>
           </div>
           {form.mode === 'retouch'
-            ? <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>النص الجاهز <i className="req">*</i></span>
-                <textarea rows={8} maxLength={6000} value={form.draft} onChange={e => set({ draft: e.target.value })} placeholder="الصق النص اللي عندك هنا — مقال، بوست، رسالة، أي حاجة." />
+            ? <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>{t('النص الجاهز')} <i className="req">*</i></span>
+                <textarea rows={8} maxLength={6000} value={form.draft} onChange={e => set({ draft: e.target.value })} placeholder={t('الصق النص اللي عندك هنا — مقال، بوست، رسالة، أي حاجة.')} />
                 <small className="field-note">
-                  المعنى والحقائق والأرقام تفضل زي ما هي، والطول يفضل قريب من الأصل. {arabicDigits(form.draft.trim().length)} من ٦٠٠٠ حرفًا.
-                  {form.draft.trim().length > 0 && form.draft.trim().length < 20 ? ' النص قصير جدًا — محتاج ٢٠ حرفًا على الأقل.' : ''}
+                  {tr('المعنى والحقائق والأرقام تفضل زي ما هي، والطول يفضل قريب من الأصل.')} {num(form.draft.trim().length)} {tr('من')} {num(6000)} {tr('حرفًا.')}
+                  {form.draft.trim().length > 0 && form.draft.trim().length < 20 ? ` ${tr('النص قصير جدًا — محتاج ٢٠ حرفًا على الأقل.')}` : ''}
                 </small>
               </label>
-            : <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>فكرة المحتوى أو الرسالة الأساسية <i className="req">*</i></span>
-                <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder="عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة." />
+            : <label className={fieldClass('brief', 'full-field')} data-missing="brief"><span>{t('فكرة المحتوى أو الرسالة الأساسية')} <i className="req">*</i></span>
+                <textarea rows={4} value={form.brief} onChange={e => set({ brief: e.target.value })} placeholder={t('عن أي شيء المنشور؟ اكتب الفكرة أو المناسبة.')} />
                 <small className="field-note">
                   {modelReady
-                    ? 'اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.'
-                    : 'هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.'}
+                    ? t('اكتب الفكرة كما تشرحها لزميل — يخرج النص جاهزًا للمراجعة.')
+                    : t('هذا السوق يُصاغ بقواعد المنصة حاليًا، ويُذكر ذلك على المنشور.')}
                 </small>
               </label>}
           <label className="field full-field other-notes">
-            <span>تعليمات أخرى <small className="field-optional">اختياري</small></span>
+            <span>{t('تعليمات أخرى')} <small className="field-optional">{t('اختياري')}</small></span>
             <textarea rows={2} maxLength={NOTES_MAX_CHARS} value={form.notes}
               onChange={e => set({ notes: e.target.value })}
-              placeholder="أي تفاصيل تحب المحرك يلتزم بها في النص ده؟" />
-            <small className="field-note">بتتبعت كطلب منك، وفي حدود قواعد هويتك وقيودها. {arabicDigits(form.notes.trim().length)} من {arabicDigits(NOTES_MAX_CHARS)} حرفًا.</small>
+              placeholder={t('أي تفاصيل تحب المحرك يلتزم بها في النص ده؟')} />
+            <small className="field-note">{tr('بتتبعت كطلب منك، وفي حدود قواعد هويتك وقيودها.')} {num(form.notes.trim().length)} {tr('من')} {num(NOTES_MAX_CHARS)} {tr('حرفًا.')}</small>
           </label>
         </div>
         {modelReady && <div className="examples-block">
           <div className="examples-head">
             <div>
-              <h3><ListChecks size={14} /> الأمثلة المرجعية</h3>
-              <p>منشورات معتمدة من علامتك تُرسَل إلى المحرك ليقلّد أسلوبها. ليست محتوى للنشر، ولا يُنشر نصها.</p>
+              <h3><ListChecks size={14} />{t('الأمثلة المرجعية')}</h3>
+              <p>{t('منشورات معتمدة من علامتك تُرسَل إلى المحرك ليقلّد أسلوبها. ليست محتوى للنشر، ولا يُنشر نصها.')}</p>
             </div>
             {chosenExampleIds
-              ? <button type="button" className="link-button" onClick={() => setExamples(null)} disabled={examplesLocked}>رجوع للاختيار التلقائي</button>
-              : <span className="examples-mode">تلقائي</span>}
+              ? <button type="button" className="link-button" onClick={() => setExamples(null)} disabled={examplesLocked}>{t('رجوع للاختيار التلقائي')}</button>
+              : <span className="examples-mode">{t('تلقائي')}</span>}
           </div>
 
           <p className="examples-mode-line">{chosenExampleIds
             ? (piece
-                ? 'اختيارك محفوظ مع هذه المسودة، وهو ما يُرسَل عند إعادة التوليد.'
-                : 'اختيارك محفوظ مع هذا الطلب وحده. الطلب الجديد يبدأ من الاختيار التلقائي.')
-            : 'الأقرب إلى هذا الطلب: السوق واللهجة أولًا، ثم النوع والشكل وكلمات الطلب.'}</p>
+                ? t('اختيارك محفوظ مع هذه المسودة، وهو ما يُرسَل عند إعادة التوليد.')
+                : t('اختيارك محفوظ مع هذا الطلب وحده. الطلب الجديد يبدأ من الاختيار التلقائي.'))
+            : t('الأقرب إلى هذا الطلب: السوق واللهجة أولًا، ثم النوع والشكل وكلمات الطلب.')}</p>
 
           {shownExamples.length === 0
             ? <p className="examples-empty">{approvedForExamples.length === 0
-                ? 'لا توجد منشورات معتمدة بعد. الأمثلة تُؤخذ من المكتبة بعد الاعتماد، ويُرسَل الطلب بلا أمثلة حتى ذلك الحين.'
+                ? t('لا توجد منشورات معتمدة بعد. الأمثلة تُؤخذ من المكتبة بعد الاعتماد، ويُرسَل الطلب بلا أمثلة حتى ذلك الحين.')
                 : approvedForExamples.length < EXAMPLES_MIN
-                  ? 'مفيش مثال معتمد بيتبعت مع الطلب دلوقتي.'
+                  ? t('مفيش مثال معتمد بيتبعت مع الطلب دلوقتي.')
                   : chosenExampleIds
-                    ? 'لا يوجد مثال مختار الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'
-                    : 'لا يوجد مثال مطابق الآن، ويُرسَل الطلب بلا أمثلة أسلوب.'}</p>
+                    ? t('لا يوجد مثال مختار الآن، ويُرسَل الطلب بلا أمثلة أسلوب.')
+                    : tr('لا يوجد مثال مطابق الآن، ويُرسَل الطلب بلا أمثلة أسلوب.')}</p>
             : <ul className="example-list">
               {shownExamples.map((pick, index) => <li key={pick.id ?? `example-${index}`} className="example-card">
                 <div className="example-card-top">
                   <span className="example-index">{arabicDigits(index + 1)}</span>
-                  <strong>{pick.title || 'من غير عنوان'}</strong>
-                  <span className="example-chars">{arabicDigits(pick.chars)} حرفًا</span>
+                  <strong>{pick.title || t('من غير عنوان')}</strong>
+                  <span className="example-chars">{num(pick.chars)} {tr('حرفًا')}</span>
                   <button type="button" className="icon-button" aria-label={`إزالة المثال: ${pick.title || arabicDigits(index + 1)}`}
                     title={examplesLocked ? 'منشور منتهٍ: أمثلته محفوظة معه' : 'إزالة من الأمثلة'}
                     disabled={examplesLocked} onClick={() => removeExample(pick.id)}><X size={14} /></button>
                 </div>
                 <p className="example-card-body">{pick.text}</p>
                 <div className="example-card-foot">
-                  <span className="example-meta">{store.markets.find(m => m.id === pick.market)?.name ?? (pick.market || 'من غير سوق')}{pick.voice ? ` · ${dialectName(pick.voice)}` : ''}</span>
-                  {requestVoice && pick.voice && pick.voice !== requestVoice && <span className="example-flag">لهجة مختلفة عن الطلب</span>}
-                  {!chosenExampleIds && <span className="example-why">{pick.reasons.join(' · ')}</span>}
+                  <span className="example-meta">{tr(store.markets.find(m => m.id === pick.market)?.name ?? (pick.market || 'من غير سوق'))}{pick.voice ? ` · ${tr(dialectName(pick.voice))}` : ''}</span>
+                  {requestVoice && pick.voice && pick.voice !== requestVoice && <span className="example-flag">{t('لهجة مختلفة عن الطلب')}</span>}
+                  {!chosenExampleIds && <span className="example-why">{pick.reasons.map(r => tr(r)).join(' · ')}</span>}
                 </div>
               </li>)}
             </ul>}
 
-          {exampleDropped > 0 && <p className="examples-warn">{arabicDigits(exampleDropped)} من اختيارك لم يعد معتمدًا، فخرج من الأمثلة.</p>}
+          {exampleDropped > 0 && <p className="examples-warn">{tf('{n} من اختيارك لم يعد معتمدًا، فخرج من الأمثلة.', { n: num(exampleDropped) })}</p>}
 
           <div className="examples-foot">
             <span className="examples-count">
-              {arabicDigits(shownExamples.length)} من {arabicDigits(EXAMPLES_MAX)} أمثلة · {arabicDigits(exampleChars)} من {arabicDigits(EXAMPLES_CHARS)} حرفًا
+              {num(shownExamples.length)} {tr('من')} {num(EXAMPLES_MAX)} {tr('أمثلة')} · {num(exampleChars)} {tr('من')} {num(EXAMPLES_CHARS)} {tr('حرفًا')}
             </span>
             <button type="button" className="button button-outline button-small"
               disabled={examplesLocked || shownExamples.length >= EXAMPLES_MAX}
               title={shownExamples.length >= EXAMPLES_MAX ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : undefined}
               onClick={() => { setExampleQuery(''); setExamplePicker(true) }}>
-              <Plus size={14} /> أضف مثالًا
-            </button>
+              <Plus size={14} />{t('أضف مثالًا')}</button>
           </div>
-          {shownExamples.length === 1 && <p className="examples-hint">مثال واحد معتمد بيتبعت كمرجع للأسلوب، والمحرك بيتقاله إنه مثال واحد مش قالب.</p>}
-          {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.</p>}
+          {shownExamples.length === 1 && <p className="examples-hint">{t('مثال واحد معتمد بيتبعت كمرجع للأسلوب، والمحرك بيتقاله إنه مثال واحد مش قالب.')}</p>}
+          {shownExamples.length >= EXAMPLES_MAX && <p className="examples-hint">{t('الحد خمسة أمثلة: أزل مثالًا قبل إضافة غيره.')}</p>}
         </div>}
 
         {modelReady && <div className="request-disclosure">
           <button type="button" className="request-disclosure-toggle" onClick={() => setShowRequestPanel(v => !v)}>
-            <Eye size={14} /> شوف اللي هيتبعت للمحرك
-          </button>
+            <Eye size={14} />{t('شوف اللي هيتبعت للمحرك')}</button>
           {showRequestPanel && <RequestPanel
           values={layerValues}
           omit={currentOmit}
@@ -1006,28 +1007,26 @@ export function Studio() {
 
         <p className="gen-disclosure">
           <Info size={13} />
-          <span>يُرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، ويُحفظ الناتج في مسوداتك.</span>
+          <span>{t('يُرسل الطلب وبيانات علامتك إلى خدمة الذكاء الاصطناعي لكتابة النص، ويُحفظ الناتج في مسوداتك.')}</span>
         </p>
         <div className="form-actions">
-          <span className="muted-note">{gapLabels.length ? `ناقص: ${gapLabels.join('، ')}` : type?.shape}</span>
+          <span className="muted-note">{gapLabels.length ? tf('ناقص: {list}', { list: gapLabels.join(t('، ')) }) : type?.shape}</span>
           <button className="button button-primary" disabled={busy || needsDialect} onClick={generate} title={needsDialect ? 'اختار لهجة الكتابة الأول' : undefined}>
-            <PenLine size={16} /> {busy ? 'جارٍ التوليد…' : 'توليد المنشور'}
+            <PenLine size={16} /> {busy ? t('جارٍ التوليد…') : t('توليد المنشور')}
           </button>
         </div>
         {capNote && <div className="inline-warn cap-note" role="status">
-          <strong><Clock size={13} /> حد المنشورات الشهري:</strong>
+          <strong><Clock size={13} />{t('حد المنشورات الشهري:')}</strong>
           <span>{capNote}</span>
         </div>}
-        {needsDialect && <div className="inline-warn" role="alert">
-          اختار لهجة الكتابة الأول: <Link to="/brand-intelligence">من «أنماط الكتابة»</Link> — سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. «الخليجية» مش لهجة واحدة، فاختار الدولة. ومفيش توليد قبل ما تختار.
-        </div>}
-        {busy && <p className="muted-note" role="status">جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.</p>}
+        {needsDialect && <div className="inline-warn" role="alert">{t('اختار لهجة الكتابة الأول:')}<Link to="/brand-intelligence">{t('من «أنماط الكتابة»')}</Link>{t('— سعودي، إماراتي، مصري، أردني، أو «عامة» للفصحى المبسّطة. «الخليجية» مش لهجة واحدة، فاختار الدولة. ومفيش توليد قبل ما تختار.')}</div>}
+        {busy && <p className="muted-note" role="status">{t('جارٍ كتابة النص… قد يستغرق حتى دقيقتين، والزر معطّل حتى يصل الرد.')}</p>}
         {error && <div className="inline-warn">{error}</div>}
         {!piece && warnings.length > 0 && <ul className="warn-list">
           {warnings.map(w => <li key={w}><TriangleAlert size={12} /> {w}</li>)}
         </ul>}
         <p className="muted-note studio-note">
-          المصدر: نسخة الهوية الحالية ({store.versionName(store.activeVersion?.id)})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.
+          {tf('المصدر: نسخة الهوية الحالية ({v})، ونمط الكتابة، ومعجم السوق. الاعتماد قرارك.', { v: tr(store.versionName(store.activeVersion?.id)) })}
         </p>
       </section>
 
@@ -1037,10 +1036,10 @@ export function Studio() {
             when no piece exists made that button look dead. */}
         {failure && <div className="quota-block engine-fail" role="alert">
           <TriangleAlert size={22} />
-          <strong>المحرك ما رجّعش نص</strong>
+          <strong>{t('المحرك ما رجّعش نص')}</strong>
           <span>{failure}</span>
           <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'
+            ? t('النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.')
             : 'ما اتولدش نص، والمنشور اللي كان مفتوح زي ما هو. اللي كتبته في الطلب زي ما هو، و«حاول تاني» بيبعت نفس الطلب من جديد.'}</small>
           {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
@@ -1050,7 +1049,7 @@ export function Studio() {
           <Clock size={22} />
           <strong>{quotaText}</strong>
           <small>{piece
-            ? 'النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.'
+            ? t('النص اللي ظاهر اتبنى بقواعد التطبيق من مواد علامتك، مش من المحرك — راجعه قبل الاعتماد. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيجيب نص المحرك.')
             : 'مفيش نص جديد اتحفظ. اللي كتبته في الطلب زي ما هو، وأول ما الحصة ترجع «حاول تاني» هيبعت نفس الطلب.'}</small>
           {!piece && <button type="button" className="button button-outline button-small" onClick={generate} disabled={busy}>
             <RefreshCw size={14} /> {busy ? 'جارٍ التوليد…' : 'حاول تاني'}
@@ -1059,30 +1058,29 @@ export function Studio() {
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
           <strong>{pieceId ? 'المنشور غير موجود' : 'لا منشور بعد'}</strong>
-          <span>{pieceId ? 'ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.' : 'املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.'}</span>
+          <span>{pieceId ? t('ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.') : t('املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.')}</span>
         </div> : <>
           <div className="piece-head">
             <div>
-              <Badge tone={statusTone[piece.status]}>{statusLabel[piece.status]}</Badge>
+              <Badge tone={statusTone[piece.status]}>{tr(statusLabel[piece.status])}</Badge>
               {piece.title && <h3>{piece.title}</h3>}
-              <p>{piece.typeLabel} · {piece.objectiveLabel} · {piece.channelLabel} · {piece.marketName} · {piece.profileName}</p>
+              <p>{tr(piece.typeLabel)} · {tr(piece.objectiveLabel)} · {tr(piece.channelLabel)} · {tr(piece.marketName)} · {tr(piece.profileName)}</p>
             </div>
             <div className="piece-head-side">
-              {piece.engineFallback && <Badge tone="warning">نص بقواعد التطبيق</Badge>}
-              <span className="piece-version">نسخة {arabicDigits(piece.version)}</span>
+              {piece.engineFallback && <Badge tone="warning">{t('نص بقواعد التطبيق')}</Badge>}
+              <span className="piece-version">{tf('نسخة {n}', { n: num(piece.version) })}</span>
             </div>
           </div>
 
           {piece.framework && <div className="framework-line">
-            <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>
-              إطارات تسويقية: <strong>{frameworkTitle(piece.framework)}</strong>
+            <button type="button" className="framework-toggle" aria-expanded={frameworkOpen} onClick={() => setFrameworkOpen(open => !open)}>{t('إطارات تسويقية:')}<strong>{frameworkTitle(piece.framework)}</strong>
             </button>
             {frameworkOpen && <div className="framework-body">
-              {piece.framework.category && <p><span>التصنيف</span>{piece.framework.category}</p>}
-              {piece.framework.useWhen && <p><span>يُستخدم</span>{piece.framework.useWhen}</p>}
-              {piece.framework.avoidWhen && <p><span>يُتجنّب</span>{piece.framework.avoidWhen}</p>}
+              {piece.framework.category && <p><span>{t('التصنيف')}</span>{piece.framework.category}</p>}
+              {piece.framework.useWhen && <p><span>{t('يُستخدم')}</span>{piece.framework.useWhen}</p>}
+              {piece.framework.avoidWhen && <p><span>{t('يُتجنّب')}</span>{piece.framework.avoidWhen}</p>}
               {piece.framework.structure && (piece.framework.structure.start || piece.framework.structure.middle || piece.framework.structure.end) && <div className="framework-structure">
-                <span>الترتيب</span>
+                <span>{t('الترتيب')}</span>
                 <ol>
                   {piece.framework.structure.start && <li>{piece.framework.structure.start}</li>}
                   {piece.framework.structure.middle && <li>{piece.framework.structure.middle}</li>}
@@ -1090,12 +1088,12 @@ export function Studio() {
                 </ol>
               </div>}
               {piece.framework.example && <div className="framework-example">
-                <span>مثال</span>
+                <span>{t('مثال')}</span>
                 <p>{piece.framework.example}</p>
               </div>}
               {frameworkSourceLabel(piece.frameworkSource) && <p className="framework-source">{frameworkSourceLabel(piece.frameworkSource)}</p>}
               {frameworks.length > 0 && <div className="framework-override">
-                <label className="field"><span>غيّر الإطار</span>
+                <label className="field"><span>{t('غيّر الإطار')}</span>
                   <select value={frameworkOverride || piece.framework.id} onChange={e => setFrameworkOverride(e.target.value)} disabled={busy}>
                     {frameworks.map(f => <option key={f.id} value={f.id}>{frameworkTitle(f)}</option>)}
                   </select>
@@ -1105,13 +1103,13 @@ export function Studio() {
                   className="button button-outline button-small"
                   disabled={busy || !frameworkOverride || frameworkOverride === piece.framework.id}
                   onClick={() => void regenerate(frameworkOverride)}
-                ><RefreshCw size={14} /> أعد التوليد بالإطار ده</button>
-                <small className="field-note">إعادة التوليد بتصرف من حصة المحرك، فمش بتتنفّذ غير لما تدوس.</small>
+                ><RefreshCw size={14} />{t('أعد التوليد بالإطار ده')}</button>
+                <small className="field-note">{t('إعادة التوليد بتصرف من حصة المحرك، فمش بتتنفّذ غير لما تدوس.')}</small>
               </div>}
             </div>}
           </div>}
 
-          {busy && <div className="journey-busy"><span className="journey-dot" /> بنفحص النص على هوية علامتك وقواعدك…</div>}
+          {busy && <div className="journey-busy"><span className="journey-dot" />{t('بنفحص النص على هوية علامتك وقواعدك…')}</div>}
 
           {shelves.length > 0 && <>
             {/* One line above the text. Everything that passed is summarised
@@ -1144,7 +1142,7 @@ export function Studio() {
                   <div className="shelf-top">
                     <strong>{shelf.name}</strong>
                     <Badge tone={shelfTone(shelf.status)}>
-                      {shelf.status === 'rejected' ? 'محتاج مراجعة' : shelf.status === 'changed' ? 'عدّل حاجة' : 'تمام'}
+                      {shelf.status === 'rejected' ? t('محتاج مراجعة') : shelf.status === 'changed' ? t('عدّل حاجة') : t('تمام')}
                     </Badge>
                   </div>
                   <span className="shelf-detail">{shelf.detail}</span>
@@ -1160,13 +1158,13 @@ export function Studio() {
           </>}
 
           {piece.modelBrief && (piece.modelBrief.idea || piece.modelBrief.message || piece.modelBrief.objective) && <div className="model-brief">
-            <span className="model-brief-title">قراءة المحرك للطلب</span>
+            <span className="model-brief-title">{t('قراءة المحرك للطلب')}</span>
             <div className="model-brief-line">
-              {piece.modelBrief.idea && <span><b>الفكرة</b> {piece.modelBrief.idea}</span>}
-              {piece.modelBrief.message && <span><b>الرسالة</b> {piece.modelBrief.message}</span>}
+              {piece.modelBrief.idea && <span><b>{t('الفكرة')}</b> {piece.modelBrief.idea}</span>}
+              {piece.modelBrief.message && <span><b>{t('الرسالة')}</b> {piece.modelBrief.message}</span>}
             </div>
             {(piece.modelBrief.missing.length > 0 || piece.modelBrief.risks.length > 0) && <div className="model-brief-flags">
-              {piece.modelBrief.missing.map(item => <span key={`m-${item}`} className="brief-chip is-missing">ناقص: {item}</span>)}
+              {piece.modelBrief.missing.map(item => <span key={`m-${item}`} className="brief-chip is-missing">{tf('ناقص: {x}', { x: tr(item) })}</span>)}
               {piece.modelBrief.risks.map(item => <span key={`r-${item}`} className="brief-chip is-risk">خطر: {item}</span>)}
             </div>}
           </div>}
@@ -1175,28 +1173,26 @@ export function Studio() {
             const foreign = foreignProseLines(piece.body)
             if (!foreign.length) return null
             return <div className="inline-warn lang-guard" role="alert">
-              <strong><TriangleAlert size={14} /> النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح</strong>
+              <strong><TriangleAlert size={14} />{t('النص فيه كلام مش عربي — مش هيتعمد قبل ما يتصلّح')}</strong>
               <ul className="lang-guard-lines">
                 {foreign.map(line => <li key={line.line}>سطر {arabicDigits(line.line)}: «{foreignLineSnippet(line.text)}»</li>)}
               </ul>
-              <span>الطلب كان بلهجة عربية، والسطور دي مش عربية. اكتبها عربي أو شيلها، وبعدها «اعتماد» هيشتغل. لو ده اسم براند أو منتج في سطر لوحده، مش هيظهر هنا.</span>
+              <span>{t('الطلب كان بلهجة عربية، والسطور دي مش عربية. اكتبها عربي أو شيلها، وبعدها «اعتماد» هيشتغل. لو ده اسم براند أو منتج في سطر لوحده، مش هيظهر هنا.')}</span>
             </div>
           })()}
-          {transcriptReel && <p className="muted-note script-arrived">
-            السكريبت وصل من التفريغ زي ما اتولّد — مفيش إعادة كتابة. عدّل «على الشاشة» و«اللقطة» لو محتاج، وبعدها اعتمده.
-          </p>}
+          {transcriptReel && <p className="muted-note script-arrived">{t('السكريبت وصل من التفريغ زي ما اتولّد — مفيش إعادة كتابة. عدّل «على الشاشة» و«اللقطة» لو محتاج، وبعدها اعتمده.')}</p>}
           {piece.formatId === 'reel' && parseScript(scriptText).shots.length > 0
             ? <ScriptTable
               text={scriptText}
               title={piece.title}
               targetSeconds={piece.targetSeconds}
-              lockedNote={transcriptReel ? 'عمود «الكلام» للقراءة بس: ده اللي بيتقال في الفيديو، فمش بيتعدّل من هنا. عدّل «على الشاشة» و«اللقطة».' : undefined}
+              lockedNote={transcriptReel ? t('عمود «الكلام» للقراءة بس: ده اللي بيتقال في الفيديو، فمش بيتعدّل من هنا. عدّل «على الشاشة» و«اللقطة».') : undefined}
               onCell={cellsEditable
                 ? (index, column, value) => setEdit(current => (current ? { ...current, body: setShotCell(current.body, index, column, value) } : current))
                 : undefined}
             />
             : <div className="post-card">
-              <div className="post-meta"><span>{piece.channelLabel}</span><span>{piece.typeLabel}</span><span>{piece.body.length} حرفًا</span></div>
+              <div className="post-meta"><span>{tr(piece.channelLabel)}</span><span>{tr(piece.typeLabel)}</span><span>{piece.body.length} حرفًا</span></div>
               {piece.title && <p className="post-hook">{piece.title}</p>}
               <p className="post-body">{piece.body}</p>
               {piece.cta && <span className="post-cta">{piece.cta}</span>}
@@ -1204,19 +1200,16 @@ export function Studio() {
 
           {/* سكريبت الريل: ياخده معاه للتصوير. نسخ، أو Word بجدول مشاهد. */}
           {piece.formatId === 'reel' && <div className="script-take">
-            <span className="script-take-title">نفّذ فكرتك بنفسك</span>
+            <span className="script-take-title">{t('نفّذ فكرتك بنفسك')}</span>
             <div className="script-take-actions">
-              <button type="button" className="button button-outline button-small" onClick={() => { void navigator.clipboard?.writeText([piece.title, piece.body, piece.cta].filter(Boolean).join('\n')) }}>
-                نسخ السكريبت
-              </button>
+              <button type="button" className="button button-outline button-small" onClick={() => { void navigator.clipboard?.writeText([piece.title, piece.body, piece.cta].filter(Boolean).join('\n')) }}>{t('نسخ السكريبت')}</button>
               <button type="button" className="button button-primary button-small" onClick={() => { void downloadScriptDocx([piece.title, piece.body, piece.cta].filter(Boolean).join('\n'), `سكريبت ريل — ${piece.title || 'ريل'}.docx`, { brand: store.brandName }) }}>
-                <Download size={14} /> تنزيل Word
-              </button>
+                <Download size={14} />{t('تنزيل Word')}</button>
             </div>
           </div>}
 
           {piece.modelNotes && piece.modelNotes.length > 0 && <div className="engine-notes">
-            <span className="engine-notes-title">ملاحظات المحرك</span>
+            <span className="engine-notes-title">{t('ملاحظات المحرك')}</span>
             <ul>{piece.modelNotes.slice(0, 3).map(note => <li key={note}>{note}</li>)}</ul>
             {piece.modelNotes.length > 3 && <button type="button" className="link-button" onClick={() => setShelfOpen(true)}>
               و{arabicDigits(piece.modelNotes.length - 3)} كمان
@@ -1226,11 +1219,11 @@ export function Studio() {
           {/* سكريبت التفريغ بيتعدّل من الجدول: صندوق النص الحر بيتشال عشان
               «الكلام» يفضل مقروء بس زي ما هو مطلوب. */}
           {edit && !transcriptReel && <details className="edit-box">
-            <summary>تعديل قبل الاعتماد</summary>
+            <summary>{t('تعديل قبل الاعتماد')}</summary>
             <label className="field"><span>Hook</span>
               <input type="text" value={edit.title} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, title: e.target.value })} />
             </label>
-            <label className="field"><span>النص</span>
+            <label className="field"><span>{t('النص')}</span>
               <textarea ref={bodyRef} className="piece-body" rows={6} value={edit.body} disabled={!isEditable(piece.status)} onChange={e => setEdit({ ...edit, body: e.target.value })} />
             </label>
             <label className="field"><span>Call to Action</span>
@@ -1239,51 +1232,49 @@ export function Studio() {
           </details>}
 
 
-          <label className="field piece-schedule"><span>تاريخ النشر المخطط</span>
+          <label className="field piece-schedule"><span>{t('تاريخ النشر المخطط')}</span>
             <input type="date" value={piece.scheduledAt || ''} disabled={!canEditText(caps)} onChange={e => store.schedulePiece(piece.id, e.target.value || null)} />
-            <small className="field-note">يوم واحد بلا وقت. بيظهر في تقويم المحتوى.</small>
+            <small className="field-note">{t('يوم واحد بلا وقت. بيظهر في تقويم المحتوى.')}</small>
           </label>
 
           <div className="piece-actions">
-            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>حفظ التعديلات</button>}
-            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} /> إعادة التوليد</button>}
-            {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} /> إرسال للمراجعة</button>}
-            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} /> اعتماد</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={!dirty} onClick={() => { store.updatePiece(piece.id, edit!); setWarnings([]) }}>{t('حفظ التعديلات')}</button>}
+            {isEditable(piece.status) && <button className="button button-outline" disabled={busy || !caps.generate} title={caps.generate ? undefined : 'محتاج صلاحية توليد'} onClick={() => void regenerate()}><RefreshCw size={15} />{t('إعادة التوليد')}</button>}
+            {piece.status === 'draft' && <button className="button button-outline" disabled={dirty || !canEditText(caps)} title={canEditText(caps) ? undefined : 'محتاج صلاحية توليد أو مراجعة'} onClick={() => store.submitPiece(piece.id)}><Send size={15} />{t('إرسال للمراجعة')}</button>}
+            {isEditable(piece.status) && <button className="button button-primary" disabled={dirty || !canApprove(caps)} title={canApprove(caps) ? undefined : 'محتاج صلاحية اعتماد'} onClick={() => { store.updatePiece(piece.id, edit!); store.approvePiece(piece.id) }}><CheckCircle2 size={15} />{t('اعتماد')}</button>}
             {/* A piece that was approved can be handed to the team for design,
                 motion or publishing. The request names the approved text, and
                 the plan decides whether it is offered and how much is left. */}
             {isApproved(piece.status) && (!piece.execution || executionStateOf(piece.execution) === 'delivered') && (execIncluded
               ? <button className="button button-primary" disabled={!execOpen} title={execOpen ? undefined : execExhaustedNote} onClick={() => { setExecFor(piece.id); setExecType(firstOpenKind) }}><Send size={15} /> {piece.execution ? 'طلب تنفيذ جديد' : 'طلب تنفيذ'}</button>
-              : <span className="muted-note piece-execution">طلبات التنفيذ بتتظبط مع الفريق.</span>)}
+              : <span className="muted-note piece-execution">{t('طلبات التنفيذ بتتظبط مع الفريق.')}</span>)}
             {isApproved(piece.status) && execIncluded && !execOpen && <span className="muted-note piece-execution">{execExhaustedNote}</span>}
             {piece.execution && <>
               <span className="muted-note piece-execution">طلب تنفيذ: {executionLabel(piece.execution.type)} · {executionStateText(piece.execution)} · {formatWhen(piece.execution.at)}</span>
-              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>بدء التنفيذ</button>}
-              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">
-                رفع المخرج
-                <input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
+              {executionStateOf(piece.execution) === 'requested' && <button className="button button-outline" onClick={() => store.setExecutionState(piece.id, 'in_progress')}>{t('بدء التنفيذ')}</button>}
+              {executionStateOf(piece.execution) !== 'delivered' && <label className="button button-outline file-button">{t('رفع المخرج')}<input type="file" hidden onChange={e => { const f = e.target.files?.[0]; if (f) store.attachDeliverable(piece.id, f) }} />
               </label>}
-              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>تنزيل المخرج</a>}
+              {piece.execution.deliverable && <a className="button button-outline" href={piece.execution.deliverable.url} download={piece.execution.deliverable.name}>{t('تنزيل المخرج')}</a>}
             </>}
-            {isApproved(piece.status) && <span className="piece-approved">اعتُمد في {formatWhen(piece.approvedAt)} بواسطة {piece.approvedBy} · <Link to="/content-library">في المكتبة <ArrowLeft size={12} /></Link></span>}
+            {isApproved(piece.status) && <span className="piece-approved">{tf('اعتُمد في {when} بواسطة {who}', { when: formatWhen(piece.approvedAt), who: piece.approvedBy ?? '' })} · <Link to="/content-library">{t('في المكتبة')}<ArrowLeft size={12} /></Link></span>}
             {/* الحذف متاح لكل منشور، مش للمضاف يدويًا بس: من غير كده مفيش طريقة
                 يخرج بيها منشور من المكتبة. */}
-            <button className="button button-outline" onClick={() => setDeleteOpen(true)}><Trash2 size={15} /> حذف المنشور</button>
+            <button className="button button-outline" onClick={() => setDeleteOpen(true)}><Trash2 size={15} />{t('حذف المنشور')}</button>
           </div>
-          {dirty && <p className="muted-note">لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.</p>}
+          {dirty && <p className="muted-note">{t('لديك تعديلات غير محفوظة. احفظها قبل الإرسال أو الاعتماد.')}</p>}
 
           <div className="piece-foot">
-            <span>أُنشئت {formatWhen(piece.createdAt)} · آخر تحديث {formatWhen(piece.updatedAt)}</span>
-            <span>هوية {piece.dnaVersionLabel}</span>
+            <span>{tf('أُنشئت {a} · آخر تحديث {b}', { a: formatWhen(piece.createdAt), b: formatWhen(piece.updatedAt) })}</span>
+            <span>{tf('هوية {v}', { v: tr(piece.dnaVersionLabel) })}</span>
           </div>
 
           <details className="trace-box">
-            <summary>مصادر الصياغة والمراجعة ({piece.trace.length})</summary>
+            <summary>{tf('مصادر الصياغة والمراجعة ({n})', { n: num(piece.trace.length) })}</summary>
             <ul className="trace">
-              {piece.trace.map(t => <li key={t.source + t.detail}><b>{t.source}</b><span>{t.detail}</span></li>)}
+              {piece.trace.map(row => <li key={row.source + row.detail}><b>{tr(row.source)}</b><span>{tr(row.detail)}</span></li>)}
             </ul>
             <div className="history">
-              {piece.history.slice(0, 4).map((h, i) => <div key={i}><span>{formatWhen(h.at)}</span>{h.action}{h.note ? ` — ${h.note}` : ''}</div>)}
+              {piece.history.slice(0, 4).map((h, i) => <div key={i}><span>{formatWhen(h.at)}</span>{tr(h.action)}{h.note ? ` — ${tr(h.note)}` : ''}</div>)}
             </div>
           </details>
         </>}
@@ -1291,25 +1282,25 @@ export function Studio() {
     </div>
 
     {piece && deleteOpen && <Modal
-      title="حذف منشور من المكتبة"
+      title={t('حذف منشور من المكتبة')}
       onClose={() => setDeleteOpen(false)}
       footer={<>
-        <button className="button button-outline" onClick={() => setDeleteOpen(false)}>إلغاء</button>
+        <button className="button button-outline" onClick={() => setDeleteOpen(false)}>{t('إلغاء')}</button>
         <button className="button button-danger" onClick={() => {
           store.deletePiece(piece.id)
           setDeleteOpen(false)
           navigate('/content-library')
-        }}>حذف نهائي</button>
+        }}>{t('حذف نهائي')}</button>
       </>}
     >
-      <p>هيتحذف «{piece.title || 'من غير عنوان'}» نهائيًا من المكتبة، ونسخته ({piece.dnaVersionLabel}) تروح معاه. الحذف ما بيترجعش.</p>
+      <p>{tf('هيتحذف «{title}» نهائيًا من المكتبة، ونسخته ({v}) تروح معاه. الحذف ما بيترجعش.', { title: piece.title || t('من غير عنوان'), v: tr(piece.dnaVersionLabel) })}</p>
     </Modal>}
-    {examplePicker && <Modal title="أضف من منشوراتك المعتمدة" onClose={() => setExamplePicker(false)} footer={<>
-      <span className="muted-note">يُرسَل مع الطلب: {arabicDigits(shownExamples.length)} من {arabicDigits(EXAMPLES_MAX)} أمثلة · {arabicDigits(exampleChars)} من {arabicDigits(EXAMPLES_CHARS)} حرفًا</span>
-      <button className="button button-outline" onClick={() => setExamplePicker(false)}>تم</button>
+    {examplePicker && <Modal title={t('أضف من منشوراتك المعتمدة')} onClose={() => setExamplePicker(false)} footer={<>
+      <span className="muted-note">يُرسَل مع الطلب: {num(shownExamples.length)} {tr('من')} {num(EXAMPLES_MAX)} {tr('أمثلة')} · {num(exampleChars)} {tr('من')} {num(EXAMPLES_CHARS)} {tr('حرفًا')}</span>
+      <button className="button button-outline" onClick={() => setExamplePicker(false)}>{t('تم')}</button>
     </>}>
-      <p className="muted-note">المعتمد فقط يظهر هنا، والمسودات لا تُستخدم كأمثلة. الأمثلة تُرسَل ليقلّد المحرك أسلوبها، لا لتُنشر.</p>
-      <input className="example-search" type="text" value={exampleQuery} onChange={e => setExampleQuery(e.target.value)} placeholder="ابحث بالعنوان أو النص" />
+      <p className="muted-note">{t('المعتمد فقط يظهر هنا، والمسودات لا تُستخدم كأمثلة. الأمثلة تُرسَل ليقلّد المحرك أسلوبها، لا لتُنشر.')}</p>
+      <input className="example-search" type="text" value={exampleQuery} onChange={e => setExampleQuery(e.target.value)} placeholder={t('ابحث بالعنوان أو النص')} />
       <ul className="example-picker-list">
         {approvedForExamples
           .filter(item => { const query = exampleQuery.trim(); return !query || exampleText(item).includes(query) })
@@ -1321,30 +1312,30 @@ export function Studio() {
             return <li key={item.id} className={`example-picker-row${added ? ' is-added' : ''}`}>
               <div className="example-picker-main">
                 <strong>{item.title || 'من غير عنوان'}</strong>
-                <span className="example-picker-meta">{item.typeLabel}{item.formatLabel ? ` · ${item.formatLabel}` : ''} · {item.marketName}{voiceOf(item) ? ` · ${dialectName(voiceOf(item))}` : ''} · {formatWhen(item.approvedAt ?? item.updatedAt)}</span>
-                {requestVoice && voiceOf(item) && voiceOf(item) !== requestVoice && <span className="example-flag">لهجة مختلفة عن الطلب</span>}
-                {requestIsArabic && isForeignProse(exampleText(item)) && <span className="example-flag">مستبعد: نصه مش عربي والطلب عربي</span>}
+                <span className="example-picker-meta">{tr(item.typeLabel)}{item.formatLabel ? ` · ${tr(item.formatLabel)}` : ''} · {tr(item.marketName)}{voiceOf(item) ? ` · ${dialectName(voiceOf(item))}` : ''} · {formatWhen(item.approvedAt ?? item.updatedAt)}</span>
+                {requestVoice && voiceOf(item) && voiceOf(item) !== requestVoice && <span className="example-flag">{t('لهجة مختلفة عن الطلب')}</span>}
+                {requestIsArabic && isForeignProse(exampleText(item)) && <span className="example-flag">{t('مستبعد: نصه مش عربي والطلب عربي')}</span>}
                 <p className="example-picker-body">{exampleText(item)}</p>
               </div>
               <div className="example-picker-side">
                 <span className="example-chars">{arabicDigits(chars)} حرفًا</span>
                 {added
-                  ? <span className="example-picker-added">مضاف</span>
+                  ? <span className="example-picker-added">{t('مضاف')}</span>
                   : <button type="button" className="button button-outline button-small" disabled={atCount || overChars || (requestIsArabic && isForeignProse(exampleText(item)))}
                       title={requestIsArabic && isForeignProse(exampleText(item)) ? 'المثال ده نصه مش عربي، وبيتشال من أي طلب عربي' : atCount ? 'الحد خمسة أمثلة — أزل واحدًا قبل الإضافة' : overChars ? 'إضافته تتجاوز حد الحروف' : undefined}
-                      onClick={() => addExample(item.id)}><Plus size={13} /> أضف</button>}
+                      onClick={() => addExample(item.id)}><Plus size={13} />{t('أضف')}</button>}
               </div>
             </li>
           })}
       </ul>
-      {approvedForExamples.length === 0 && <p className="muted-note">لا توجد منشورات معتمدة بعد.</p>}
+      {approvedForExamples.length === 0 && <p className="muted-note">{t('لا توجد منشورات معتمدة بعد.')}</p>}
     </Modal>}
-    {execFor && <Modal title="طلب تنفيذ" onClose={() => setExecFor(null)} footer={<>
-      <button className="button button-outline" onClick={() => setExecFor(null)}>إلغاء</button>
-      <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>تسجيل الطلب</button>
+    {execFor && <Modal title={t('طلب تنفيذ')} onClose={() => setExecFor(null)} footer={<>
+      <button className="button button-outline" onClick={() => setExecFor(null)}>{t('إلغاء')}</button>
+      <button className="button button-primary" disabled={!chosenLeft.canRequest} onClick={() => { store.requestExecution(execFor, execType); setExecFor(null) }}>{t('تسجيل الطلب')}</button>
     </>}>
-      <p className="muted-note">يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ».</p>
-      <div className="field"><span>نوع التنفيذ</span>
+      <p className="muted-note">{t('يُسجَّل الطلب من النص المعتمد، ويوصل للفريق في «طلبات التنفيذ».')}</p>
+      <div className="field"><span>{t('نوع التنفيذ')}</span>
         <div className="seg-control">
           {EXECUTION_OFFERED.map(t => {
             const left = store.executionLeft(t.id)
