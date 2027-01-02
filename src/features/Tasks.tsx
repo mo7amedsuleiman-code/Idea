@@ -1,4 +1,4 @@
-import { t as tr } from '../i18n'
+import { t as tr, t, tf, num } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ClipboardList, Send } from 'lucide-react'
@@ -25,10 +25,10 @@ export function Tasks() {
   const show = (kind: Filter) => filter === 'all' || filter === kind
 
   const chips: { id: Filter; label: string; count: number }[] = [
-    { id: 'all', label: 'الكل', count: total },
-    { id: 'review', label: 'بانتظار مراجعتك', count: reviewTasks.length },
-    { id: 'execution', label: 'طلبات التنفيذ', count: executionTasks.length },
-    { id: 'identity', label: 'تعديلات الهوية', count: identityPending ? 1 : 0 },
+    { id: 'all', label: t('الكل'), count: total },
+    { id: 'review', label: t('بانتظار مراجعتك'), count: reviewTasks.length },
+    { id: 'execution', label: t('طلبات التنفيذ'), count: executionTasks.length },
+    { id: 'identity', label: t('تعديلات الهوية'), count: identityPending ? 1 : 0 },
   ]
 
   return <div className="generic-page">
@@ -38,7 +38,7 @@ export function Tasks() {
         <h1>{tr('المهام المطلوبة')}</h1>
         <p>{tr('كل شيء مستني إجراء منك الآن: نص للمراجعة، طلب تنفيذ لسه مفتوح، أو تعديلات هوية للاعتماد.')}</p>
       </div>
-      <Badge tone={total ? 'warning' : 'success'}>{total ? `${arabicDigits(total)} بانتظار إجراء` : 'لا شيء'}</Badge>
+      <Badge tone={total ? 'warning' : 'success'}>{total ? tf('{n} بانتظار إجراء', { n: num(total) }) : t('لا شيء')}</Badge>
     </div>
 
     <div className="task-filters" role="group" aria-label={tr('تصفية المهام')}>
@@ -53,7 +53,7 @@ export function Tasks() {
     {show('execution') && <section className="panel table-panel">
       <SectionTitle
         title={tr('طلبات التنفيذ المفتوحة')}
-        subtitle={executionTasks.length ? `${arabicDigits(executionTasks.length)} طلب لسه مفتوح` : 'مفيش طلبات تنفيذ مفتوحة.'}
+        subtitle={executionTasks.length ? tf('{n} طلب لسه مفتوح', { n: num(executionTasks.length) }) : t('مفيش طلبات تنفيذ مفتوحة.')}
       />
       {executionTasks.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('كل طلبات التنفيذ اتسلّمت.')}</p>
@@ -76,7 +76,7 @@ export function Tasks() {
     {show('review') && <section className="panel table-panel">
       <SectionTitle
         title={tr('بانتظار المراجعة')}
-        subtitle={reviewTasks.length ? `${arabicDigits(reviewTasks.length)} نص محتاج قرارك` : 'مفيش نصوص بانتظار المراجعة.'}
+        subtitle={reviewTasks.length ? tf('{n} نص محتاج قرارك', { n: num(reviewTasks.length) }) : t('مفيش نصوص بانتظار المراجعة.')}
       />
       {reviewTasks.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('مفيش نص بانتظار المراجعة.')}</p>
@@ -96,13 +96,13 @@ export function Tasks() {
     </section>}
 
     {show('identity') && <section className="panel table-panel">
-      <SectionTitle title={tr('اعتماد تعديلات الهوية')} subtitle={identityPending ? `${arabicDigits(identityPending)} تعديل مستني اعتماد` : 'مفيش تعديلات هوية معلّقة.'} />
+      <SectionTitle title={tr('اعتماد تعديلات الهوية')} subtitle={identityPending ? tf('{n} تعديل مستني اعتماد', { n: num(identityPending) }) : t('مفيش تعديلات هوية معلّقة.')} />
       {identityPending === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('ملف الهوية معتمد زي ما هو.')}</p>
         : <div className="task-list">
           <Link className="task-row" to="/brand-intelligence">
             <span className="task-priority medium" />
-            <div><strong>{tr('اعتماد تعديلات الهوية')}</strong><small>{arabicDigits(identityPending)} معدّل · {store.versionName(store.activeVersion?.id) === '—' ? 'بدون نسخة' : store.versionName(store.activeVersion?.id)}</small></div>
+            <div><strong>{tr('اعتماد تعديلات الهوية')}</strong><small>{tf('{n} معدّل · {v}', { n: num(identityPending), v: store.versionName(store.activeVersion?.id) === '—' ? t('بدون نسخة') : tr(store.versionName(store.activeVersion?.id)) })}</small></div>
             <Badge tone="info">{tr('اعتماد')}</Badge>
           </Link>
         </div>}

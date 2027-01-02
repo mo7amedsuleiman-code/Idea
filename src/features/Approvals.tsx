@@ -1,4 +1,4 @@
-import { t as tr } from '../i18n'
+import { t as tr, t, tf, num } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react'
@@ -28,14 +28,14 @@ export function Approvals() {
         <h1>{tr('المراجعات والاعتمادات')}</h1>
         <p>{tr('كل نص مستني قرارك. اعتمدته، دخل المكتبة وأصبح جاهزًا لطلب تنفيذ.')}</p>
       </div>
-      <Badge tone={queue.length ? 'warning' : 'success'}>{queue.length ? `${arabicDigits(queue.length)} بانتظار قرارك` : 'مفيش حاجة'}</Badge>
+      <Badge tone={queue.length ? 'warning' : 'success'}>{queue.length ? tf('{n} بانتظار قرارك', { n: num(queue.length) }) : t('مفيش حاجة')}</Badge>
     </div>
     {!canApprove(caps) && <div className="inline-warn">صلاحياتك في المساحة دي: {[caps.generate && 'توليد', caps.review && 'مراجعة'].filter(Boolean).join(' و ') || 'قراءة بس'}. الاعتماد محتاج صلاحية «اعتماد» من مدير المساحة.</div>}
 
     <section className="panel table-panel">
       <SectionTitle
         title={tr('بانتظار مراجعتك')}
-        subtitle={queue.length ? `${arabicDigits(queue.length)} نص محتاج قرارك` : 'مفيش نص بانتظار المراجعة.'}
+        subtitle={queue.length ? tf('{n} نص محتاج قرارك', { n: num(queue.length) }) : t('مفيش نص بانتظار المراجعة.')}
       />
       {queue.length === 0
         ? <div className="tasks-empty" style={{ padding: '26px 8px', textAlign: 'center' }}>
@@ -69,7 +69,7 @@ export function Approvals() {
     </section>
 
     <section className="panel table-panel">
-      <SectionTitle title={tr('اعتُمدت مؤخرًا')} subtitle={approved.length ? 'آخر النصوص اللي اعتمدتها' : 'مفيش نصوص معتمدة لسه.'} />
+      <SectionTitle title={tr('اعتُمدت مؤخرًا')} subtitle={approved.length ? t('آخر النصوص اللي اعتمدتها') : t('مفيش نصوص معتمدة لسه.')} />
       {approved.length === 0
         ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('لما تعتمد نصًا، هيظهر هنا وفي المكتبة.')}</p>
         : <div className="responsive-table">
@@ -77,7 +77,7 @@ export function Approvals() {
             <thead><tr><th>{tr('النص')}</th><th>{tr('النوع')}</th><th>{tr('اعتُمد في')}</th><th></th></tr></thead>
             <tbody>
               {approved.map(piece => <tr key={piece.id}>
-                <td><strong>{piece.title || 'بدون عنوان'}</strong><br /><small className="muted-note">{piece.marketName} · {piece.profileName}</small></td>
+                <td><strong>{piece.title || t('بدون عنوان')}</strong><br /><small className="muted-note">{tr(piece.marketName ?? '')} · {tr(piece.profileName ?? '')}</small></td>
                 <td>{tr(piece.typeLabel ?? '')}</td>
                 <td>{piece.approvedAt ? formatWhen(piece.approvedAt) : '—'}</td>
                 <td><Link className="button button-outline button-small" to={`/content-studio/${piece.id}`}>{tr('افتح')}<ArrowLeft size={13} /></Link></td>

@@ -214,7 +214,7 @@ export function ImageStudio() {
             <select value={pieceId} onChange={event => pickPiece(event.target.value)} aria-label={tr('قطعة محفوظة')}>
               <option value="">{tr('اختار قطعة…')}</option>
               {pieces.map(piece => <option key={piece.id} value={piece.id}>
-                {`${piece.formatLabel || piece.typeLabel || 'محتوى'} — ${piece.title || 'بدون عنوان'}`}
+                {`${tr(piece.formatLabel || piece.typeLabel || 'محتوى')} — ${piece.title || t('بدون عنوان')}`}
               </option>)}
             </select>
             {pieces.length === 0 && <small className="field-note">{tr('مفيش قطع محفوظة في المكتبة لسه. اكتب نصك في «نص جديد» أو ولّد قطعة من الاستوديو.')}</small>}
@@ -227,7 +227,7 @@ export function ImageStudio() {
           <span>{tr('المقاس')}</span>
           <div className="img-chips">
             {ASPECT_CHOICES.map(choice => <button type="button" key={choice.id} className={`img-chip ${aspectId === choice.id ? 'is-on' : ''}`} onClick={() => setAspectId(choice.id)}>
-              {choice.label}<small>{choice.hint}</small>
+              {choice.label}<small>{tr(choice.hint)}</small>
             </button>)}
           </div>
         </div>
@@ -243,7 +243,7 @@ export function ImageStudio() {
         <span>{tr('اربط الصورة بقطعة (اختياري)')}</span>
         <select value={linkPieceId} onChange={event => setLinkPieceId(event.target.value)} aria-label={tr('اربط بقطعة')}>
           <option value="">{tr('بدون ربط')}</option>
-          {pieces.map(piece => <option key={piece.id} value={piece.id}>{`${piece.formatLabel || piece.typeLabel || 'محتوى'} — ${piece.title || 'بدون عنوان'}`}</option>)}
+          {pieces.map(piece => <option key={piece.id} value={piece.id}>{`${tr(piece.formatLabel || piece.typeLabel || 'محتوى')} — ${piece.title || t('بدون عنوان')}`}</option>)}
         </select>
         <small className="field-note">{tr('لو ربطتها، بتظهر مع نص القطعة في نفس إدخال المكتبة، وبتنزل معاها عند الاعتماد.')}</small>
       </label>

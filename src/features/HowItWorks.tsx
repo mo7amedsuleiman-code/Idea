@@ -1,4 +1,4 @@
-import { t as tr } from '../i18n'
+import { t as tr, num } from '../i18n'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Eye, ListChecks } from 'lucide-react'
@@ -65,8 +65,8 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
       <SectionTitle title={tr('من الفكرة إلى النشر في أربع خطوات')} subtitle={tr('لا تبدأ من صندوق فارغ: كل نص يخرج من هوية علامتك ومعجم سوقك.')} />
       <ol className="how-steps">
         {STEPS.map((step, index) => <li key={step.title}>
-          <b>{['١', '٢', '٣', '٤'][index]}</b>
-          <div><strong>{step.title}</strong><span>{step.body}</span></div>
+          <b>{num(index + 1)}</b>
+          <div><strong>{tr(step.title)}</strong><span>{tr(step.body)}</span></div>
         </li>)}
       </ol>
     </section>
@@ -75,8 +75,8 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
       <SectionTitle title={tr('إيه اللي بيتبعت للمحرك في كل طلب')} subtitle={tr('دي كل المادة اللي بيتكتب منها النص. مفيش حاجة تانية.')} />
       <ul className="how-list">
         {SENT.map(item => <li key={item.title}>
-          <strong>{item.title}</strong>
-          <span>{item.body}</span>
+          <strong>{tr(item.title)}</strong>
+          <span>{tr(item.body)}</span>
         </li>)}
       </ul>
       <p className="muted-note">{tr('تقدر تشوف الرسالة نفسها قبل التوليد: في الاستوديو تحت «شوف اللي هيتبعت للمحرك» ← «معاينة بالحرف».')}</p>
@@ -106,8 +106,8 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
       <p>{tr('بعد ما النص يوصل، التطبيق بيفحصه بنفسه وبيعلّم على اللي بيحتاج مراجعة:')}</p>
       <ul className="how-list">
         {CHECKS.map(item => <li key={item.title}>
-          <strong><ListChecks size={13} /> {item.title}</strong>
-          <span>{item.body}</span>
+          <strong><ListChecks size={13} /> {tr(item.title)}</strong>
+          <span>{tr(item.body)}</span>
         </li>)}
       </ul>
     </section>
@@ -122,7 +122,7 @@ export function HowItWorksBody({ publicView = false }: { publicView?: boolean })
       <ul className="how-limits">
         <li>{tr('علامتك وقطعك محفوظة في حسابك، ومحدش بيشوفها غيرك — الأدمن بيشوف الطلبات اللي تبعتهالنا بس.')}</li>
         <li>{tr('النص بيتكتب عند مزوّد المحرك، والناتج بيتراجع قبل النشر.')}</li>
-        {PAID_TIER_PRIVACY_LINE.enabled && <li>{PAID_TIER_PRIVACY_LINE.text}</li>}
+        {PAID_TIER_PRIVACY_LINE.enabled && <li>{tr(PAID_TIER_PRIVACY_LINE.text)}</li>}
       </ul>
       <div className="how-actions">
         {publicView
