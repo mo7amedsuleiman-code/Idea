@@ -65,7 +65,7 @@ export default function App(){
   // «اسم الصفحة · اسم المنتج».
   useEffect(()=>{
     if(location.pathname==='/auth'||legalPath||isPublicRoute) return
-    document.title=productTitle(location.pathname==='/admin'?'إدارة الحسابات':title)
+    document.title=productTitle(t(location.pathname==='/admin'?'إدارة الحسابات':title))
   },[location.pathname,title,legalPath,isPublicRoute])
   // /auth is its own full page: no sidebar, no header, no breadcrumb. It is
   // public, and it is where RequireSession sends anyone without a session.

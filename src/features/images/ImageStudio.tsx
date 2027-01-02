@@ -4,7 +4,7 @@
 // واحد: المحرك بيكتب الست خانات، والوركر يبعتهم لـflux، وبعدها التطبيق بيركّب
 // النص العربي على الصورة في المتصفح. الصورة بتفضل في الذاكرة بس.
 
-import { t as tr } from '../../i18n'
+import { t as tr, t, tf, num } from '../../i18n'
 import { useMemo, useState } from 'react'
 import { Image as ImageIcon, Sparkles } from 'lucide-react'
 import { useSession } from '../../lib/session'
@@ -196,7 +196,7 @@ export function ImageStudio() {
     </header>
 
     <section className="tx-card">
-      <div className="tx-card-head"><h2>{tr('المصدر')}</h2><span>{source === 'text' ? 'نص جديد' : chosen ? 'قطعة محفوظة' : 'اختار قطعة'}</span></div>
+      <div className="tx-card-head"><h2>{tr('المصدر')}</h2><span>{source === 'text' ? t('نص جديد') : chosen ? t('قطعة محفوظة') : t('اختار قطعة')}</span></div>
       <div className="img-source-tabs">
         <button type="button" className={`img-chip ${source === 'text' ? 'is-on' : ''}`} onClick={() => setSource('text')}>{tr('نص جديد')}</button>
         <button type="button" className={`img-chip ${source === 'piece' ? 'is-on' : ''}`} onClick={() => setSource('piece')}>{tr('من قطعة محفوظة')}</button>
@@ -250,7 +250,7 @@ export function ImageStudio() {
 
       <div className="img-actions">
         <button type="button" className="button button-primary" onClick={() => void generate()} disabled={busy}>
-          <Sparkles size={16} />{busy ? 'بيتصوّر…' : composed ? 'ولّد صورة تانية' : 'ولّد الصورة'}
+          <Sparkles size={16} />{busy ? t('بيتصوّر…') : composed ? t('ولّد صورة تانية') : t('ولّد الصورة')}
         </button>
       </div>
       {error && <p className="tx-error">{error}</p>}

@@ -1057,7 +1057,7 @@ export function Studio() {
         </div>}
         {!piece ? <div className="empty-piece">
           <FileText size={22} />
-          <strong>{pieceId ? 'المنشور غير موجود' : 'لا منشور بعد'}</strong>
+          <strong>{pieceId ? t('المنشور غير موجود') : t('لا منشور بعد')}</strong>
           <span>{pieceId ? t('ربما حُذفت، أو أن الرابط لا يخص هذه المساحة.') : t('املأ الطلب ثم اضغط «توليد المنشور». يوصلك النص جاهز للمراجعة، ومعه نتيجة الفحص.')}</span>
         </div> : <>
           <div className="piece-head">

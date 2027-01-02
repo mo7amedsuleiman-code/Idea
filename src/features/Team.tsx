@@ -238,7 +238,7 @@ export function Team() {
       </section>
 
       <section className="panel">
-        <SectionTitle title={tr('دعوات مفتوحة')} subtitle={invites.length ? `${arabicDigits(invites.length)} دعوة مستنية القبول` : 'مفيش دعوات مفتوحة.'} />
+        <SectionTitle title={tr('دعوات مفتوحة')} subtitle={invites.length ? tf('{n} دعوة مستنية القبول', { n: num(invites.length) }) : t('مفيش دعوات مفتوحة.')} />
         {invites.length === 0
           ? <p className="muted-note" style={{ padding: '12px 0' }}>{tr('لما تبعت دعوة، هتظهر هنا بكودها لحد ما تتقبل.')}</p>
           : <div className="invite-list">

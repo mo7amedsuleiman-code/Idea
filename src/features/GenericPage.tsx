@@ -87,15 +87,15 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
         <div>
           <div className="eyebrow"><SlidersHorizontal size={14} />{tr('مساحة العمل')}</div>
           <h1>{tr(title)}</h1>
-          <p>{building ? 'هذه الشاشة قيد البناء.' : 'هذه الصفحة مش موجودة.'}</p>
+          <p>{building ? t('هذه الشاشة قيد البناء.') : t('هذه الصفحة مش موجودة.')}</p>
         </div>
       </div>
       <section className="panel">
         <div className="tasks-empty" style={{ padding: '30px 8px', textAlign: 'center' }}>
           <SlidersHorizontal size={18} />
-          <p style={{ margin: '8px 0 0' }}>{building ? 'لم تُبنَ هذه الشاشة بعد.' : 'الرابط ده مش تابع لشاشة في مساحة العمل.'}</p>
+          <p style={{ margin: '8px 0 0' }}>{building ? t('لم تُبنَ هذه الشاشة بعد.') : t('الرابط ده مش تابع لشاشة في مساحة العمل.')}</p>
           <p className="muted-note" style={{ margin: '6px 0 0' }}>{building
-            ? 'لا تُعرض هنا بيانات تجريبية. الشاشة بتظهر لما يبقى ليها بيانات حقيقية وراها.'
+            ? t('لا تُعرض هنا بيانات تجريبية. الشاشة بتظهر لما يبقى ليها بيانات حقيقية وراها.')
             : 'ارجع للرئيسية من القائمة، أو افتح الشاشة اللي تقصدها منها.'}</p>
         </div>
       </section>
