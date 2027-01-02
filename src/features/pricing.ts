@@ -1,4 +1,5 @@
 import { PRODUCT } from '../data/product'
+import { t, getLang } from '../i18n'
 /**
  * Every price in the product lives in this file, and nowhere else.
  *
@@ -416,9 +417,13 @@ export const cadenceLabel: Record<Cadence, string> = {
  * line: without them the browser renders `من $150` as `من 150$`.
  */
 export function formatMarketPrice(price: PlanPrice, market: MarketId): string {
-  if (price.amount === 0) return 'مجانًا'
+  if (price.amount === 0) return t('مجانًا')
   const currency = marketCurrencies[market]
   const body = price.amount.toLocaleString('en-US')
-  const money = currency.after ? `${body} ${currency.symbol}` : `${currency.symbol}${body}`
-  return price.from ? `من \u2068${money}\u2069` : `\u2068${money}\u2069`
+  // الإنجليزي بيتكتب بالكود قبل الرقم (EGP 2,500)، والعربي بالرمز بعده (2,500 ج.م).
+  const english = getLang() === 'en'
+  const money = english
+    ? `${currency.code} ${body}`
+    : currency.after ? `${body} ${currency.symbol}` : `${currency.symbol}${body}`
+  return price.from ? `${english ? 'From ' : t('من ')}${money}` : money
 }

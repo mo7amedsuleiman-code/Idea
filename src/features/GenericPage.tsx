@@ -1,4 +1,4 @@
-import { t as tr } from '../i18n'
+import { t as tr, t, tf, num, getLang } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
@@ -86,7 +86,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
       <div className="welcome-row">
         <div>
           <div className="eyebrow"><SlidersHorizontal size={14} />{tr('مساحة العمل')}</div>
-          <h1>{title}</h1>
+          <h1>{tr(title)}</h1>
           <p>{building ? 'هذه الشاشة قيد البناء.' : 'هذه الصفحة مش موجودة.'}</p>
         </div>
       </div>
@@ -106,7 +106,7 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
     <div className="welcome-row">
       <div>
         <div className="eyebrow">{tr('مساحة العمل')}</div>
-        <h1>{title}</h1>
+        <h1>{tr(title)}</h1>
         <p>{tr('تابع باقتك واستهلاك مساحة العمل والفواتير.')}</p>
       </div>
     </div>
@@ -115,23 +115,23 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
     <div className="billing-cards">
       <div className="panel plan-card">
         <span className="muted-note">{tr('الباقة الحالية')}</span>
-        <h2>{plan.label}{plan.managed && <span className="managed-badge">{MANAGED_BADGE_LABEL}</span>}</h2>
-        <div className="plan-type-row"><Badge tone={plan.managed ? 'success' : 'neutral'}>{plan.managed ? 'منصة + تنفيذ' : 'منصة فقط'}</Badge><span>{plan.price}</span></div>
-        {plan.managed && <p className="managed-note">{MANAGED_BADGE_NOTE}</p>}
+        <h2>{tr(plan.label)}{plan.managed && <span className="managed-badge">{tr(MANAGED_BADGE_LABEL)}</span>}</h2>
+        <div className="plan-type-row"><Badge tone={plan.managed ? 'success' : 'neutral'}>{plan.managed ? t('منصة + تنفيذ') : t('منصة فقط')}</Badge><span>{tr(plan.price)}</span></div>
+        {plan.managed && <p className="managed-note">{tr(MANAGED_BADGE_NOTE)}</p>}
         <ul className="plan-limits">
           <li><span>{tr('منشورات شهريًا')}</span><strong>{tr('بلا حد أعلى')}</strong></li>
-          <li><span>{tr('طلبات تصميم')}</span><strong>{designLeft.limit === null ? 'مش ضمن الباقة' : designLeft.limit === 'open' ? 'بلا حد' : `${arabicDigits(designLeft.used)} من ${arabicDigits(designLeft.limit)} هذا الشهر`}</strong></li>
-          <li><span>{tr('مونتاج Reels')}</span><strong>{motionLeft.limit === null ? 'مش ضمن الباقة' : motionLeft.limit === 'open' ? 'بلا حد' : `${arabicDigits(motionLeft.used)} من ${arabicDigits(motionLeft.limit)} هذا الشهر`}</strong></li>
-          <li><span>{tr('النشر مع الفريق')}</span><strong>{plan.execution.publish === 'open' ? 'بلا حد' : 'مش ضمن الباقة'}</strong></li>
+          <li><span>{tr('طلبات تصميم')}</span><strong>{designLeft.limit === null ? t('مش ضمن الباقة') : designLeft.limit === 'open' ? t('بلا حد') : tf('{used} من {limit} هذا الشهر', { used: num(designLeft.used), limit: num(designLeft.limit) })}</strong></li>
+          <li><span>{tr('مونتاج Reels')}</span><strong>{motionLeft.limit === null ? t('مش ضمن الباقة') : motionLeft.limit === 'open' ? t('بلا حد') : tf('{used} من {limit} هذا الشهر', { used: num(motionLeft.used), limit: num(motionLeft.limit) })}</strong></li>
+          <li><span>{tr('النشر مع الفريق')}</span><strong>{plan.execution.publish === 'open' ? t('بلا حد') : t('مش ضمن الباقة')}</strong></li>
         </ul>
       </div>
       <div className="panel usage-card">
         <span className="muted-note">{tr('استهلاك الشهر الحالي')}</span>
-        <h2>{arabicDigits(usage.percentUsed)}٪</h2>
+        <h2>{tf('{n}٪', { n: num(usage.percentUsed) })}</h2>
         {usage.limit !== null && <div className="usage-track large"><i style={{ width: `${usage.percentUsed}%` }} /></div>}
         <p>{usage.limit === null
-          ? `${arabicDigits(usage.used)} منشور هذا الشهر، والباقة بلا حد أعلى.`
-          : `${arabicDigits(usage.used)} من ${arabicDigits(usage.limit)} منشور · متاح ${arabicDigits(usage.percentAvailable)}٪ حتى نهاية الشهر.`}</p>
+          ? tf('{n} منشور هذا الشهر، والباقة بلا حد أعلى.', { n: num(usage.used ?? 0) })
+          : tf('{used} من {limit} منشور · متاح {pct}٪ حتى نهاية الشهر.', { used: num(usage.used), limit: num(usage.limit), pct: num(usage.percentAvailable) })}</p>
       </div>
     </div>
 
@@ -139,9 +139,9 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
       <SectionTitle title={tr('طلب الاشتراك')} subtitle={tr('الباقة مش بتتفعّل من هنا: الفريق بيراجع الطلب، بيبعت تعليمات الدفع، وبعد التحويل بيفعّل.')} />
       {requestError && <div className="inline-warn">{requestError}</div>}
       {planRequest && <div className="plan-request-rows">
-        <div><span>{tr('الباقة المطلوبة')}</span><strong>{planRequest.planLabel || planById(planRequest.plan).label}</strong></div>
-        <div><span>{tr('الحالة')}</span><Badge tone={planRequestTone(planRequest.state)}>{planRequestStateLabel[planRequest.state]}</Badge></div>
-        <div><span>{tr('اتطلب في')}</span><strong>{planRequest.createdAt ? new Date(planRequest.createdAt).toLocaleDateString('ar-EG-u-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</strong></div>
+        <div><span>{tr('الباقة المطلوبة')}</span><strong>{planRequest.planLabel || tr(planById(planRequest.plan).label)}</strong></div>
+        <div><span>{tr('الحالة')}</span><Badge tone={planRequestTone(planRequest.state)}>{tr(planRequestStateLabel[planRequest.state])}</Badge></div>
+        <div><span>{tr('اتطلب في')}</span><strong>{planRequest.createdAt ? new Date(planRequest.createdAt).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</strong></div>
       </div>}
       {planRequest?.note
         ? <div className="plan-request-note"><strong>{tr('تعليمات الدفع')}</strong><p>{planRequest.note}</p></div>
@@ -152,11 +152,11 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
       ? <section className="panel"><SectionTitle title={tr('تغيير الباقة')} subtitle={tr('باقتك من كتالوج «المنصة + تنفيذ كامل».')} /><p className="muted-note">{tr('الباقة دي بيديرها الفريق معاك: الترقية أو التغيير بيتظبط بالكلام معاهم، مش من هنا.')}</p></section>
       : <section className="panel"><SectionTitle title={tr('تغيير الباقة')} subtitle={tr('الباقة تحدد عدد المنشورات التي يمكن إنشاؤها كل شهر، وتُحسب من المنشورات الفعلية.')} />
         <div className="plan-choices">{APP_PLANS.map(p => <div className="plan-choice" key={p.id}>
-          <strong>{p.label}</strong>
+          <strong>{tr(p.label)}</strong>
           <span>{tr('بلا حد أعلى للمنشورات')}</span>
-          <span>{p.price}</span>
-          <button className="button button-outline button-small" disabled={requestBusy || planLocked || p.id === plan.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{p.id === plan.id ? 'باقتك الحالية' : 'اطلب'}</button>
-          <small className="plan-choice-note">{p.id === plan.id ? 'الباقة اللي إنت عليها دلوقتي.' : 'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
+          <span>{tr(p.price)}</span>
+          <button className="button button-outline button-small" disabled={requestBusy || planLocked || p.id === plan.id} title={planLocked ? t('تغيير الباقة من مدير المساحة') : undefined} onClick={() => void requestPlan(p.id)}>{p.id === plan.id ? t('باقتك الحالية') : t('اطلب')}</button>
+          <small className="plan-choice-note">{p.id === plan.id ? t('الباقة اللي إنت عليها دلوقتي.') : t('طلب بيروح للأدمن، وبيتفعّل بعد الدفع.')}</small>
         </div>)}</div>
       </section>}
 
@@ -164,18 +164,18 @@ export function GenericPage({ title, path }: { title: string; path: string }) {
       <SectionTitle title={tr('المنصة + تنفيذ كامل')} subtitle={tr('الفريق بينفذ التصميم والمونتاج والنشر، وإنت بتعتمد. الطلب بيوصل للأدمن، وبعد التفعيل بيشتغل في حسابك.')} />
       <div className="plan-choices">
         {MANAGED_PLANS.map(p => <div className="plan-choice" key={p.id}>
-          <strong>{p.label}</strong>
+          <strong>{tr(p.label)}</strong>
           <span>{p.execution.design
-            ? `طلب تصميم${p.execution.motion ? ' · مونتاج' : ' · من غير مونتاج'} بلا حد شهري`
-            : 'نشر وإدارة مع الفريق · من غير تصميم أو مونتاج'}</span>
-          <span>{p.price}</span>
-          <button className="button button-outline button-small" disabled={requestBusy || planLocked || plan.id === p.id} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(p.id)}>{plan.id === p.id ? 'باقتك الحالية' : 'اطلب'}</button>
-          <small className="plan-choice-note">{plan.id === p.id ? 'الباقة اللي إنت عليها دلوقتي.' : 'طلب بيروح للأدمن، وبيتفعّل بعد الدفع.'}</small>
+            ? tf(p.execution.motion ? 'طلب تصميم · مونتاج بلا حد شهري' : 'طلب تصميم · من غير مونتاج، بلا حد شهري', {})
+            : t('نشر وإدارة مع الفريق · من غير تصميم أو مونتاج')}</span>
+          <span>{tr(p.price)}</span>
+          <button className="button button-outline button-small" disabled={requestBusy || planLocked || plan.id === p.id} title={planLocked ? t('تغيير الباقة من مدير المساحة') : undefined} onClick={() => void requestPlan(p.id)}>{plan.id === p.id ? t('باقتك الحالية') : t('اطلب')}</button>
+          <small className="plan-choice-note">{plan.id === p.id ? t('الباقة اللي إنت عليها دلوقتي.') : t('طلب بيروح للأدمن، وبيتفعّل بعد الدفع.')}</small>
         </div>)}
       </div>
       <div className="form-actions">
         <span className="muted-note">{tr('الطلب بيروح للأدمن في «طلبات الاشتراك»، وبيرجعلك بتعليمات الدفع.')}</span>
-        <button className="button button-primary" disabled={requestBusy || planLocked || plan.managed} title={planLocked ? 'تغيير الباقة من مدير المساحة' : undefined} onClick={() => void requestPlan(MANAGED_PLANS[0].id)}>{plan.managed ? 'إنت على باقة تنفيذ كامل' : 'اطلب باقة تنفيذ كامل'}</button>
+        <button className="button button-primary" disabled={requestBusy || planLocked || plan.managed} title={planLocked ? t('تغيير الباقة من مدير المساحة') : undefined} onClick={() => void requestPlan(MANAGED_PLANS[0].id)}>{plan.managed ? t('إنت على باقة تنفيذ كامل') : t('اطلب باقة تنفيذ كامل')}</button>
       </div>
       {requestError && <div className="inline-warn">{requestError}</div>}
     </section>

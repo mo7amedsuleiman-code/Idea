@@ -1,4 +1,4 @@
-import { t, useLang } from '../i18n'
+import { t, getLang, useLang } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { SPLASH_BADGE } from './splash-copy'
 import '../styles/hero-stage.css'
@@ -115,7 +115,7 @@ export function HeroLive() {
 
   return <aside className="hsx-live" aria-label={t('محاكاة توضيحية لطلبات العملاء')}>
     <span>{t('مبيعات من المحتوى')}</span>
-    <b ref={sumRef}>{money(total)} {t('ج.م')}</b>
+    <b ref={sumRef}>{getLang() === 'en' ? `EGP ${money(total)}` : `${money(total)} ج.م`}</b>
     <div className="hsx-live-list">
       <ul>
         {rows.map(row => <li key={row.i}>

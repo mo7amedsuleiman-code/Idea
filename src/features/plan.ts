@@ -60,7 +60,9 @@ const toAppPlan = (plan: Plan, tab: PlanTabId): AppPlan => {
     // بقى وصف للباقة مش حد بيتفرض.
     limit: null,
     volume: typeof posts === 'number' ? `${posts}` : String(posts),
-    price: formatMarketPrice(plan.prices[PRICED_IN], PRICED_IN),
+    // السعر بيتحسب وقت العرض مش وقت تحميل الموديول: الإنجليزية بتحط الكود قبل
+    // الرقم (EGP 2,500)، والعربي بيحط «ج.م» بعده — فلازم اللغة تكون معروفة.
+    get price() { return formatMarketPrice(plan.prices[PRICED_IN], PRICED_IN) },
     tab,
     managed: tab === 'managed',
     execution: executionOf(plan, tab),
